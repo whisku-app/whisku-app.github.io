@@ -10,6 +10,7 @@ Texts live in l10n/<language>.json. en.json is the source; a text missing from a
 to English. A value may contain HTML (links, <span class="ui">, <strong>, <code>): keep those tags when
 translating. In the templates, {{key}} is a text and [[name]] is filled in by this script.
 """
+import hashlib
 import json
 import re
 import sys
@@ -69,7 +70,14 @@ def fill_conf(template, conf):
     return CONF.sub(lambda m: conf[m.group(1)], template)
 
 
+def asset_version(path):
+    """A short fingerprint of a file, added to its link (style.css?v=...) so that browsers fetch it again
+    as soon as it changes instead of using an old cached copy."""
+    return hashlib.sha256((ROOT / path).read_bytes()).hexdigest()[:10]
+
+
 def render(template, conf, texts):
+    conf = {"css_version": asset_version("assets/style.css"), **conf}
     page = fill_conf(template, conf)          # first: some filled-in parts contain {{texts}}
     page = TEXT.sub(lambda m: texts[m.group(1)], page)
     return fill_conf(page, conf)              # then: texts may contain [[prefix]]

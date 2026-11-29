@@ -26,7 +26,7 @@
   <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/style.css?v=73cd6b303a">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -97,9 +97,11 @@
               <button type="button" data-demo="break">☕ 该休息了</button>
               <button type="button" data-demo="friend">👋 模拟一位朋友</button>
               <button type="button" data-demo="password">🙈 输密码</button>
+              <a class="demo-more" href="#install">安装 Whisku，发现更多乐趣 →</a>
             </div>
             <label class="demo-password" hidden><span>随便输个假密码：</span><input type="password" autocomplete="off" data-1p-ignore data-lpignore="true" maxlength="40" placeholder="不是真的密码"></label>
-            <div class="demo-coats" role="group" aria-label="猫咪皮肤">
+            <div class="demo-coats" role="group" aria-labelledby="coats-label">
+              <span class="demo-coats-label" id="coats-label">猫咪皮肤：</span>
               <button type="button" data-coat="classicBlack" aria-label="经典小黑猫" title="经典小黑猫" aria-pressed="true"><span style="--c1:#161618;--c2:#161618"></span></button>
               <button type="button" data-coat="siamese" aria-label="暹罗猫" title="暹罗猫" aria-pressed="false"><span style="--c1:#f1e7d5;--c2:#2d211b"></span></button>
               <button type="button" data-coat="shorthair" aria-label="美短" title="美短" aria-pressed="false"><span style="--c1:#c2c5c1;--c2:#55595a"></span></button>

@@ -26,7 +26,7 @@
   <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/style.css?v=73cd6b303a">
 </head>
 <body>
   <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -97,9 +97,11 @@
               <button type="button" data-demo="break">☕ 휴식 시간</button>
               <button type="button" data-demo="friend">👋 가상 친구</button>
               <button type="button" data-demo="password">🙈 비밀번호</button>
+              <a class="demo-more" href="#install">Whisku를 설치하면 더 재밌어요 →</a>
             </div>
             <label class="demo-password" hidden><span>가짜 비밀번호를 입력해 보세요:</span><input type="password" autocomplete="off" data-1p-ignore data-lpignore="true" maxlength="40" placeholder="진짜 비밀번호 말고요"></label>
-            <div class="demo-coats" role="group" aria-label="털색">
+            <div class="demo-coats" role="group" aria-labelledby="coats-label">
+              <span class="demo-coats-label" id="coats-label">고양이 털색:</span>
               <button type="button" data-coat="classicBlack" aria-label="클래식 검은 고양이" title="클래식 검은 고양이" aria-pressed="true"><span style="--c1:#161618;--c2:#161618"></span></button>
               <button type="button" data-coat="siamese" aria-label="샴" title="샴" aria-pressed="false"><span style="--c1:#f1e7d5;--c2:#2d211b"></span></button>
               <button type="button" data-coat="shorthair" aria-label="아메리칸 쇼트헤어" title="아메리칸 쇼트헤어" aria-pressed="false"><span style="--c1:#c2c5c1;--c2:#55595a"></span></button>

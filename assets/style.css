@@ -209,11 +209,13 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 }
 .demo-buttons button:hover { border-color: var(--sky); transform: translateY(-1px); }
 .demo-buttons button:active { transform: translateY(0); }
+.demo-more { align-self: center; margin-left: 6px; font-size: 15px; font-weight: 600; }
 .needs-dot { width: 8px; height: 8px; border-radius: 50%; background: #ffa829; box-shadow: 0 0 0 2px rgba(255, 168, 41, 0.3); }
-.demo-coats { display: flex; gap: 10px; }
+.demo-coats { display: flex; align-items: center; gap: 10px; }
+.demo-coats-label { font-size: 14px; color: var(--muted); margin-right: 2px; }
 .demo-coats button { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--line); padding: 3px; background: var(--surface); cursor: pointer; }
 .demo-coats button[aria-pressed="true"] { border-color: var(--ink); }
-.demo-coats span { display: block; width: 100%; height: 100%; border-radius: 50%; background: linear-gradient(135deg, var(--c1) 50%, var(--c2) 50%); box-shadow: inset 0 0 0 1px var(--swatch-ring); }
+.demo-coats button span { display: block; width: 100%; height: 100%; border-radius: 50%; background: linear-gradient(135deg, var(--c1) 50%, var(--c2) 50%); box-shadow: inset 0 0 0 1px var(--swatch-ring); }
 .demo-privacy { margin: 0; font-size: 13px; color: var(--muted); }
 
 .coat-pick { all: unset; display: block; cursor: pointer; border-radius: var(--radius); }
