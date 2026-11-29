@@ -336,7 +336,8 @@ function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAl
     if (patterned(coat)) {
       ctx.save(); ctx.clip(limb);
       const g = ctx.createLinearGradient(start.x, start.y, end.x, end.y);
-      g.addColorStop(0, css(pawColor(coat))); g.addColorStop(0.3, css(limbColor(coat))); g.addColorStop(1, css(limbColor(coat)));
+      // Fade in from the body (like the Siamese arm), so the arm grows out of whatever fur is behind it.
+      g.addColorStop(0, css(limbColor(coat), 0)); g.addColorStop(0.24, css(limbColor(coat))); g.addColorStop(1, css(limbColor(coat)));
       ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320); ctx.restore();
       const first = Math.floor(steps * 0.72);
       ctx.beginPath(); ctx.moveTo(L[first].x, L[first].y);
@@ -372,10 +373,14 @@ function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAl
     const line = coat === "siamese" ? S_OUTLINE : creaseColor(coat);
     ctx.strokeStyle = css(line, line[3] * Math.min(1, coverOutline * 1.4));
     ctx.lineWidth = 1.4;
-    const first = Math.floor(steps * 0.4);
-    ctx.beginPath();
-    for (const e of [L, R]) { ctx.moveTo(e[first].x, e[first].y); for (let i = first + 1; i < e.length; i++) ctx.lineTo(e[i].x, e[i].y); }
-    ctx.stroke();
+    const first = Math.floor(steps * 0.4), lineA = line[3] * Math.min(1, coverOutline * 1.4);
+    for (const e of [L, R]) {
+      for (let i = first; i + 1 < e.length; i++) {   // fades in over the first few segments
+        ctx.strokeStyle = css(line, lineA * Math.min(1, (i - first + 1) / 4));
+        ctx.beginPath(); ctx.moveTo(e[i].x, e[i].y); ctx.lineTo(e[i + 1].x, e[i + 1].y); ctx.stroke();
+      }
+    }
+    ctx.strokeStyle = css(line, lineA);
     paw(); ctx.stroke();
     // Toes point mostly up (the paw is raised), leaning a little along the forearm.
     const tan = quadTangent(start, control, end, 1), tl = Math.max(0.001, Math.hypot(tan.x, tan.y));
@@ -400,7 +405,14 @@ function drawIdleLeg(ctx, top, bottom, isLeft, coat) {
     g.addColorStop(0, css(S_CREAM, 0)); g.addColorStop(0.05, css(S_CREAM, 0)); g.addColorStop(0.52, css(S_MOCHA, 0.75)); g.addColorStop(0.85, css(S_POINT)); g.addColorStop(1, css(S_POINT));
     ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320); ctx.restore();
   }
-  if (patterned(coat)) { ctx.fillStyle = css(pawColor(coat)); ctx.beginPath(); roundRect(ctx, bottom.x - 7.5, bottom.y - 13, 15, 18, 6.5); ctx.fill(); }
+  if (patterned(coat)) {
+    // The arm color (gray or orange) fading in from the chest, then the white sock.
+    ctx.save(); ctx.beginPath(); roundRect(ctx, bottom.x - 7.5, top.y, 15, bottom.y - top.y + 1, 6.5); ctx.clip();
+    const g = ctx.createLinearGradient(top.x, top.y, bottom.x, bottom.y + 2);
+    g.addColorStop(0, css(limbColor(coat), 0)); g.addColorStop(0.05, css(limbColor(coat), 0)); g.addColorStop(0.42, css(limbColor(coat), 0.9)); g.addColorStop(0.7, css(limbColor(coat))); g.addColorStop(1, css(limbColor(coat)));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320); ctx.restore();
+    ctx.fillStyle = css(pawColor(coat)); ctx.beginPath(); roundRect(ctx, bottom.x - 7.5, bottom.y - 13, 15, 18, 6.5); ctx.fill();
+  }
   const pr = { x: bottom.x - 9.5, y: bottom.y - 5, w: 19, h: 12 };
   ctx.fillStyle = css(coat === "siamese" ? S_POINT : patterned(coat) ? pawColor(coat) : limbColor(coat));
   ctx.beginPath(); ellipse(ctx, pr.x, pr.y, pr.w, pr.h); ctx.fill();

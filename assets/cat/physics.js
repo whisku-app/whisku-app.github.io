@@ -11,7 +11,7 @@ export const SEAT = { x: 184, y: 226 };
 export const LEFT_PAW_REST = { x: 164, y: 235 };
 export const RIGHT_PAW_REST = { x: 204, y: 235 };
 export const HIND_FOOT_REST = { x: 214, y: 234 };
-export const MOUSE_BASE = { x: 78, y: 258 };
+export const MOUSE_BASE = { x: 86, y: 238 };   // close to the cat, so the arm on it stays short
 export const YARN_R = 10.5, YARN_Y = 230, YARN_OFFSTAGE = 378, YARN_PLAY = 7.7;
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -19,6 +19,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 const NO_KEYS = new Set();
+const DOZE_DELAY = 60;   // the cat dozes off this long after the last input or game of yarn (same as the app)
 
 export class Spring {
   constructor(v) { this.value = v; this.target = v; this.velocity = 0; }
@@ -335,7 +336,7 @@ export class CatPhysics {
     // 2. Idle: the ball of yarn, then dozing off
     const lastAny = Math.max(input.lastKeyTime, input.lastMouseMove, this.lastPetTime);
     this.updateIdleLife(now, dt, lastAny, activeKeys.size > 0);
-    const dozeFrom = Math.max(lastAny + 45, this.yarnEnd > 0 ? this.yarnEnd + 45 : 0, this.yarn ? now + 1 : 0);
+    const dozeFrom = Math.max(lastAny + DOZE_DELAY, this.yarnEnd > 0 ? this.yarnEnd + DOZE_DELAY : 0, this.yarn ? now + 1 : 0);
     if (activeKeys.size === 0 && lastAny > 0 && now > dozeFrom) {
       const targetSleep = Math.min(1, (now - dozeFrom) / 35);
       this.sleepiness += (targetSleep - this.sleepiness) * dt * 1.5;
@@ -557,7 +558,8 @@ export class CatPhysics {
     if (!touching) this.tailTouchStart = 0;
     const held = touching ? now - this.tailTouchStart : 0;
     if (held >= 3 && now >= this.grumpyUntil) {
-      this.grumpyUntil = now + 10; this.tailTouchStart = 0; this.demoTailUntil = 0; this.headOffsetY.velocity -= 30;
+      this.grumpyUntil = now + 8; this.tailTouchStart = 0;   // grumpy for 8 s (same as the app)
+      this.demoTailUntil = 0; this.headOffsetY.velocity -= 30;
     }
     const grumpy = now < this.grumpyUntil;
     this.tailWarning = touching && !grumpy ? (held >= 2 ? 2 : 1) : 0;
@@ -573,7 +575,7 @@ export class CatPhysics {
       this.idleSince = lastActivity;
       this.yarnEnd = 0;
       // The website: the first quiet moment always brings the yarn (sooner than the app), later ones sometimes.
-      this.yarnAt = this.yarnPlays === 0 ? lastActivity + 12 : Math.random() < 0.4 ? lastActivity + rand(15, 28) : 0;
+      this.yarnAt = this.yarnPlays === 0 ? lastActivity + 12 : Math.random() < 0.3 ? lastActivity + rand(15, 28) : 0;
       if (this.yarn && !this.yarn.escaping) { this.yarn.escaping = true; this.yarn.escapeFrom = this.yarn.x; this.yarn.escapeAge = 0; }
     }
     if (keysDown) this.idleDemoUntil = 0;
