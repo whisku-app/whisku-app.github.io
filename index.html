@@ -40,6 +40,7 @@
         <a class="optional" href="#features">Features</a>
         <a class="optional" href="#install">Install</a>
         <a class="optional" href="#privacy">Privacy</a>
+        <a class="optional" href="#faq">FAQ</a>
         <a class="optional" href="https://github.com/whisku-app/whisku">GitHub</a>
         <a class="lang" href="/zh/" lang="zh-Hans" onclick="try{localStorage.setItem('whisku-lang','zh')}catch(e){}">中文</a>
       </nav>
@@ -73,12 +74,28 @@
           <a class="whats-new" href="https://github.com/whisku-app/whisku/blob/main/CHANGELOG.en.md">What's new in the latest version →</a>
         </div>
         <div>
-        <div class="stage">
+        <div class="stage" id="stage" tabindex="-1">
           <video autoplay muted loop playsinline preload="auto" poster="/media/hero-poster.webp" aria-label="Whisku typing along on its little keyboard, then reaching for the mouse">
             <source src="/media/hero.mp4" type="video/mp4">
           </video>
         </div>
           <p class="caption">Its name is Whisku (WHIS-koo), like the app.</p>
+          <div class="demo" id="demo" hidden>
+            <p class="demo-hint"><span class="hint-desktop">Try it: type anything and Whisku types along. Stroke its head, wave the mouse fast, or keep touching its tail.</span><span class="hint-touch">Try it: tap the keys on its keyboard, or stroke its head.</span></p>
+            <div class="demo-buttons" role="group" aria-label="Try Whisku's features">
+              <button type="button" data-demo="done">✓ Claude Code done</button>
+              <button type="button" data-demo="needs"><span class="needs-dot" aria-hidden="true"></span>Needs your OK</button>
+              <button type="button" data-demo="break">☕ Break time</button>
+              <button type="button" data-demo="friend">👋 Pretend friend</button>
+            </div>
+            <div class="demo-coats" role="group" aria-label="Coat">
+              <button type="button" data-coat="classicBlack" aria-label="Classic black" title="Classic black" aria-pressed="true"><span style="--c1:#161618;--c2:#161618"></span></button>
+              <button type="button" data-coat="siamese" aria-label="Siamese" title="Siamese" aria-pressed="false"><span style="--c1:#f1e7d5;--c2:#2d211b"></span></button>
+              <button type="button" data-coat="shorthair" aria-label="American Shorthair" title="American Shorthair" aria-pressed="false"><span style="--c1:#c2c5c1;--c2:#55595a"></span></button>
+              <button type="button" data-coat="orangeWhite" aria-label="Orange and white" title="Orange &amp; white" aria-pressed="false"><span style="--c1:#d8aa73;--c2:#f2eee4"></span></button>
+            </div>
+            <p class="demo-privacy">What you type here stays on this page.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -147,12 +164,12 @@
           <h2>Make it yours</h2>
         </div>
         <div class="coats">
-          <figure><div class="art"><img src="/media/coat-classicBlack.webp" width="600" height="544" alt="Classic black cat" loading="lazy"></div><figcaption>Classic black (Whisku)</figcaption></figure>
-          <figure><div class="art"><img src="/media/coat-siamese.webp" width="600" height="544" alt="Siamese cat" loading="lazy"></div><figcaption>Siamese</figcaption></figure>
-          <figure><div class="art"><img src="/media/coat-shorthair.webp" width="600" height="544" alt="American Shorthair cat" loading="lazy"></div><figcaption>American Shorthair</figcaption></figure>
-          <figure><div class="art"><img src="/media/coat-orangeWhite.webp" width="600" height="544" alt="Orange and white cat" loading="lazy"></div><figcaption>Orange &amp; white</figcaption></figure>
+          <figure><button type="button" class="coat-pick" data-pick-coat="classicBlack" aria-label="Put the Classic black coat on the cat at the top"><div class="art"><img src="/media/coat-classicBlack.webp" width="600" height="544" alt="Classic black cat" loading="lazy"></div></button><figcaption>Classic black (Whisku)</figcaption></figure>
+          <figure><button type="button" class="coat-pick" data-pick-coat="siamese" aria-label="Put the Siamese coat on the cat at the top"><div class="art"><img src="/media/coat-siamese.webp" width="600" height="544" alt="Siamese cat" loading="lazy"></div></button><figcaption>Siamese</figcaption></figure>
+          <figure><button type="button" class="coat-pick" data-pick-coat="shorthair" aria-label="Put the American Shorthair coat on the cat at the top"><div class="art"><img src="/media/coat-shorthair.webp" width="600" height="544" alt="American Shorthair cat" loading="lazy"></div></button><figcaption>American Shorthair</figcaption></figure>
+          <figure><button type="button" class="coat-pick" data-pick-coat="orangeWhite" aria-label="Put the Orange and white coat on the cat at the top"><div class="art"><img src="/media/coat-orangeWhite.webp" width="600" height="544" alt="Orange and white cat" loading="lazy"></div></button><figcaption>Orange &amp; white</figcaption></figure>
         </div>
-        <p class="coats-note">Four coats, three keyboard themes, six eye colors and five sizes. English or Chinese.</p>
+        <p class="coats-note">Four coats, three keyboard themes, six eye colors and five sizes. English or Chinese.<span data-live-only hidden> Click a coat to put it on the cat at the top.</span></p>
       </div>
     </section>
 
@@ -214,6 +231,47 @@
         </div>
       </div>
     </section>
+    <section id="faq">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Questions</h2>
+        </div>
+        <div class="faq">
+          <details>
+            <summary>Does Whisku record what I type?</summary>
+            <p>No. It reads key presses only to move the cat's paws, and never records which keys you type. On Mac it saves two numbers: today's keystroke count and how many times you've petted the cat. It goes online only to check for updates and, if you turn it on, for Cat Link.</p>
+          </details>
+          <details>
+            <summary>How is it different from Bongo Cat?</summary>
+            <p>Bongo Cat is a popular game on Steam. Whisku is a small native app (about 1 MB) that you download directly, with a cat that turns its head to follow your mouse, and extras: Cat Link with a friend, bubbles for Claude Code and Codex, and a break reminder.</p>
+          </details>
+          <details>
+            <summary>Why does my Mac ask for Input Monitoring?</summary>
+            <p>So the cat can see your keyboard while you work in other apps. Whisku uses it only to move the cat. Turn on <span class="ui">Whisku</span> under <span class="ui">System Settings → Privacy &amp; Security → Input Monitoring</span>, then choose <span class="ui">Restart Whisku</span> from the cat's menu.</p>
+          </details>
+          <details>
+            <summary>Why does Windows say "Windows protected your PC"?</summary>
+            <p>The exe isn't code-signed yet, so SmartScreen doesn't recognize it. Click <span class="ui">More info → Run anyway</span>. All the code is on <a href="https://github.com/whisku-app/whisku">GitHub</a>.</p>
+          </details>
+          <details>
+            <summary>What does Cat Link send?</summary>
+            <p>Only after you turn it on: which paw is typing (left or right, never the key), mouse position and speed, clicks, scrolling and petting, your cat's nickname and colors, and whether headphones are on. It's encrypted with your pairing code and goes through EMQX's free public relay server. While a password field is active, no typing activity is sent at all.</p>
+          </details>
+          <details>
+            <summary>How do I get the Claude Code and Codex bubbles?</summary>
+            <p>If Claude Code or Codex is installed, Whisku adds its hooks the first time it starts, and keeps a backup of the old file. Otherwise, use <span class="ui">Settings → Alerts → Set up hooks</span>. Codex runs a new hook only after you trust it once: <span class="ui">Settings → Hooks</span> in the ChatGPT app, or <code>/hooks</code> in the Codex CLI.</p>
+          </details>
+          <details>
+            <summary>Will it get in the way of videos and games?</summary>
+            <p>While a full-screen app is in front, the cat steps aside and comes back afterwards. To keep it on top, for example in games, turn on <span class="ui">Settings → General → Show over full-screen games and apps</span>.</p>
+          </details>
+          <details>
+            <summary>Is it really free?</summary>
+            <p>Yes. Whisku is free and open source (GPL-3.0), with no account and no ads.</p>
+          </details>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
@@ -231,6 +289,7 @@
     </div>
   </footer>
 
+  <script type="module" src="/assets/cat/live.js"></script>
   <script>
     (function () {
       // On Windows, the Windows download is the main button.

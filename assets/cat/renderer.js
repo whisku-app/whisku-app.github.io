@@ -1,0 +1,604 @@
+// How Whisku is drawn, ported from the app (Sources/CatRenderer.swift) to the browser's canvas.
+// Same 360×320 canvas, same shapes and colors. Left out: AirPods, the mosquito and the yawn.
+// Whisku is GPL-3.0 (changes after KuroCat v1.3.3, © 2026 mmccqq); it started from KuroCat by chanke17 (MIT),
+// with the Shorthair and Orange & white coats by andyforfun168.
+
+import { KEYCAPS, screenQuadPoint, keyPoint, keycapLegend } from "./keymap.js";
+import { COAT_MARKS } from "./coats.js";
+import { SEAT, MOUSE_BASE, YARN_R, YARN_Y } from "./physics.js";
+
+const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
+const C = (r, g, b, a = 1) => `rgba(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)},${a})`;
+const hex = (h, a = 1) => C(((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255, a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// Colors as [r, g, b, a] so the alpha can be replaced (like NSColor.withAlphaComponent).
+const CAT_BLACK = [0.085, 0.085, 0.095, 1];
+const CONTOUR_MINT = [0.82, 0.92, 0.89, 0.76];
+const WHISKER = [0.88, 0.90, 0.92, 0.72];
+const S_CREAM = [0.945, 0.905, 0.835, 1], S_LATTE = [0.865, 0.795, 0.695, 1], S_MOCHA = [0.45, 0.34, 0.27, 1];
+const S_POINT = [0.175, 0.128, 0.105, 1], S_OUTLINE = [0.26, 0.19, 0.155, 0.88], S_WHISKER = [0.36, 0.27, 0.22, 0.68];
+const h4 = (h, a = 1) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255, a];
+const css = (c, a) => C(c[0], c[1], c[2], a === undefined ? c[3] : a);
+
+export const EYES = {
+  neonChartreuse: { primary: [0.79, 0.95, 0.25, 1], glow: [0.77, 0.95, 0.24, 0.85] },
+  siameseBlue: { primary: [0.37, 0.78, 0.98, 1], glow: [0.38, 0.80, 0.99, 0.85] },
+  referenceHazel: { primary: [218 / 255, 178 / 255, 87 / 255, 1], glow: [218 / 255, 178 / 255, 87 / 255, 0.85] },
+  softAmber: { primary: [217 / 255, 173 / 255, 85 / 255, 1], glow: [217 / 255, 173 / 255, 85 / 255, 0.85] },
+};
+export const COAT_EYES = { classicBlack: "neonChartreuse", siamese: "siameseBlue", shorthair: "referenceHazel", orangeWhite: "neonChartreuse" };
+
+const patterned = (coat) => coat === "shorthair" || coat === "orangeWhite";
+const bodyColor = (coat) => (coat === "shorthair" ? h4(0xC2C5C1) : coat === "orangeWhite" ? h4(0xF2EEE4) : CAT_BLACK);
+const limbColor = (coat) => (coat === "orangeWhite" ? h4(0xD8AA73) : bodyColor(coat));
+const pawColor = (coat) => (patterned(coat) ? h4(0xF2EEE4) : coat === "siamese" ? S_POINT : CAT_BLACK);
+const earTailColor = (coat) => (coat === "siamese" ? S_POINT : limbColor(coat));
+const creaseColor = (coat) => (patterned(coat) ? h4(0x8B8171, 0.6) : CONTOUR_MINT);
+
+function roundedQuad(ctx, tl, tr, br, bl, r) {
+  ctx.moveTo((tl.x + tr.x) / 2, (tl.y + tr.y) / 2);
+  ctx.arcTo(tr.x, tr.y, br.x, br.y, r);
+  ctx.arcTo(br.x, br.y, bl.x, bl.y, r);
+  ctx.arcTo(bl.x, bl.y, tl.x, tl.y, r);
+  ctx.arcTo(tl.x, tl.y, tr.x, tr.y, r);
+  ctx.closePath();
+}
+function ellipse(ctx, x, y, w, h) { ctx.ellipse(x + w / 2, y + h / 2, Math.abs(w / 2), Math.abs(h / 2), 0, 0, Math.PI * 2); }
+function roundRect(ctx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+const quadPoint = (p0, p1, p2, t) => { const m = 1 - t; return { x: m * m * p0.x + 2 * m * t * p1.x + t * t * p2.x, y: m * m * p0.y + 2 * m * t * p1.y + t * t * p2.y }; };
+const quadTangent = (p0, p1, p2, t) => { const m = 1 - t; return { x: 2 * m * (p1.x - p0.x) + 2 * t * (p2.x - p1.x), y: 2 * m * (p1.y - p0.y) + 2 * t * (p2.y - p1.y) }; };
+function blend(a, b, t) { t = clamp(t, 0, 1); return [0, 1, 2, 3].map((i) => a[i] + (b[i] - a[i]) * t); }
+
+export function projectHead3D(x, y, z, yawRad, pitchRad) {
+  const cy = Math.cos(yawRad), sy = Math.sin(yawRad);
+  const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+  const cp = Math.cos(pitchRad), sp = Math.sin(pitchRad);
+  return { x: x1, y: y * cp + z1 * sp, z: -y * sp + z1 * cp };
+}
+
+// ---- Tail ----
+export function tailCurve(p) {
+  const seatX = SEAT.x + p.bodyShiftX.value, seatY = SEAT.y;
+  const ph = p.tailPhase, hunt = clamp(p.huntIntensity.value, 0, 1);
+  const wag1 = Math.sin(ph) * (8 + hunt * 5.5), wag2 = Math.cos(ph * 1.3) * (6 + hunt * 4.5);
+  const lash = p.tailLash;
+  const lash1 = Math.sin(ph) * lash * 3;
+  const lash2 = Math.sin(ph - 0.6) * lash * 7, lash2x = Math.cos(ph - 0.6) * lash * 2.5;
+  const lash3 = Math.sin(ph - 1.2) * lash * 10, lash3x = Math.cos(ph - 1.2) * lash * 4;
+  const huntDrop = hunt * 14, lift = p.playLevel * 18;
+  return [
+    { x: seatX + 34, y: seatY - 6 },
+    { x: seatX + 64, y: seatY + 2 + wag1 * 0.35 + huntDrop * 0.4 - lift + lash1 },
+    { x: seatX + 66 + wag2 * 0.4 + lash2x, y: seatY - 26 + wag1 * 0.7 + huntDrop - lift + lash2 },
+    { x: seatX + 91 + wag2 * 0.5 + lash3x, y: seatY - 30 + wag1 * 0.85 + huntDrop - lift * 0.8 + lash3 },
+  ];
+}
+export function bezierPoint(c, t) {
+  const u = 1 - t;
+  return { x: u * u * u * c[0].x + 3 * u * u * t * c[1].x + 3 * u * t * t * c[2].x + t * t * t * c[3].x,
+           y: u * u * u * c[0].y + 3 * u * u * t * c[1].y + 3 * u * t * t * c[2].y + t * t * t * c[3].y };
+}
+function bezierPrefix(c, t) {
+  const l = (a, b) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+  const p01 = l(c[0], c[1]), p12 = l(c[1], c[2]), p23 = l(c[2], c[3]), p012 = l(p01, p12), p123 = l(p12, p23);
+  return [c[0], p01, p012, l(p012, p123)];
+}
+function drawTail(ctx, p, coat) {
+  const shown = 1 - p.tailTuck * 0.97;
+  if (shown <= 0.05) return;
+  const full = tailCurve(p);
+  const [root, c1, c2, tip] = shown < 1 ? bezierPrefix(full, shown) : full;
+  ctx.save();
+  ctx.strokeStyle = css(earTailColor(coat));
+  ctx.lineWidth = 11; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.beginPath(); ctx.moveTo(root.x, root.y); ctx.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, tip.x, tip.y); ctx.stroke();
+  if (patterned(coat) && shown >= 1) {
+    ctx.strokeStyle = hex(coat === "shorthair" ? 0x55595A : 0xA57543, 0.5);
+    ctx.lineWidth = 3.5; ctx.lineCap = "butt";
+    for (const t of [0.5, 0.78]) {
+      const u = 1 - t, q = bezierPoint([root, c1, c2, tip], t);
+      const dx = 3 * u * u * (c1.x - root.x) + 6 * u * t * (c2.x - c1.x) + 3 * t * t * (tip.x - c2.x);
+      const dy = 3 * u * u * (c1.y - root.y) + 6 * u * t * (c2.y - c1.y) + 3 * t * t * (tip.y - c2.y);
+      const len = Math.max(0.001, Math.hypot(dx, dy)), nx = (-dy / len) * 5.5, ny = (dx / len) * 5.5;
+      ctx.beginPath(); ctx.moveTo(q.x + nx, q.y + ny); ctx.lineTo(q.x - nx, q.y - ny); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+// ---- Mouse and keyboard ----
+const KB_THEME = {
+  classicMilk: {
+    mouse: [[0.955, 0.950, 0.925], [0.14, 0.14, 0.16], [0.96, 0.69, 0.16]],
+    base: [0.10, 0.10, 0.12, 1], deck: [0.14, 0.14, 0.16, 1], key: [0.968, 0.964, 0.942, 1], keyBorder: [0.78, 0.77, 0.74, 0.75], accent: [0.97, 0.70, 0.16, 1],
+  },
+};
+function drawMouse(ctx, p) {
+  const th = KB_THEME.classicMilk;
+  const cx = MOUSE_BASE.x + p.mouseOffset.point.x, cy = MOUSE_BASE.y + p.mouseOffset.point.y;
+  const press = Math.max(p.mousePressLeft.value, p.mousePressRight.value) * 1.6;
+  const [body, border, wheel] = th.mouse;
+  ctx.save();
+  ctx.translate(cx, cy + press);
+  ctx.rotate(0.22);
+  ctx.fillStyle = "rgba(0,0,0,0.24)";
+  ctx.beginPath(); ellipse(ctx, -13.5, -9.5, 27, 31); ctx.fill();
+  ctx.fillStyle = C(...body);
+  ctx.beginPath(); ellipse(ctx, -13.5, -16.5, 27, 33); ctx.fill();
+  for (const [v, x] of [[p.mousePressLeft.value, 0], [p.mousePressRight.value, -14]]) {
+    if (v > 0.05) {
+      ctx.save(); ctx.beginPath(); ellipse(ctx, -13.5, -16.5, 27, 33); ctx.clip();
+      ctx.fillStyle = C(0.79, 0.95, 0.25, 0.38 * v); ctx.fillRect(x, 0, 14, 17); ctx.restore();
+    }
+  }
+  ctx.strokeStyle = C(...border, 0.32); ctx.lineWidth = 1.05;
+  ctx.beginPath(); ctx.moveTo(0, 16); ctx.lineTo(0, 1.5); ctx.stroke();
+  ctx.fillStyle = C(...wheel);
+  ctx.beginPath(); roundRect(ctx, -1.9, 2.5, 3.8, 8.5, 1.9); ctx.fill();
+  ctx.save(); ctx.beginPath(); roundRect(ctx, -1.9, 2.5, 3.8, 8.5, 1.9); ctx.clip();
+  ctx.strokeStyle = C(...border, 0.38); ctx.lineWidth = 0.8;
+  const spacing = 2.8, off = ((p.wheelPhase % spacing) + spacing) % spacing;
+  ctx.beginPath();
+  for (let y = 2.5 - spacing + off; y < 11 + spacing; y += spacing) { ctx.moveTo(-1.9, y); ctx.lineTo(1.9, y); }
+  ctx.stroke(); ctx.restore();
+  ctx.strokeStyle = C(...border); ctx.lineWidth = 1.7;
+  ctx.beginPath(); ellipse(ctx, -13.5, -16.5, 27, 33); ctx.stroke();
+  ctx.restore();
+}
+
+function drawKeyboard(ctx, p, eye) {
+  const th = KB_THEME.classicMilk;
+  const tl = screenQuadPoint(-0.012, -0.04), tr = screenQuadPoint(1.012, -0.04);
+  const bl = screenQuadPoint(-0.016, 1.04), br = screenQuadPoint(1.016, 1.04);
+  const depth = 4.5;
+  const dy = (pt, d) => ({ x: pt.x, y: pt.y + d });
+  ctx.fillStyle = "rgba(0,0,0,0.22)";
+  ctx.beginPath(); roundedQuad(ctx, dy(tl, depth + 2), dy(tr, depth + 2), dy(br, depth + 3), dy(bl, depth + 3), 6); ctx.fill();
+  ctx.fillStyle = css(th.base);
+  ctx.beginPath(); roundedQuad(ctx, dy(tl, depth), dy(tr, depth), dy(br, depth), dy(bl, depth), 5.5); ctx.fill();
+  ctx.fillStyle = css(th.deck);
+  ctx.beginPath(); roundedQuad(ctx, tl, tr, br, bl, 5); ctx.fill();
+  const padU = 0.0028, padV = 0.014;
+  for (const cap of KEYCAPS) {
+    const glow = p.keyGlow.get(cap.key) || 0;
+    const su0 = 1 - (cap.xUnits + cap.widthUnits) + padU, su1 = 1 - cap.xUnits - padU;
+    const sv0 = 1 - (cap.row + 1) / 5 + padV, sv1 = 1 - cap.row / 5 - padV;
+    const press = glow * 1.9;
+    const kTL = dy(screenQuadPoint(su0, sv0), press), kTR = dy(screenQuadPoint(su1, sv0), press);
+    const kBR = dy(screenQuadPoint(su1, sv1), press), kBL = dy(screenQuadPoint(su0, sv1), press);
+    let fill = cap.amber ? th.accent : th.key;
+    if (glow > 0.02) fill = blend(fill, eye.glow, glow * 0.55);
+    ctx.beginPath(); roundedQuad(ctx, kTL, kTR, kBR, kBL, 1.6);
+    ctx.fillStyle = css(fill); ctx.fill();
+    ctx.strokeStyle = css(th.keyBorder); ctx.lineWidth = 0.65; ctx.stroke();
+    const isSpace = cap.key === "space";
+    const legend = isSpace ? "space" : keycapLegend(cap.key);
+    if (legend) {
+      let cx = (kTL.x + kTR.x + kBR.x + kBL.x) / 4, cy = (kTL.y + kTR.y + kBR.y + kBL.y) / 4;
+      if (isSpace) { const sp = screenQuadPoint(su0 + (su1 - su0) * 0.82, (sv0 + sv1) / 2); cx = sp.x; cy = sp.y + press; }
+      ctx.save();
+      ctx.translate(cx, cy); ctx.rotate(Math.PI + 0.052);
+      ctx.fillStyle = C(0.14, 0.14, 0.16, 0.78);
+      ctx.font = `600 ${[...legend].length <= 1 ? 5.2 : 4.2}px ${FONT}`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(legend, 0, 0.3);
+      ctx.restore();
+    }
+  }
+  for (const [key, glow] of p.keyGlow) {
+    if (glow <= 0.05) continue;
+    const c = keyPoint(key), r = 17 + glow * 6;
+    const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, r);
+    g.addColorStop(0, css(eye.glow, 0.36 * glow)); g.addColorStop(1, css(eye.glow, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+// ---- Ears ----
+export function earCorners(isLeft, fold, twitch, flat = 0) {
+  const sign = isLeft ? -1 : 1;
+  const a = sign * (0.06 + fold * 0.34 + flat * 0.62) + twitch;
+  const len = 32 * (1 - 0.42 * flat);
+  return {
+    inner: { x: sign * 9, y: -16 + flat * 2, z: 0 }, outer: { x: sign * 35, y: -5 + flat * 1.5, z: -2 },
+    tip: { x: sign * 24.5 + Math.sin(a) * len, y: -20 - Math.cos(a) * len, z: -3 - flat * 10 }, angle: a,
+  };
+}
+function drawEars(ctx, center, p, coat) {
+  ctx.save();
+  ctx.translate(center.x, center.y); ctx.rotate(p.headTilt.value);
+  const yawRad = p.headYaw.value * 0.5, pitchRad = p.headPitch.value * 0.36;
+  const twitch = p.earTwitch.value * 0.045, flat = clamp(p.angerLevel, 0, 1);
+  for (const isLeft of [true, false]) {
+    const sign = isLeft ? -1 : 1;
+    const e = earCorners(isLeft, p.earFold.value, isLeft ? twitch : -twitch, flat);
+    const pr = (c) => projectHead3D(c.x, c.y, c.z, yawRad, pitchRad);
+    const ib = pr(e.inner), ob = pr(e.outer), tp = pr(e.tip);
+    const tL = { x: tp.x - sign * 3.8, y: tp.y + 2.8 }, tR = { x: tp.x + sign * 3.8, y: tp.y + 3.2 };
+    ctx.beginPath();
+    ctx.moveTo(ib.x, ib.y);
+    ctx.quadraticCurveTo((ib.x + tL.x) / 2 - sign * 1.5, (ib.y + tL.y) / 2 - 2, tL.x, tL.y);
+    ctx.quadraticCurveTo(tp.x, tp.y - 2.2, tR.x, tR.y);
+    ctx.quadraticCurveTo((ob.x + tR.x) / 2 + sign * 2.5, (ob.y + tR.y) / 2 - 2, ob.x, ob.y);
+    ctx.closePath();
+    ctx.fillStyle = css(earTailColor(coat)); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ---- Body and head outline ----
+function coatMarkPoint(x, y, onHead, skull, coat, seatX, seatY, head, p) {
+  if (onHead) {
+    const depth = coat === "orangeWhite" ? 29.6 * Math.sqrt(Math.max(0, 1 - (x / 46) ** 2 - (y / 40) ** 2)) : 27.5;
+    const q = skull ? { x, y } : projectHead3D(x, y, depth, p.headYaw.value * 0.5, p.headPitch.value * 0.36);
+    const c = Math.cos(p.headTilt.value), s = Math.sin(p.headTilt.value);
+    return { x: head.x + q.x * c - q.y * s, y: head.y + q.x * s + q.y * c };
+  }
+  const sy = p.bodySquash.value, sx = 1 + (1 - sy) * 0.55;
+  const c = Math.cos(p.bodyTilt.value), s = Math.sin(p.bodyTilt.value);
+  return { x: seatX + x * sx * c - y * sy * s, y: seatY + x * sx * s + y * sy * c };
+}
+function drawCoatMarks(ctx, seatX, seatY, head, p, coat) {
+  for (const m of COAT_MARKS[coat] || []) {
+    ctx.beginPath();
+    for (let i = 0; i < m.p.length; i += 2) {
+      const q = coatMarkPoint(m.p[i], m.p[i + 1], m.h, m.s, coat, seatX, seatY, head, p);
+      if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
+    }
+    const color = hex(parseInt(m.c.slice(1), 16), m.a);
+    if (m.w === 0) { ctx.closePath(); ctx.fillStyle = color; ctx.fill(); }
+    else { ctx.strokeStyle = color; ctx.lineWidth = m.w; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(); }
+  }
+}
+function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
+  const yaw = p.headYaw.value, pitch = p.headPitch.value, hTilt = p.headTilt.value, bTilt = p.bodyTilt.value;
+  const cH = Math.cos(hTilt), sH = Math.sin(hTilt);
+  const H = (lx, ly) => ({ x: hc.x + lx * cH - ly * sH, y: hc.y + lx * sH + ly * cH });
+  const cB = Math.cos(bTilt), sB = Math.sin(bTilt), sy = p.bodySquash.value, sx = 1 + (1 - sy) * 0.55;
+  const B = (lx, ly) => { const rx = lx * sx, ry = ly * sy; return { x: seatX + rx * cB - ry * sB, y: seatY + rx * sB + ry * cB }; };
+  const cheekShift = yaw * 3, crownDrop = pitch * 2;
+  const lcx = -42.5 + cheekShift * 0.4, rcx = 42.5 + cheekShift * 0.4;
+  const crown = H(cheekShift * 0.2, -30 + crownDrop), rCheek = H(rcx, 5), rHip = B(49, -14), rBot = B(24, 12), lBot = B(-24, 12), lHip = B(-49, -14), lCheek = H(lcx, 5);
+  const path = new Path2D();
+  const curve = (c1, c2, to) => path.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, to.x, to.y);
+  path.moveTo(crown.x, crown.y);
+  curve(H(26 + cheekShift * 0.3, -30 + crownDrop), H(rcx + 1.5, -14), rCheek);
+  curve(H(rcx - 2.5, 24), B(51.5, -48 + breath * 0.5), rHip);
+  curve(B(47, 5), B(36, 12), rBot);
+  path.lineTo(lBot.x, lBot.y);
+  curve(B(-36, 12), B(-47, 5), lHip);
+  curve(B(-51.5, -48 + breath * 0.5), H(lcx + 2.5, 24), lCheek);
+  curve(H(lcx - 1.5, -14), H(-26 + cheekShift * 0.3, -30 + crownDrop), crown);
+  path.closePath();
+
+  ctx.save();
+  if (coat !== "siamese") {
+    ctx.fillStyle = css(bodyColor(coat)); ctx.fill(path);
+    if (patterned(coat)) { ctx.save(); ctx.clip(path); drawCoatMarks(ctx, seatX, seatY, hc, p, coat); ctx.restore(); }
+  } else {
+    ctx.clip(path);
+    const g = ctx.createLinearGradient(seatX, hc.y - 34, seatX, seatY + 18);
+    g.addColorStop(0, css(S_CREAM)); g.addColorStop(0.15, css(S_CREAM)); g.addColorStop(1, css(S_LATTE));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320);
+    const yawRad = yaw * 0.5, pitchRad = pitch * 0.36;
+    ctx.translate(hc.x, hc.y); ctx.rotate(hTilt);
+    const mc = projectHead3D(0, 2.5, 27, yawRad, pitchRad);
+    ctx.translate(mc.x, mc.y);
+    ctx.scale(Math.max(0.76, Math.cos(yawRad * 0.7)) * 1.18, Math.max(0.82, Math.cos(pitchRad * 0.7)) * 0.88);
+    const mg = ctx.createRadialGradient(0, 0, 2, 0, 0, 31);
+    mg.addColorStop(0, css(S_POINT)); mg.addColorStop(0.44, css(S_POINT, 0.96)); mg.addColorStop(0.74, css(S_MOCHA, 0.7)); mg.addColorStop(1, css(S_MOCHA, 0));
+    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(0, 0, 31, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+  if (coat === "siamese") { ctx.strokeStyle = css(S_OUTLINE); ctx.lineWidth = 1.5; ctx.stroke(path); }
+
+  // Tucked hind paws along the bottom edge
+  ctx.save();
+  ctx.translate(seatX, seatY); ctx.rotate(bTilt); ctx.scale(sx, sy);
+  ctx.fillStyle = css(pawColor(coat));
+  ctx.beginPath(); ellipse(ctx, -35, 3, 17, 11); ctx.fill();
+  if (p.hindFootActive.value < 0.35) { ctx.beginPath(); ellipse(ctx, 18, 3, 17, 11); ctx.fill(); }
+  ctx.strokeStyle = coat === "siamese" ? css(S_CREAM, 0.55) : css(creaseColor(coat), 0.58);
+  ctx.lineWidth = 1.3; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.arc(-26.5, 8.5, 7.5, 0.25, Math.PI - 0.25); ctx.stroke();
+  if (p.hindFootActive.value < 0.35) { ctx.beginPath(); ctx.arc(26.5, 8.5, 7.5, 0.25, Math.PI - 0.25); ctx.stroke(); }
+  ctx.restore();
+}
+
+// ---- Limbs ----
+function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAlpha, coat) {
+  const steps = 14, L = [], R = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, q = quadPoint(start, control, end, t), tan = quadTangent(start, control, end, t);
+    const len = Math.max(0.001, Math.hypot(tan.x, tan.y)), nx = -tan.y / len, ny = tan.x / len;
+    const hw = (startW + (endW - startW) * t) * 0.5;
+    L.push({ x: q.x + nx * hw, y: q.y + ny * hw }); R.push({ x: q.x - nx * hw, y: q.y - ny * hw });
+  }
+  const limb = new Path2D();
+  limb.moveTo(L[0].x, L[0].y);
+  for (let i = 1; i < L.length; i++) limb.lineTo(L[i].x, L[i].y);
+  for (let i = R.length - 1; i >= 0; i--) limb.lineTo(R[i].x, R[i].y);
+  const t0 = quadTangent(start, control, end, 0), l0 = Math.max(0.001, Math.hypot(t0.x, t0.y));
+  limb.quadraticCurveTo(start.x - (t0.x / l0) * startW * 0.5, start.y - (t0.y / l0) * startW * 0.5, L[0].x, L[0].y);
+  limb.closePath();
+  const pawR = endW * 0.58;
+  const paw = () => { ctx.beginPath(); ellipse(ctx, end.x - pawR, end.y - pawR * 0.85, pawR * 2, pawR * 1.7); };
+
+  ctx.save();
+  if (coat !== "siamese") {
+    if (patterned(coat)) {
+      ctx.save(); ctx.clip(limb);
+      const g = ctx.createLinearGradient(start.x, start.y, end.x, end.y);
+      g.addColorStop(0, css(pawColor(coat))); g.addColorStop(0.3, css(limbColor(coat))); g.addColorStop(1, css(limbColor(coat)));
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320); ctx.restore();
+      const first = Math.floor(steps * 0.72);
+      ctx.beginPath(); ctx.moveTo(L[first].x, L[first].y);
+      for (let i = first + 1; i < L.length; i++) ctx.lineTo(L[i].x, L[i].y);
+      for (let i = R.length - 1; i >= first; i--) ctx.lineTo(R[i].x, R[i].y);
+      ctx.closePath(); ctx.fillStyle = css(pawColor(coat)); ctx.fill();
+      paw(); ctx.fill();
+    } else {
+      ctx.fillStyle = css(limbColor(coat)); ctx.fill(limb); paw(); ctx.fill();
+    }
+  } else {
+    ctx.save(); ctx.clip(limb);
+    const g = ctx.createLinearGradient(start.x, start.y, end.x, end.y);
+    g.addColorStop(0, css(S_CREAM, 0)); g.addColorStop(0.16, css(S_CREAM)); g.addColorStop(0.48, css(S_MOCHA)); g.addColorStop(0.78, css(S_POINT)); g.addColorStop(1, css(S_POINT));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320); ctx.restore();
+    ctx.fillStyle = css(S_POINT); paw(); ctx.fill();
+    ctx.strokeStyle = css(S_OUTLINE, 0.72); ctx.lineWidth = 1.25; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    const outer = outlineLeft ? R : L;
+    ctx.beginPath(); ctx.moveTo(outer[3].x, outer[3].y);
+    for (let i = 4; i < outer.length - 1; i++) ctx.lineTo(outer[i].x, outer[i].y);
+    ctx.stroke();
+  }
+  const edge = outlineLeft ? L : R;
+  ctx.strokeStyle = coat === "siamese" ? css(S_OUTLINE, outlineAlpha * 0.78) : css(creaseColor(coat), outlineAlpha * 0.9);
+  ctx.lineWidth = 1.35; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  const endIdx = Math.floor((edge.length - 1) * 0.68);
+  ctx.beginPath(); ctx.moveTo(edge[2].x, edge[2].y);
+  for (let i = 3; i <= endIdx; i++) ctx.lineTo(edge[i].x, edge[i].y);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawIdleLeg(ctx, top, bottom, isLeft, coat) {
+  const sign = isLeft ? -1 : 1;
+  ctx.save();
+  if (coat === "siamese") {
+    ctx.save(); ctx.beginPath(); roundRect(ctx, bottom.x - 7.5, top.y, 15, bottom.y - top.y + 1, 6.5); ctx.clip();
+    const g = ctx.createLinearGradient(top.x, top.y, bottom.x, bottom.y + 2);
+    g.addColorStop(0, css(S_CREAM, 0)); g.addColorStop(0.05, css(S_CREAM, 0)); g.addColorStop(0.52, css(S_MOCHA, 0.75)); g.addColorStop(0.85, css(S_POINT)); g.addColorStop(1, css(S_POINT));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320); ctx.restore();
+  }
+  if (patterned(coat)) { ctx.fillStyle = css(pawColor(coat)); ctx.beginPath(); roundRect(ctx, bottom.x - 7.5, bottom.y - 13, 15, 18, 6.5); ctx.fill(); }
+  const pr = { x: bottom.x - 9.5, y: bottom.y - 5, w: 19, h: 12 };
+  ctx.fillStyle = css(coat === "siamese" ? S_POINT : patterned(coat) ? pawColor(coat) : limbColor(coat));
+  ctx.beginPath(); ellipse(ctx, pr.x, pr.y, pr.w, pr.h); ctx.fill();
+  ctx.strokeStyle = coat === "siamese" ? css(S_OUTLINE, 0.62) : css(creaseColor(coat));
+  ctx.lineWidth = 1.45; ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(top.x + sign * 8.5, top.y);
+  ctx.quadraticCurveTo(top.x + sign * 9.5, (top.y + bottom.y) / 2, bottom.x + sign * 7.5, bottom.y - 1);
+  ctx.moveTo(top.x - sign * 7, top.y + 4);
+  ctx.quadraticCurveTo(top.x - sign * 6.5, (top.y + bottom.y) / 2, bottom.x - sign * 6, bottom.y - 1);
+  ctx.stroke();
+  ctx.save(); ctx.beginPath(); ctx.rect(pr.x - 2, bottom.y - 1, pr.w + 4, pr.h); ctx.clip();
+  ctx.lineWidth = 1.3; ctx.beginPath(); ellipse(ctx, pr.x, pr.y, pr.w, pr.h); ctx.stroke(); ctx.restore();
+  ctx.beginPath();
+  for (const dx of [-3.3, 3.3]) { ctx.moveTo(bottom.x + dx, pr.y + pr.h - 4.2); ctx.lineTo(bottom.x + dx, pr.y + pr.h - 1.4); }
+  ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.restore();
+}
+
+function drawFrontPaws(ctx, seatX, seatY, breath, p, coat) {
+  const lPos = p.leftPaw.point, rPos = p.rightPaw.point;
+  const lDist = Math.hypot(lPos.x - 164, lPos.y - 235), rDist = Math.hypot(rPos.x - 204, rPos.y - 235);
+  const shoulder = (x) => {
+    const sy = p.bodySquash.value, sx = 1 + (1 - sy) * 0.55, c = Math.cos(p.bodyTilt.value), s = Math.sin(p.bodyTilt.value);
+    const faceBottom = 126 + p.headOffsetY.value + p.headPitch.value * 4.8 + breath * 1.1 + 52;
+    return { x: seatX + x * sx * c + 43 * sy * s, y: Math.max(seatY + x * sx * s - 43 * sy * c, faceBottom) };
+  };
+  const ls = shoulder(-20), rs = shoulder(20);
+  if (lDist < 6 && !p.leftPawOnMouse && !p.leftPawTyping) drawIdleLeg(ctx, { x: seatX - 18, y: seatY - 30 }, { x: seatX - 16, y: seatY + 12 }, true, coat);
+  else drawLimb(ctx, ls, { x: (ls.x + lPos.x) / 2 - (p.leftPawOnMouse ? 8 : 4), y: (ls.y + lPos.y) / 2 - 6 }, lPos, 19, 13.5, false, 0.78, coat);
+  if (rDist < 6 && !p.rightPawTyping) drawIdleLeg(ctx, { x: seatX + 18, y: seatY - 30 }, { x: seatX + 16, y: seatY + 12 }, false, coat);
+  else drawLimb(ctx, rs, { x: (rs.x + rPos.x) / 2 + 4, y: (rs.y + rPos.y) / 2 - 6 }, rPos, 19, 13.5, true, 0.78, coat);
+}
+
+function drawHindFoot(ctx, seatX, seatY, p, coat) {
+  const hip = { x: seatX + 26, y: seatY + 2 }, t = p.hindFoot.point;
+  drawLimb(ctx, hip, { x: (hip.x + t.x) / 2 + 10, y: (hip.y + t.y) / 2 - 8 }, t, 15, 12, true, 0.85 * p.hindFootActive.value, coat);
+}
+
+// ---- Eyes and whiskers ----
+function drawEye(ctx, isLeft, yawRad, pitchRad, p, eye, coat) {
+  const sign = isLeft ? -1 : 1, eyeColor = eye.primary;
+  const pr = projectHead3D(sign * 17.2, -2, 27.5, yawRad, pitchRad);
+  const fX = clamp(Math.cos(yawRad + sign * 0.34) / Math.cos(0.34), 0.64, 1.06);
+  const fY = clamp(Math.cos(pitchRad * 0.85), 0.78, 1.03);
+  ctx.save();
+  ctx.translate(pr.x, pr.y); ctx.scale(fX, fY);
+  if (p.isHappyClosedEyes) {
+    ctx.strokeStyle = css(eyeColor); ctx.lineWidth = 2.6; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-11.5, 1); ctx.quadraticCurveTo(sign * 1.5, 3.4, 11.5, 1); ctx.stroke();
+    ctx.restore(); return;
+  }
+  if (p.isBlissfulSquint) {
+    ctx.fillStyle = css(eyeColor);
+    ctx.beginPath(); ctx.moveTo(-11.5, -0.5); ctx.quadraticCurveTo(0, 0.6, 11.5, -0.5); ctx.quadraticCurveTo(0, 4.8, -11.5, -0.5); ctx.closePath(); ctx.fill();
+    ctx.restore(); return;
+  }
+  const hunt = clamp(p.huntIntensity.value, 0, 1);
+  ctx.rotate(sign * 0.06 * (1 - hunt * 0.6));
+  const rx = 12 + hunt * 1.1, ry = 10.8 + hunt * 1.8;
+  ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.clip();
+  const closure = clamp(p.effectiveEyeClosure, 0, 1);
+  if (closure >= 1) { ctx.restore(); return; }
+  const anger = clamp(p.angerLevel, 0, 1);
+  if (anger > 0.02) {
+    const lidY = -ry + 2 * ry * closure, inward = -sign, slope = 0.62 * anger;
+    const lid = (x) => lidY + slope * x * inward;
+    ctx.beginPath(); ctx.moveTo(-rx - 2, lid(-rx - 2)); ctx.lineTo(rx + 2, lid(rx + 2)); ctx.lineTo(rx + 2, ry + 2); ctx.lineTo(-rx - 2, ry + 2); ctx.closePath(); ctx.clip();
+  } else if (closure > 0) {
+    ctx.beginPath(); ctx.rect(-rx - 2, -ry + 2 * ry * closure, 2 * rx + 4, 2 * ry * (1 - closure)); ctx.clip();
+  }
+  ctx.fillStyle = css(eyeColor); ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
+  const g = p.eyeGaze.point;
+  const px = g.x * (4.2 - hunt * 1.2), py = g.y * (3.6 - hunt * 1.0), ps = p.pupilScale.value;
+  const nW = 5 * ps, nH = 13.5 * Math.min(1.12, ps), hd = 18.8;
+  const pw = nW + (hd - nW) * hunt, ph = nH + (hd - nH) * hunt;
+  if (eye === EYES.referenceHazel) {
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24, mix = t * t * (3 - 2 * t), rim = (1 - t) * 2.2;
+      ctx.fillStyle = C((218 - 77 * mix) / 255, (178 - 33 * mix) / 255, (87 + 41 * mix) / 255);
+      ctx.beginPath(); ellipse(ctx, px - pw / 2 - rim, py - ph / 2 - rim, pw + rim * 2, ph + rim * 2); ctx.fill();
+    }
+  }
+  ctx.fillStyle = css(CAT_BLACK); ctx.beginPath(); ellipse(ctx, px - pw / 2, py - ph / 2, pw, ph); ctx.fill();
+  if (hunt > 0.25) {
+    ctx.fillStyle = `rgba(255,255,255,${Math.min(1, (hunt - 0.25) / 0.55) * 0.92})`;
+    const gr = 2.1 + hunt * 0.9;
+    ctx.beginPath(); ellipse(ctx, px - pw * 0.22 - gr / 2, py - ph * 0.22 - gr / 2, gr * 2, gr * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawWhiskers(ctx, yawRad, pitchRad, p, coat) {
+  const wiggle = Math.sin(p.time * 4.5) * Math.max(p.petHeadIntensity, p.petBodyIntensity) * 1.2;
+  ctx.strokeStyle = coat === "siamese" ? css(S_WHISKER) : css(patterned(coat) ? h4(0x8D8170) : WHISKER, 0.68);
+  ctx.lineWidth = 1; ctx.lineCap = "round";
+  ctx.beginPath();
+  for (const sign of [-1, 1]) {
+    for (const [y0, xe, ye] of [[10.5, 36.5, 8.8 + wiggle], [14.2, 37.8, 14.2 + wiggle * 0.5], [18, 35.5, 19.6 - wiggle * 0.4]]) {
+      const p0 = projectHead3D(sign * 24, y0, 23, yawRad, pitchRad), p2 = projectHead3D(sign * xe, ye, 14, yawRad, pitchRad);
+      ctx.moveTo(p0.x, p0.y); ctx.quadraticCurveTo((p0.x + p2.x) / 2, (p0.y + p2.y) / 2 - 0.8, p2.x, p2.y);
+    }
+  }
+  ctx.stroke();
+}
+function drawHeadFeatures(ctx, center, p, eye, coat) {
+  ctx.save();
+  ctx.translate(center.x, center.y); ctx.rotate(p.headTilt.value);
+  const yawRad = p.headYaw.value * 0.5, pitchRad = p.headPitch.value * 0.36;
+  drawEye(ctx, true, yawRad, pitchRad, p, eye, coat);
+  drawEye(ctx, false, yawRad, pitchRad, p, eye, coat);
+  drawWhiskers(ctx, yawRad, pitchRad, p, coat);
+  ctx.restore();
+}
+
+// ---- Bubbles over the keys, sparkles, the 💢, the yarn ----
+function drawFloatingKeycaps(ctx, p) {
+  for (const b of p.floatingKeycaps) {
+    const prog = b.age / b.life;
+    let scale = 1;
+    if (b.age < 0.09) scale = 0.72 + 0.38 * Math.sin((b.age / 0.09) * Math.PI * 0.65);
+    else if (b.age < 0.18) scale = 1.1 - 0.1 * ((b.age - 0.09) / 0.09);
+    const alpha = prog < 0.62 ? 1 : Math.max(0, 1 - (prog - 0.62) / 0.38);
+    const size = [...b.label].length <= 1 ? 11.5 : 10;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(b.x, b.y); ctx.rotate(b.rot); ctx.scale(scale, scale);
+    ctx.font = `700 ${size}px ${FONT}`;
+    const w = Math.max(23, Math.ceil(ctx.measureText(b.label).width) + 12), h = 22;
+    ctx.fillStyle = C(0.15, 0.15, 0.17, 0.95); ctx.beginPath(); roundRect(ctx, -w / 2, -h / 2 + 2.5, w, h, 5.5); ctx.fill();
+    ctx.beginPath(); roundRect(ctx, -w / 2, -h / 2, w, h, 5.2);
+    ctx.fillStyle = C(0.975, 0.972, 0.952); ctx.fill();
+    ctx.strokeStyle = C(0.16, 0.16, 0.18); ctx.lineWidth = 1.45; ctx.stroke();
+    ctx.fillStyle = C(0.12, 0.12, 0.14); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(b.label, 0, 0.5);
+    ctx.restore();
+  }
+}
+function drawSparkles(ctx, p, eye) {
+  for (const s of p.sparkles) {
+    const t = s.age / s.life;
+    ctx.save();
+    ctx.globalAlpha = Math.sin(Math.min(1, t) * Math.PI) * 0.85;
+    ctx.fillStyle = css(eye.primary);
+    if (s.z) {
+      ctx.font = `700 ${11 + t * 3}px ${FONT}`; ctx.textBaseline = "top"; ctx.fillText("z", s.x, s.y);
+    } else {
+      const r = 3.5 + t * 1.5;
+      ctx.translate(s.x, s.y);
+      ctx.beginPath(); ctx.moveTo(0, -r);
+      ctx.quadraticCurveTo(0.8, -0.8, r, 0); ctx.quadraticCurveTo(0.8, 0.8, 0, r);
+      ctx.quadraticCurveTo(-0.8, 0.8, -r, 0); ctx.quadraticCurveTo(-0.8, -0.8, 0, -r);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+function drawAngerMark(ctx, cx, cy, size, alpha) {
+  ctx.save();
+  ctx.strokeStyle = C(0.89, 0.17, 0.16, alpha); ctx.lineWidth = size * 0.17; ctx.lineCap = "round";
+  const a = size * 0.16, b = size * 0.62;
+  for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    ctx.beginPath(); ctx.moveTo(cx + sx * a, cy + sy * b);
+    ctx.quadraticCurveTo(cx + sx * a * 1.2, cy + sy * a * 1.2, cx + sx * b, cy + sy * a); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawYarn(ctx, x, y, spin) {
+  const r = YARN_R;
+  ctx.save();
+  ctx.fillStyle = "rgba(0,0,0,0.13)"; ctx.beginPath(); ellipse(ctx, x - r * 0.95, y + r - 2.2, r * 1.9, 4.4); ctx.fill();
+  ctx.strokeStyle = hex(0xD9506C); ctx.lineWidth = 1.6; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(x + r * 0.55, y + r * 0.8);
+  ctx.bezierCurveTo(x + r, y + r * 1.35, x + r * 1.7, y + r * 1.15, x + r * 2.1, y + r * 0.7); ctx.stroke();
+  ctx.fillStyle = hex(0xEE6F86); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
+  ctx.strokeStyle = hex(0xC2415E); ctx.lineWidth = 1.25;
+  for (const [angle, count] of [[spin, 4], [spin + 1.25, 3]]) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.beginPath();
+    for (let i = 0; i < count; i++) {
+      const off = (i - (count - 1) / 2) * r * 0.48;
+      ctx.moveTo(-r * 1.1, off); ctx.quadraticCurveTo(0, off - r * 0.55, r * 1.1, off);
+    }
+    ctx.stroke(); ctx.restore();
+  }
+  ctx.restore();
+  ctx.strokeStyle = hex(0xB23A55); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, r * 0.68, Math.PI * 1.08, Math.PI * 1.42); ctx.stroke();
+  ctx.restore();
+}
+
+/** Draw the whole cat. ctx must already be scaled so 1 unit = 1 canvas point (360×320). */
+export function drawCat(ctx, p, coat) {
+  const eye = EYES[COAT_EYES[coat]];
+  const breath = Math.sin(p.time * 2.1) * 1.6;
+  const seatX = SEAT.x + p.bodyShiftX.value, seatY = SEAT.y;
+  const hc = p.headCenter;
+  drawMouse(ctx, p);
+  drawKeyboard(ctx, p, eye);
+  drawTail(ctx, p, coat);
+  drawEars(ctx, hc, p, coat);
+  drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat);
+  if (p.hindFootActive.value > 0.03) drawHindFoot(ctx, seatX, seatY, p, coat);
+  if (p.yarn) drawYarn(ctx, p.yarn.x, YARN_Y, p.yarn.spin);
+  drawHeadFeatures(ctx, hc, p, eye, coat);
+  drawFrontPaws(ctx, seatX, seatY, breath, p, coat);
+  if (p.floatingKeycaps.length) drawFloatingKeycaps(ctx, p);
+  drawSparkles(ctx, p, eye);
+  if (p.angerLevel > 0.02) drawAngerMark(ctx, hc.x + 41, hc.y - 39, 15 * (1 + 0.08 * Math.sin(p.time * 9)), p.angerLevel);
+}
+
+/** What's under a canvas point: "head", "tail", "keyboard", "body" or null (same as the app). */
+export function hitTest(x, y, p) {
+  const cx = SEAT.x + p.bodyShiftX.value, breath = Math.sin(p.time * 2.1) * 1.6;
+  const hx = cx + p.bodyTilt.value * 42, hy = 124 + p.headOffsetY.value + breath;
+  if (((x - hx) / 48) ** 2 + ((y - hy) / 42) ** 2 <= 1) return "head";
+  if (p.tailTuck < 0.3) {
+    const c = tailCurve(p);
+    for (let i = 8; i <= 24; i++) { const q = bezierPoint(c, i / 24); if (Math.hypot(x - q.x, y - q.y) <= 10) return "tail"; }
+  }
+  if (x >= 58 && x <= 294 && y >= 232 && y <= 296) return "keyboard";
+  if (((x - cx) / 58) ** 2 + ((y - 196) / 56) ** 2 <= 1) return "body";
+  return null;
+}

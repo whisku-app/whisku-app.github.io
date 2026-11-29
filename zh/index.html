@@ -32,6 +32,7 @@
         <a class="optional" href="#features">功能</a>
         <a class="optional" href="#install">安装</a>
         <a class="optional" href="#privacy">隐私</a>
+        <a class="optional" href="#faq">常见问题</a>
         <a class="optional" href="https://github.com/whisku-app/whisku/blob/main/README.zh-CN.md">GitHub</a>
         <a class="lang" href="/" lang="en" onclick="try{localStorage.setItem('whisku-lang','en')}catch(e){}">English</a>
       </nav>
@@ -65,12 +66,28 @@
           <a class="whats-new" href="https://github.com/whisku-app/whisku/blob/main/CHANGELOG.md">看看最新版本有什么新内容 →</a>
         </div>
         <div>
-        <div class="stage">
+        <div class="stage" id="stage" tabindex="-1">
           <video autoplay muted loop playsinline preload="auto" poster="/media/hero-poster.webp" aria-label="Whisku 在小键盘上跟着打字，然后伸爪去拿鼠标">
             <source src="/media/hero.mp4" type="video/mp4">
           </video>
         </div>
           <p class="caption">小猫和程序同名，都叫 Whisku（读作 WHIS-koo）。</p>
+          <div class="demo" id="demo" hidden>
+            <p class="demo-hint"><span class="hint-desktop">试试看：随便打几个字，Whisku 会跟着打。摸摸它的头、快速晃鼠标，或者一直摸它的尾巴。</span><span class="hint-touch">试试看：点它键盘上的键，或者摸摸它的头。</span></p>
+            <div class="demo-buttons" role="group" aria-label="试试 Whisku 的功能">
+              <button type="button" data-demo="done">✓ Claude Code 完成了</button>
+              <button type="button" data-demo="needs"><span class="needs-dot" aria-hidden="true"></span>等你确认</button>
+              <button type="button" data-demo="break">☕ 该休息了</button>
+              <button type="button" data-demo="friend">👋 模拟一位朋友</button>
+            </div>
+            <div class="demo-coats" role="group" aria-label="猫咪皮肤">
+              <button type="button" data-coat="classicBlack" aria-label="经典小黑猫" title="经典小黑猫" aria-pressed="true"><span style="--c1:#161618;--c2:#161618"></span></button>
+              <button type="button" data-coat="siamese" aria-label="暹罗猫" title="暹罗猫" aria-pressed="false"><span style="--c1:#f1e7d5;--c2:#2d211b"></span></button>
+              <button type="button" data-coat="shorthair" aria-label="美短" title="美短" aria-pressed="false"><span style="--c1:#c2c5c1;--c2:#55595a"></span></button>
+              <button type="button" data-coat="orangeWhite" aria-label="橘白猫" title="橘白猫" aria-pressed="false"><span style="--c1:#d8aa73;--c2:#f2eee4"></span></button>
+            </div>
+            <p class="demo-privacy">在这里打的字只留在这个网页里。</p>
+          </div>
         </div>
       </div>
     </section>
@@ -139,12 +156,12 @@
           <h2>按你的喜好</h2>
         </div>
         <div class="coats">
-          <figure><div class="art"><img src="/media/coat-classicBlack.webp" width="600" height="544" alt="经典小黑猫" loading="lazy"></div><figcaption>经典小黑猫（Whisku）</figcaption></figure>
-          <figure><div class="art"><img src="/media/coat-siamese.webp" width="600" height="544" alt="暹罗猫" loading="lazy"></div><figcaption>暹罗猫</figcaption></figure>
-          <figure><div class="art"><img src="/media/coat-shorthair.webp" width="600" height="544" alt="美国短毛猫" loading="lazy"></div><figcaption>美短</figcaption></figure>
-          <figure><div class="art"><img src="/media/coat-orangeWhite.webp" width="600" height="544" alt="橘白猫" loading="lazy"></div><figcaption>橘白猫</figcaption></figure>
+          <figure><button type="button" class="coat-pick" data-pick-coat="classicBlack" aria-label="给上面的小猫换上经典小黑猫皮肤"><div class="art"><img src="/media/coat-classicBlack.webp" width="600" height="544" alt="经典小黑猫" loading="lazy"></div></button><figcaption>经典小黑猫（Whisku）</figcaption></figure>
+          <figure><button type="button" class="coat-pick" data-pick-coat="siamese" aria-label="给上面的小猫换上暹罗猫皮肤"><div class="art"><img src="/media/coat-siamese.webp" width="600" height="544" alt="暹罗猫" loading="lazy"></div></button><figcaption>暹罗猫</figcaption></figure>
+          <figure><button type="button" class="coat-pick" data-pick-coat="shorthair" aria-label="给上面的小猫换上美短皮肤"><div class="art"><img src="/media/coat-shorthair.webp" width="600" height="544" alt="美国短毛猫" loading="lazy"></div></button><figcaption>美短</figcaption></figure>
+          <figure><button type="button" class="coat-pick" data-pick-coat="orangeWhite" aria-label="给上面的小猫换上橘白猫皮肤"><div class="art"><img src="/media/coat-orangeWhite.webp" width="600" height="544" alt="橘白猫" loading="lazy"></div></button><figcaption>橘白猫</figcaption></figure>
         </div>
-        <p class="coats-note">4 款猫咪皮肤、3 种键盘配色、6 种瞳色、5 档大小，中文或英文界面。</p>
+        <p class="coats-note">4 款猫咪皮肤、3 种键盘配色、6 种瞳色、5 档大小，中文或英文界面。<span data-live-only hidden>点一款皮肤，给上面的小猫换上。</span></p>
       </div>
     </section>
 
@@ -206,6 +223,47 @@
         </div>
       </div>
     </section>
+    <section id="faq">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>常见问题</h2>
+        </div>
+        <div class="faq">
+          <details>
+            <summary>Whisku 会记录我打的字吗？</summary>
+            <p>不会。它读取按键只是为了让小猫的爪子动起来，从不记录你按了哪些键。Mac 版会保存两个数字：今天的按键次数，以及你摸过小猫多少次。它只在检查更新时联网；你打开猫咪连线后，猫咪连线也会联网。</p>
+          </details>
+          <details>
+            <summary>它和 Bongo Cat 有什么不同？</summary>
+            <p>Bongo Cat 是 Steam 上一款很受欢迎的游戏。Whisku 是一个直接下载的小巧原生程序（大约 1 MB），小猫会转头看你的鼠标，还有猫咪连线、Claude Code 和 Codex 的提醒气泡，以及休息提醒。</p>
+          </details>
+          <details>
+            <summary>为什么 Mac 要我允许「输入监控」？</summary>
+            <p>这样你在其他程序里打字时，小猫也能看到键盘。Whisku 只用它来让小猫动起来。在 <span class="ui">系统设置 → 隐私与安全性 → 输入监控</span> 里打开 <span class="ui">Whisku</span>，然后在小猫的菜单里选「重启 Whisku」。</p>
+          </details>
+          <details>
+            <summary>为什么 Windows 提示「Windows 已保护你的电脑」？</summary>
+            <p>这个 exe 暂时还没有代码签名，所以 SmartScreen 不认识它。点 <span class="ui">更多信息 → 仍要运行</span>。所有代码都在 <a href="https://github.com/whisku-app/whisku/blob/main/README.zh-CN.md">GitHub</a> 上。</p>
+          </details>
+          <details>
+            <summary>猫咪连线会发送什么？</summary>
+            <p>只在你打开之后发送：哪只爪子在打字（左或右，从不发送按了哪个键）、鼠标位置和速度、点击、滚动、摸猫、小猫的昵称和配色，以及是否戴着耳机。所有内容都用配对码加密，通过 EMQX 的免费公共中转服务器传送。正在输入密码时，完全不发送打字动作。</p>
+          </details>
+          <details>
+            <summary>怎样让 Claude Code 和 Codex 的气泡出现？</summary>
+            <p>电脑上装了 Claude Code 或 Codex 的话，Whisku 第一次启动时会自己加好钩子，并保留原文件的备份。否则，在 <span class="ui">设置 → 提醒 → 设置钩子</span> 里设置。Codex 要你先信任一次新钩子才会运行：ChatGPT 应用里是 <span class="ui">设置 → Hooks</span>，Codex 命令行里是 <code>/hooks</code>。</p>
+          </details>
+          <details>
+            <summary>看视频、玩游戏时它会挡住吗？</summary>
+            <p>全屏应用在最前面时，小猫会让开，退出全屏后再回来。想让它留在上面（比如玩游戏时），打开 <span class="ui">设置 → 通用 → 在全屏游戏和应用上方显示</span>。</p>
+          </details>
+          <details>
+            <summary>真的免费吗？</summary>
+            <p>是的。Whisku 免费开源（GPL-3.0），不用注册账号，也没有广告。</p>
+          </details>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
@@ -223,6 +281,7 @@
     </div>
   </footer>
 
+  <script type="module" src="/assets/cat/live.js"></script>
   <script>
     (function () {
       // Windows 上，下载 Windows 版是主按钮。
