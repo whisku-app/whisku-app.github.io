@@ -233,3 +233,9 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .help h2 { font-size: 1.4rem; }
 .help ul { margin: 0; padding-left: 1.2em; color: var(--muted); }
 .help li { margin: 0 0 8px; }
+
+/* The live cat's password demo: while this box has focus, the cat covers its eyes. */
+.demo-password { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.demo-password[hidden] { display: none; }
+.demo-password input { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; width: 12em; }
+.demo-password input:focus { outline: none; border-color: var(--sky); box-shadow: 0 0 0 3px rgba(134, 198, 242, 0.35); }

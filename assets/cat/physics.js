@@ -18,6 +18,8 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
+const NO_KEYS = new Set();
+
 export class Spring {
   constructor(v) { this.value = v; this.target = v; this.velocity = 0; }
   step(dt, stiffness = 260, damping = 22) {
@@ -116,6 +118,12 @@ export class CatPhysics {
     this.wantsAttention = false;
     this.attentionClock = 0;
     this.bubblesShowing = false;
+    // A password field has focus: every key is hidden from the cat and it covers its eyes (same as the app).
+    this.passwordFocused = false;
+    this.coverLevel = 0;
+    this.coverSpring = new Spring(0);
+    this.passwordSince = 0;
+    this.coverDemoUntil = 0;
 
     // Grumpy tail
     this.tailTouchStart = 0;
@@ -142,7 +150,7 @@ export class CatPhysics {
   get isBlissfulSquint() { return this.petBodyIntensity > 0.35 && !this.isHappyClosedEyes; }
   get effectiveEyeClosure() {
     const petClose = Math.max(this.petHeadIntensity, this.petBodyIntensity * 0.62);
-    return Math.min(1, Math.max(this.blinkProgress, petClose, this.sleepiness * 0.92, this.angerLevel * 0.42));
+    return Math.min(1, Math.max(this.blinkProgress, this.coverLevel, petClose, this.sleepiness * 0.92, this.angerLevel * 0.42));
   }
   isGrumpy(now) { return now < this.grumpyUntil; }
   get isPlayingYarn() { return !!this.yarn && !this.yarn.escaping; }
@@ -158,6 +166,7 @@ export class CatPhysics {
   // ---- Input ----
 
   keyDown(key, now, activeKeys) {
+    if (this.passwordFocused) return;   // a password field: the cat doesn't see which key
     const vk = visualKey(key);
     this.keyGlow.set(vk, 1);
     const pt = keyPoint(vk);
@@ -239,6 +248,44 @@ export class CatPhysics {
   }
 
   demoYarn(now) { this.sleepiness = 0; this.startYarn(now, true); }
+  demoCoverEyes(now) { this.sleepiness = 0; this.coverDemoUntil = now + 3.5; this.earTwitch.velocity += 14; }
+
+  /** Where a paw rests while covering: on the inner half of its eye, so the closed eye peeks out beside it. */
+  coverPawPoint(isLeft) {
+    const e = this.eyeCanvasPoint(isLeft);
+    return { x: e.x + (isLeft ? 2 : -2), y: e.y + 1.5 };
+  }
+
+  /** Canvas point at the middle of an eye, as the renderer's drawEye places it. */
+  eyeCanvasPoint(isLeft) {
+    const sign = isLeft ? -1 : 1, yaw = this.headYaw.value * 0.5, pitch = this.headPitch.value * 0.36;
+    const x = sign * 17.2, y = -2, z = 27.5;
+    const x1 = x * Math.cos(yaw) + z * Math.sin(yaw), z1 = -x * Math.sin(yaw) + z * Math.cos(yaw);
+    const y2 = y * Math.cos(pitch) + z1 * Math.sin(pitch);
+    const a = this.headTilt.value, hc = this.headCenter;
+    return { x: hc.x + x1 * Math.cos(a) - y2 * Math.sin(a), y: hc.y + x1 * Math.sin(a) + y2 * Math.cos(a) };
+  }
+
+  updateCoverEyes(now, dt) {
+    if (this.passwordFocused) {
+      if (!this.passwordSince) { this.passwordSince = now; this.sleepiness = 0; this.earTwitch.velocity += 14; }
+    } else this.passwordSince = 0;
+    const covering = (this.passwordFocused && now - this.passwordSince < 60) || now < this.coverDemoUntil;
+    this.coverSpring.target = covering ? 1 : 0;
+    this.coverSpring.step(dt, 150, 19);
+    this.coverLevel = clamp(this.coverSpring.value, 0, 1);
+  }
+
+  /** Both paws rise to the eyes (after every other paw target, so it wins). */
+  applyCoverEyesPaws() {
+    const c = this.coverLevel;
+    if (c <= 0.001) return;
+    for (const [paw, isLeft] of [[this.leftPaw, true], [this.rightPaw, false]]) {
+      const eye = this.coverPawPoint(isLeft), t = { x: paw.x.target, y: paw.y.target };
+      paw.setTarget({ x: t.x + (eye.x - t.x) * c, y: t.y + (eye.y - t.y) * c });
+    }
+    this.leftPawTyping = this.leftPawOnMouse = this.rightPawTyping = false;
+  }
   demoGrumpyTail(now) { this.grumpyUntil = 0; this.tailTouchStart = now; this.lastTailTouch = now; this.demoTailUntil = now + 3.1; this.sleepiness = 0; }
 
   startYarn(now, demo) {
@@ -268,7 +315,9 @@ export class CatPhysics {
     const dt = Math.min(rawDt, 1 / 25);
     this.time += dt;
     const now = input.now;
-    const activeKeys = input.activeKeys, orderedKeys = input.orderedKeys;
+    const hideKeys = this.passwordFocused;
+    const activeKeys = hideKeys ? NO_KEYS : input.activeKeys, orderedKeys = hideKeys ? [] : input.orderedKeys;
+    this.updateCoverEyes(now, dt);
 
     // 1. Petting fades when the hand stops
     if (now - this.lastPetTime > 0.28) {
@@ -362,6 +411,8 @@ export class CatPhysics {
       if (p) this.rightPaw.setTarget(p);
     }
 
+    this.applyCoverEyesPaws();
+
     if (footKey) { this.hindFoot.setTarget(keyPoint(footKey)); this.hindFootActive.target = 1; }
     else { this.hindFoot.setTarget(HIND_FOOT_REST); this.hindFootActive.target = 0; }
     this.leftPaw.step(dt, 360, 24);
@@ -419,6 +470,10 @@ export class CatPhysics {
     if (!facesViewer && this.isPlayingYarn && this.yarn.x < YARN_OFFSTAGE - 6) {
       idleLook = { x: clamp((this.yarn.x - eyeOrigin.x) / 95, -1, 1), y: clamp((YARN_Y - eyeOrigin.y) / 110, -1, 1) };
       this.headYaw.target = idleLook.x; this.headPitch.target = idleLook.y;
+    }
+    if (this.coverLevel > 0.001) {   // covering its eyes: face forward, head bowed a little
+      this.headYaw.target *= 1 - this.coverLevel;
+      this.headPitch.target += (0.22 - this.headPitch.target) * this.coverLevel;
     }
     const headStiff = 88 + hunt * 75, headDamp = 14.5 + hunt * 4.5;
     this.headYaw.step(dt, headStiff, headDamp);
@@ -524,7 +579,7 @@ export class CatPhysics {
     if (keysDown) this.idleDemoUntil = 0;
     if (this.yarnAt > 0 && now >= this.yarnAt) {
       this.yarnAt = 0;
-      const blocked = this.wantsAttention || this.bubblesShowing || this.isCheering || now < this.grumpyUntil || this.sleepiness > 0.3 || this.angerLevel > 0.05;
+      const blocked = this.wantsAttention || this.bubblesShowing || this.isCheering || now < this.grumpyUntil || this.sleepiness > 0.3 || this.angerLevel > 0.05 || this.coverLevel > 0.01;
       if (!this.yarn && !blocked && lastActivity > 0) this.startYarn(now, false);
     }
     if (this.yarn) {

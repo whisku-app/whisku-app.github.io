@@ -313,7 +313,7 @@ function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
 }
 
 // ---- Limbs ----
-function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAlpha, coat) {
+function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAlpha, coat, coverOutline = 0) {
   const steps = 14, L = [], R = [];
   for (let i = 0; i <= steps; i++) {
     const t = i / steps, q = quadPoint(start, control, end, t), tan = quadTangent(start, control, end, t);
@@ -366,6 +366,28 @@ function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAl
   ctx.beginPath(); ctx.moveTo(edge[2].x, edge[2].y);
   for (let i = 3; i <= endIdx; i++) ctx.lineTo(edge[i].x, edge[i].y);
   ctx.stroke();
+  // Covering its eyes: the raised forearm and paw are in front of the face, so outline them (in the coat's
+  // leg-line color) and add two toe lines, or a black paw would vanish against a black face.
+  if (coverOutline > 0.01) {
+    const line = coat === "siamese" ? S_OUTLINE : creaseColor(coat);
+    ctx.strokeStyle = css(line, line[3] * Math.min(1, coverOutline * 1.4));
+    ctx.lineWidth = 1.4;
+    const first = Math.floor(steps * 0.4);
+    ctx.beginPath();
+    for (const e of [L, R]) { ctx.moveTo(e[first].x, e[first].y); for (let i = first + 1; i < e.length; i++) ctx.lineTo(e[i].x, e[i].y); }
+    ctx.stroke();
+    paw(); ctx.stroke();
+    // Toes point mostly up (the paw is raised), leaning a little along the forearm.
+    const tan = quadTangent(start, control, end, 1), tl = Math.max(0.001, Math.hypot(tan.x, tan.y));
+    const raw = { x: (tan.x / tl) * 0.35, y: (tan.y / tl) * 0.35 - 0.65 }, rl = Math.max(0.001, Math.hypot(raw.x, raw.y));
+    const dir = { x: raw.x / rl, y: raw.y / rl }, perp = { x: -dir.y, y: dir.x };
+    ctx.beginPath();
+    for (const k of [-1, 1]) {
+      const tip = { x: end.x + dir.x * pawR * 0.8 + perp.x * k * pawR * 0.34, y: end.y + dir.y * pawR * 0.8 + perp.y * k * pawR * 0.34 };
+      ctx.moveTo(tip.x, tip.y); ctx.lineTo(tip.x - dir.x * pawR * 0.42, tip.y - dir.y * pawR * 0.42);
+    }
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -407,10 +429,21 @@ function drawFrontPaws(ctx, seatX, seatY, breath, p, coat) {
     return { x: seatX + x * sx * c + 43 * sy * s, y: Math.max(seatY + x * sx * s - 43 * sy * c, faceBottom) };
   };
   const ls = shoulder(-20), rs = shoulder(20);
+  // Covering its eyes: slim arms, elbows a little out, normal-sized paws over the closed eyes.
+  const cover = p.coverLevel;
+  const elbow = (mid, sh, paw, sign) => {
+    if (cover <= 0.001) return mid;
+    const e = { x: sign < 0 ? Math.min(sh.x, paw.x) - 14 : Math.max(sh.x, paw.x) + 14, y: (sh.y + paw.y) / 2 + 6 };
+    return { x: mid.x + (e.x - mid.x) * cover, y: mid.y + (e.y - mid.y) * cover };
+  };
+  const pawW = 13.5, armW = 19 - 4.5 * cover;
+  // A raised arm starts partway up from the chest (shorter forearm) and out toward the side (room for the face).
+  const root = (sh, paw, sign) => ({ x: sh.x + (paw.x - sh.x) * 0.32 * cover + sign * 12 * cover, y: sh.y + (paw.y - sh.y) * 0.32 * cover });
+  const lr = root(ls, lPos, -1), rr = root(rs, rPos, 1);
   if (lDist < 6 && !p.leftPawOnMouse && !p.leftPawTyping) drawIdleLeg(ctx, { x: seatX - 18, y: seatY - 30 }, { x: seatX - 16, y: seatY + 12 }, true, coat);
-  else drawLimb(ctx, ls, { x: (ls.x + lPos.x) / 2 - (p.leftPawOnMouse ? 8 : 4), y: (ls.y + lPos.y) / 2 - 6 }, lPos, 19, 13.5, false, 0.78, coat);
+  else drawLimb(ctx, lr, elbow({ x: (ls.x + lPos.x) / 2 - (p.leftPawOnMouse ? 8 : 4), y: (ls.y + lPos.y) / 2 - 6 }, lr, lPos, -1), lPos, armW, pawW, false, 0.78, coat, cover);
   if (rDist < 6 && !p.rightPawTyping) drawIdleLeg(ctx, { x: seatX + 18, y: seatY - 30 }, { x: seatX + 16, y: seatY + 12 }, false, coat);
-  else drawLimb(ctx, rs, { x: (rs.x + rPos.x) / 2 + 4, y: (rs.y + rPos.y) / 2 - 6 }, rPos, 19, 13.5, true, 0.78, coat);
+  else drawLimb(ctx, rr, elbow({ x: (rs.x + rPos.x) / 2 + 4, y: (rs.y + rPos.y) / 2 - 6 }, rr, rPos, 1), rPos, armW, pawW, true, 0.78, coat, cover);
 }
 
 function drawHindFoot(ctx, seatX, seatY, p, coat) {
@@ -426,6 +459,12 @@ function drawEye(ctx, isLeft, yawRad, pitchRad, p, eye, coat) {
   const fY = clamp(Math.cos(pitchRad * 0.85), 0.78, 1.03);
   ctx.save();
   ctx.translate(pr.x, pr.y); ctx.scale(fX, fY);
+  if (p.coverLevel > 0.55) {   // closed while the paws cover them (a password field)
+    const line = coat === "orangeWhite" ? h4(0x6B4426) : coat === "shorthair" ? h4(0x45484A) : eyeColor;
+    ctx.strokeStyle = css(line); ctx.lineWidth = 2.6; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-10.5, 0.5); ctx.quadraticCurveTo(0, 3, 10.5, 0.5); ctx.stroke();
+    ctx.restore(); return;
+  }
   if (p.isHappyClosedEyes) {
     ctx.strokeStyle = css(eyeColor); ctx.lineWidth = 2.6; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(-11.5, 1); ctx.quadraticCurveTo(sign * 1.5, 3.4, 11.5, 1); ctx.stroke();

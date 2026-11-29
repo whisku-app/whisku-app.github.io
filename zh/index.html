@@ -80,7 +80,9 @@
               <button type="button" data-demo="needs"><span class="needs-dot" aria-hidden="true"></span>等你确认</button>
               <button type="button" data-demo="break">☕ 该休息了</button>
               <button type="button" data-demo="friend">👋 模拟一位朋友</button>
+              <button type="button" data-demo="password">🙈 输密码</button>
             </div>
+            <label class="demo-password" hidden><span>随便输个假密码：</span><input type="password" autocomplete="off" data-1p-ignore data-lpignore="true" maxlength="40" placeholder="不是真的密码"></label>
             <div class="demo-coats" role="group" aria-label="猫咪皮肤">
               <button type="button" data-coat="classicBlack" aria-label="经典小黑猫" title="经典小黑猫" aria-pressed="true"><span style="--c1:#161618;--c2:#161618"></span></button>
               <button type="button" data-coat="siamese" aria-label="暹罗猫" title="暹罗猫" aria-pressed="false"><span style="--c1:#f1e7d5;--c2:#2d211b"></span></button>
@@ -214,7 +216,7 @@
         </div>
         <div class="card privacy">
           <ul>
-            <li><strong>从不记录你按了哪些键。</strong>按键、鼠标移动、点击和滚动，只用来让小猫动起来。</li>
+            <li><strong>从不记录你按了哪些键。</strong>按键、鼠标移动、点击和滚动，只用来让小猫动起来。在密码框里输入时，小猫会捂住眼睛，完全不显示按键。</li>
             <li><strong>一切都留在你的电脑上。</strong>设置只保存在你的电脑里。没有统计分析，没有账号，没有广告。</li>
             <li><strong>只有两种情况会联网：</strong>向 GitHub 检查更新，以及你打开猫咪连线之后。猫咪连线用配对码加密，从不发送按了哪个键。</li>
             <li><strong>AI 助手提醒和休息提醒</strong>从不离开你的电脑。</li>
@@ -232,7 +234,7 @@
         <div class="faq">
           <details>
             <summary>Whisku 会记录我打的字吗？</summary>
-            <p>不会。它读取按键只是为了让小猫的爪子动起来，从不记录你按了哪些键。Mac 版会保存两个数字：今天的按键次数，以及你摸过小猫多少次。它只在检查更新时联网；你打开猫咪连线后，猫咪连线也会联网。</p>
+            <p>不会。它读取按键只是为了让小猫的爪子动起来，从不记录你按了哪些键。Mac 版会保存两个数字：今天的按键次数，以及你摸过小猫多少次。它只在检查更新时联网；你打开猫咪连线后，猫咪连线也会联网。你在密码框里输入时，小猫会捂住眼睛，完全不显示按键，所以共享屏幕或录屏也不会泄露你的密码。</p>
           </details>
           <details>
             <summary>它和 Bongo Cat 有什么不同？</summary>

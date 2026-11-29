@@ -203,6 +203,13 @@ function start() {
   }, { passive: true });
 
   // ---- Demo buttons and coats ----
+  // The password demo: while the box has focus, the cat covers its eyes (its keys never reach the cat:
+  // the keydown handler skips text boxes).
+  const pwBox = demo.querySelector(".demo-password"), pwInput = pwBox && pwBox.querySelector("input");
+  if (pwInput) {
+    pwInput.addEventListener("focus", () => { cat.passwordFocused = true; });
+    pwInput.addEventListener("blur", () => { cat.passwordFocused = false; });
+  }
   demo.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
@@ -211,6 +218,9 @@ function start() {
     else if (b.dataset.demo === "needs") bubbles.needsYou(t);
     else if (b.dataset.demo === "break") bubbles.breakTime(t);
     else if (b.dataset.demo === "friend") { if (friend) friend.until = Math.min(friend.until, t + 1.5); else startFriend(); }
+    else if (b.dataset.demo === "password") {
+      if (pwBox) { pwBox.hidden = false; pwInput.focus({ preventScroll: true }); } else cat.demoCoverEyes(t);
+    }
     else if (b.dataset.coat) setCoat(b.dataset.coat);
   });
   document.querySelectorAll("[data-pick-coat]").forEach((el) => {
