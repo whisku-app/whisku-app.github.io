@@ -257,6 +257,23 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .help ul { margin: 0; padding-left: 1.2em; color: var(--muted); }
 .help li { margin: 0 0 8px; }
 
+/* Privacy policy (privacy/): one readable column. */
+.policy { padding: 12px 0 40px; }
+.policy .wrap { max-width: 760px; }
+.policy h1 { font-size: clamp(2rem, 4.4vw, 3rem); margin-bottom: 8px; }
+.policy-updated { font-size: 14px; color: var(--muted); margin: 0 0 22px; }
+.policy .lede { margin-bottom: 28px; }
+.policy-short { padding: 24px 28px; margin-bottom: 8px; }
+.policy-short h2 { margin-bottom: 6px; }
+.policy-short p { margin: 0; }
+.policy section, .policy section:first-of-type { padding: 0; margin-top: 36px; }
+.policy h2 { font-size: 1.4rem; }
+.policy section ul { margin: 0; padding-left: 1.2em; }
+.policy section li { margin: 0 0 12px; }
+.policy section p { margin: 0; }
+.policy code { font-size: 0.9em; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .policy-short { padding: 20px; } }
+
 /* The live cat's password demo: while this box has focus, the cat covers its eyes. */
 .demo-password { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-size: 14px; color: var(--muted); }
 .demo-password[hidden] { display: none; }

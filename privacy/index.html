@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy · Whisku</title>
+  <meta name="description" content="What Whisku reads, what it saves on your computer, and when it goes online. No accounts, no analytics, no ads.">
+  <link rel="canonical" href="https://whisku.app/privacy/">
+  <link rel="alternate" hreflang="en" href="https://whisku.app/privacy/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://whisku.app/zh/privacy/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://whisku.app/zh-hant/privacy/">
+  <link rel="alternate" hreflang="ja" href="https://whisku.app/ja/privacy/">
+  <link rel="alternate" hreflang="ko" href="https://whisku.app/ko/privacy/">
+  <link rel="alternate" hreflang="fr" href="https://whisku.app/fr/privacy/">
+  <link rel="alternate" hreflang="es" href="https://whisku.app/es/privacy/">
+  <link rel="alternate" hreflang="x-default" href="https://whisku.app/privacy/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://whisku.app/privacy/">
+  <meta property="og:title" content="Privacy policy · Whisku">
+  <meta property="og:description" content="What Whisku reads, what it saves on your computer, and when it goes online. No accounts, no analytics, no ads.">
+  <meta property="og:image" content="https://whisku.app/media/og-en.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
+  <script>
+    // Send a visitor to the page in their language: the one they picked before, or else their browser's.
+    (function () {
+      var pages = { "zh": "/zh/", "zh-hant": "/zh-hant/", "ja": "/ja/", "ko": "/ko/", "fr": "/fr/", "es": "/es/" };
+      try {
+        var choice = localStorage.getItem("whisku-lang");
+        var langs = choice ? [] : (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""]);
+        for (var i = 0; i < langs.length && !choice; i++) {
+          var l = String(langs[i]).toLowerCase();
+          if (/^zh-(hant|tw|hk|mo)/.test(l)) choice = "zh-hant";
+          else if (/^zh/.test(l)) choice = "zh";
+          else if (/^(en|ja|ko|fr|es)\b/.test(l)) choice = l.slice(0, 2);
+        }
+        if (pages[choice]) location.replace(pages[choice] + location.pathname.slice(1) + location.hash);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/favicon.png" alt="" width="34" height="34">Whisku</a>
+      <nav class="nav" aria-label="Main">
+        <a class="optional" href="/#features">Features</a>
+        <a class="optional" href="/#install">Install</a>
+        <a class="optional" href="/#faq">FAQ</a>
+        <a class="optional" href="https://github.com/whisku-app/whisku">GitHub</a>
+        <details class="lang-menu">
+          <summary aria-label="Language: English"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.6 3.6 5.6 3.6 9s-1.2 6.4-3.6 9M12 3c-2.4 2.6-3.6 5.6-3.6 9s1.2 6.4 3.6 9"/></svg><span lang="en">English</span></summary>
+          <ul>
+            <li><a href="/privacy/" lang="en" hreflang="en" data-lang="en" aria-current="true">English</a></li>
+            <li><a href="/zh/privacy/" lang="zh-Hans" hreflang="zh-Hans" data-lang="zh">简体中文</a></li>
+            <li><a href="/zh-hant/privacy/" lang="zh-Hant" hreflang="zh-Hant" data-lang="zh-hant">繁體中文</a></li>
+            <li><a href="/ja/privacy/" lang="ja" hreflang="ja" data-lang="ja">日本語</a></li>
+            <li><a href="/ko/privacy/" lang="ko" hreflang="ko" data-lang="ko">한국어</a></li>
+            <li><a href="/fr/privacy/" lang="fr" hreflang="fr" data-lang="fr">Français</a></li>
+            <li><a href="/es/privacy/" lang="es" hreflang="es" data-lang="es">Español</a></li>
+          </ul>
+        </details>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="policy">
+    <div class="wrap">
+      <h1>Privacy policy</h1>
+      <p class="policy-updated">Last updated: November 29, 2026</p>
+      <p class="lede">Whisku is a desktop cat that moves along with your keyboard and mouse. It sees every key you press, so this page says exactly what it does with that. It covers the Mac and Windows apps, including the Microsoft Store version, and this website.</p>
+
+      <div class="card policy-short">
+        <h2>In short</h2>
+        <p>Whisku has no accounts, no analytics and no ads. It never records which keys you type, and nothing about you is sent to its developer. What it saves stays on your computer.</p>
+      </div>
+
+      <section>
+        <h2>What Whisku reads</h2>
+        <ul>
+          <li>Key presses, mouse movement, clicks and scrolling, only to move the cat while it runs.</li>
+          <li>The cat can show the key you just pressed on its little keyboard for a moment. That stays on your screen, and you can turn it off in Settings.</li>
+          <li>While you type in a password field, the cat covers its eyes and shows no keys at all. On Mac, macOS's Secure Input tells Whisku. On Windows, Whisku checks whether the active text box is a password field, but never reads what's in it.</li>
+          <li>On Mac, Whisku needs the Input Monitoring permission to see the keyboard while you work in other apps. On Windows, it uses the standard way to read keyboard and mouse input and doesn't need administrator rights.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>What Whisku saves on your computer</h2>
+        <ul>
+          <li>Your settings, plus your Cat Link pairing code and nickname if you use Cat Link. On Mac, also two numbers: today's keystroke count and how many times you've petted the cat.</li>
+          <li>All of it stays on your computer: in <code>~/Library/Preferences/app.whisku.plist</code> on Mac, and in Whisku's own settings in the Windows registry.</li>
+          <li>If Claude Code or Codex is installed, Whisku adds its own entries to their settings files (<code>~/.claude/settings.json</code> and <code>~/.codex/hooks.json</code>), so they can tell the cat when a session is done or needs you.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>When Whisku goes online</h2>
+        <ul>
+          <li><strong>Update checks.</strong> Whisku asks GitHub for its latest version, and downloads it only after you agree to update. GitHub sees your IP address, as any website does (<a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>). The Microsoft Store version doesn't do this: the Store updates it (<a href="https://privacy.microsoft.com/privacystatement">Microsoft's privacy statement</a>).</li>
+          <li><strong>Cat Link, only after you turn it on.</strong> Cat Link shows your cat on a friend's screen, and theirs on yours. It connects to EMQX's free public relay server (broker-cn.emqx.io in Shanghai, or broker.emqx.io in the US) and sends which paw is typing (never the key), mouse position and speed, clicks, scrolling and petting, your cat's nickname and colors, and whether headphones are on and audio is playing.<br>All of it is encrypted with your pairing code, so only someone with that code can see your cat. The relay sees only scrambled data, your IP address and the times you send. While a password field is active, no typing is sent at all. Pausing sends only a “paused” signal, and turning Cat Link off stops everything. The details are in the <a href="https://github.com/whisku-app/whisku/blob/main/docs/cat-link-protocol.md">Cat Link protocol</a>.</li>
+          <li><strong>Links you click</strong> in Whisku, like Donate or What's new, open in your browser.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>What never leaves your computer</h2>
+        <p>AI agent alerts and the break reminder. When Claude Code or Codex tells the cat that a session is done or needs you, only the project folder's name, the kind of event and a short fingerprint of the tool call reach the cat, and only on your computer. None of it goes over the internet or Cat Link.</p>
+      </section>
+
+      <section>
+        <h2>This website</h2>
+        <p>whisku.app has no cookies, no trackers and no web fonts. If you pick a language from the menu, your browser remembers it on your device (local storage). The site is hosted on GitHub Pages, which may log visitors' IP addresses for security (<a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>). The donate page links to Ko-fi, and its WeChat Pay and Alipay codes open those apps. Their own privacy policies apply there.</p>
+      </section>
+
+      <section>
+        <h2>Children</h2>
+        <p>Whisku collects no personal information from anyone, children included.</p>
+      </section>
+
+      <section>
+        <h2>Removing Whisku and its data</h2>
+        <p>Turn off Start at login (Mac) or Start with Windows in Settings → General, quit Whisku, and delete the app. Uninstall the Microsoft Store version from the Start menu. To remove its settings and the Claude Code and Codex entries too, follow the steps in the <a href="https://github.com/whisku-app/whisku#privacy">README</a>.</p>
+      </section>
+
+      <section>
+        <h2>Changes</h2>
+        <p>If anything here changes, this page changes too, with a new date at the top. Whisku is open source, so every change to the app and to this page is public on GitHub.</p>
+      </section>
+
+      <section>
+        <h2>Questions</h2>
+        <p>Whisku is made by mmccqq. For questions about privacy, <a href="https://github.com/whisku-app/whisku/issues">open an issue on GitHub</a>.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p>Whisku is free and open source (GPL-3.0). © 2026 mmccqq.</p>
+        <p>It started from <a href="https://github.com/chanke17/KuroCat">KuroCat</a> by chanke17 (MIT), with the Shorthair and Orange &amp; white coats by andyforfun168.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="https://github.com/whisku-app/whisku">GitHub</a>
+        <a href="https://github.com/whisku-app/whisku/releases">Release notes</a>
+        <a href="https://github.com/whisku-app/whisku/issues">Report a problem</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="/donate/">Donate</a>
+      </nav>
+      <nav class="footer-langs" aria-label="Languages">
+        <a href="/privacy/" lang="en" hreflang="en" data-lang="en" aria-current="true">English</a>
+        <a href="/zh/privacy/" lang="zh-Hans" hreflang="zh-Hans" data-lang="zh">简体中文</a>
+        <a href="/zh-hant/privacy/" lang="zh-Hant" hreflang="zh-Hant" data-lang="zh-hant">繁體中文</a>
+        <a href="/ja/privacy/" lang="ja" hreflang="ja" data-lang="ja">日本語</a>
+        <a href="/ko/privacy/" lang="ko" hreflang="ko" data-lang="ko">한국어</a>
+        <a href="/fr/privacy/" lang="fr" hreflang="fr" data-lang="fr">Français</a>
+        <a href="/es/privacy/" lang="es" hreflang="es" data-lang="es">Español</a>
+      </nav>
+    </div>
+  </footer>
+  <script>
+    // Remember a language picked from a menu; close the language menu on a click elsewhere or Escape.
+    (function () {
+      document.addEventListener("click", function (e) {
+        var link = e.target.closest ? e.target.closest("[data-lang]") : null;
+        if (link) { try { localStorage.setItem("whisku-lang", link.getAttribute("data-lang")); } catch (x) {} }
+        var menu = document.querySelector(".lang-menu[open]");
+        if (menu && !menu.contains(e.target)) menu.removeAttribute("open");
+      });
+      document.addEventListener("keydown", function (e) {
+        var menu = document.querySelector(".lang-menu[open]");
+        if (e.key === "Escape" && menu) { menu.removeAttribute("open"); menu.querySelector("summary").focus(); }
+      });
+    })();
+  </script>
+</body>
+</html>

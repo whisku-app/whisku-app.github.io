@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes whisku.app's pages in every language from templates/ and l10n/ (standard library only).
 
-    python3 build.py           write index.html and donate/index.html for every language, and 404.html
+    python3 build.py           write index.html, donate/ and privacy/ for every language, and 404.html
     python3 build.py --check   only check the texts (missing, extra, changed markup); write nothing
     python3 build.py --sync-app ../Whisku/l10n
                                copy the live cat's bubble texts (cat.*) from the app's translations
@@ -41,7 +41,7 @@ for _l in LANGUAGES:
 ENGLISH = LANGUAGES[0]
 
 # Pages: template, and the path under each language's folder.
-PAGES = [("index.html", ""), ("donate.html", "donate/")]
+PAGES = [("index.html", ""), ("donate.html", "donate/"), ("privacy.html", "privacy/")]
 
 TEXT = re.compile(r"\{\{([\w.]+)\}\}")
 CONF = re.compile(r"\[\[(\w+)\]\]")
