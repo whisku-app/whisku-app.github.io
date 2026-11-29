@@ -13,11 +13,12 @@ different about the website:
 
   | Folder (side by side) | Branch | Agent | Owns |
   |---|---|---|---|
-  | `whisku-app.github.io/` | `main`, plus a branch per change | Feature agent | the live cat (`assets/cat/`), which must match the app |
+  | `whisku-app.github.io/` | `main`, plus a branch per change | Feature agent | the live cat (`assets/cat/`): a short demo, not a copy of the app. New app features go in only when the user asks; its look still matches the app |
   | `whisku-app.github.io-marketing/` | `marketing` | Marketing and product agent | texts, pictures and pages |
 
   Stay in your own folder.
 - **The pages are generated.** Edit `templates/` and `l10n/`, run `python3 build.py`, and commit the written
   pages too. `python3 build.py --check` finds missing texts and broken markup. See `README.md`.
+  Run it after changing `assets/style.css` too, so the pages link to the new version.
 - **No cookies, trackers or web fonts.** The site promises this on every page.
 - **`notes/` is ignored by git.** Keep plans, drafts and helper scripts there.
