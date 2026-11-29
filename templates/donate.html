@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="[[lang]]">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{donate.meta.title}}</title>
+  <meta name="description" content="{{donate.meta.description}}">
+  <link rel="canonical" href="[[url]]">
+[[hreflang]]
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="[[url]]">
+  <meta property="og:title" content="{{donate.og.title}}">
+  <meta property="og:description" content="{{donate.og.description}}">
+  <meta property="og:image" content="https://whisku.app/media/og-[[media]].png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/style.css">
+[[redirect]]</head>
+<body>
+  <a class="skip" href="#main">{{skip}}</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="[[prefix]]"><img src="/favicon.png" alt="" width="34" height="34">Whisku</a>
+      <nav class="nav" aria-label="{{nav.label}}">
+        <a class="optional" href="[[prefix]]#features">{{nav.features}}</a>
+        <a class="optional" href="[[prefix]]#install">{{nav.install}}</a>
+        <a class="optional" href="[[prefix]]#faq">{{nav.faq}}</a>
+        <a class="optional" href="[[readme]]">GitHub</a>
+[[lang_menu]]
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="donate">
+    <div class="wrap">
+      <div class="donate-head">
+        <div class="art donate-art"><img src="/media/petted.webp" width="600" height="544" alt="{{details.petted.alt}}"></div>
+        <h1>{{donate.title}}</h1>
+        <p class="lede">{{donate.lede}}</p>
+      </div>
+
+      <div class="give-list">
+[[cards]]
+      </div>
+
+      <p class="give-note">{{donate.note}}</p>
+
+      <div class="help">
+        <h2>{{donate.help.title}}</h2>
+        <ul>
+          <li>{{donate.help.star}}</li>
+          <li>{{donate.help.tell}}</li>
+          <li>{{donate.help.report}}</li>
+        </ul>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p>{{footer.license}}</p>
+        <p>{{footer.credits}}</p>
+      </div>
+      <nav aria-label="{{footer.label}}">
+        <a href="[[readme]]">GitHub</a>
+        <a href="https://github.com/whisku-app/whisku/releases">{{footer.releaseNotes}}</a>
+        <a href="https://github.com/whisku-app/whisku/issues">{{footer.report}}</a>
+        <a href="[[prefix]]donate/">{{footer.donate}}</a>
+      </nav>
+[[footer_langs]]
+    </div>
+  </footer>
+[[page_script]]</body>
+</html>

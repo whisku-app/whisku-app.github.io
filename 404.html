@@ -16,9 +16,32 @@
     <div>
       <img src="/media/mosquito.webp" width="600" height="544" alt="A sleepy Whisku swatting at a mosquito">
       <h1>This page wandered off.</h1>
-      <p class="lede" style="margin: 0 auto 24px;">The cat looked everywhere. 这个页面不见了。</p>
+      <p class="lede" style="margin: 0 auto 24px;">The cat looked everywhere.</p>
       <a class="btn btn-primary" href="/">Go to whisku.app</a>
     </div>
   </main>
+  <script>
+    // Show this page in the visitor's language: the folder in the address, their earlier choice, or their browser's.
+    (function () {
+      var texts = {"en":{"code":"en","prefix":"/","title":"Page not found · Whisku","heading":"This page wandered off.","body":"The cat looked everywhere.","home":"Go to whisku.app","alt":"A sleepy Whisku swatting at a mosquito"},"zh":{"code":"zh-Hans","prefix":"/zh/","title":"找不到这个页面 · Whisku","heading":"这个页面不见了。","body":"小猫到处都找过了。","home":"回到 whisku.app","alt":"睡眼惺忪的 Whisku 在拍蚊子"},"zh-hant":{"code":"zh-Hant","prefix":"/zh-hant/","title":"找不到這個頁面 · Whisku","heading":"這個頁面走丟了。","body":"貓咪到處都找過了。","home":"回到 whisku.app","alt":"睡眼惺忪的 Whisku 在拍蚊子"},"ja":{"code":"ja","prefix":"/ja/","title":"ページが見つかりません · Whisku","heading":"このページはどこかへ行ってしまいました。","body":"猫がすみずみまで探したのですが…","home":"whisku.app へ","alt":"眠そうに蚊をはたく Whisku"},"ko":{"code":"ko","prefix":"/ko/","title":"페이지를 찾을 수 없어요 · Whisku","heading":"이 페이지는 어디론가 떠나 버렸어요.","body":"고양이가 구석구석 다 찾아봤어요.","home":"whisku.app으로 가기","alt":"졸린 얼굴로 모기에게 앞발을 휘두르는 Whisku"},"fr":{"code":"fr","prefix":"/fr/","title":"Page introuvable · Whisku","heading":"Cette page s'est fait la malle.","body":"Le chat a cherché partout.","home":"Aller sur whisku.app","alt":"Whisku, à moitié endormi, chasse un moustique d'un coup de patte"},"es":{"code":"es","prefix":"/es/","title":"Página no encontrada · Whisku","heading":"Esta página se fue de paseo.","body":"El gato la buscó por todas partes.","home":"Ir a whisku.app","alt":"Un Whisku adormilado da manotazos a un mosquito"}};
+      var id = (location.pathname.match(/^\/(zh-hant|zh|ja|ko|fr|es)\//) || [])[1];
+      try { id = id || localStorage.getItem("whisku-lang"); } catch (e) {}
+      var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
+      for (var i = 0; i < langs.length && !texts[id]; i++) {
+        var l = String(langs[i]).toLowerCase();
+        id = /^zh-(hant|tw|hk|mo)/.test(l) ? "zh-hant" : /^zh/.test(l) ? "zh" : l.slice(0, 2);
+      }
+      var t = texts[id];
+      if (!t || id === "en") return;
+      document.documentElement.lang = t.code;
+      document.title = t.title;
+      document.querySelector("h1").textContent = t.heading;
+      document.querySelector(".lede").textContent = t.body;
+      document.querySelector(".lost img").alt = t.alt;
+      var home = document.querySelector(".lost .btn");
+      home.textContent = t.home;
+      home.href = t.prefix;
+    })();
+  </script>
 </body>
 </html>

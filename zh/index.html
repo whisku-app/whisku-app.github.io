@@ -8,6 +8,11 @@
   <link rel="canonical" href="https://whisku.app/zh/">
   <link rel="alternate" hreflang="en" href="https://whisku.app/">
   <link rel="alternate" hreflang="zh-Hans" href="https://whisku.app/zh/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://whisku.app/zh-hant/">
+  <link rel="alternate" hreflang="ja" href="https://whisku.app/ja/">
+  <link rel="alternate" hreflang="ko" href="https://whisku.app/ko/">
+  <link rel="alternate" hreflang="fr" href="https://whisku.app/fr/">
+  <link rel="alternate" hreflang="es" href="https://whisku.app/es/">
   <link rel="alternate" hreflang="x-default" href="https://whisku.app/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://whisku.app/zh/">
@@ -35,7 +40,18 @@
         <a class="optional" href="#faq">常见问题</a>
         <a class="optional" href="https://github.com/whisku-app/whisku/blob/main/README.zh-CN.md">GitHub</a>
         <a class="optional" href="/zh/donate/">赞助</a>
-        <a class="lang" href="/" lang="en" onclick="try{localStorage.setItem('whisku-lang','en')}catch(e){}">English</a>
+        <details class="lang-menu">
+          <summary aria-label="语言：简体中文"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.6 3.6 5.6 3.6 9s-1.2 6.4-3.6 9M12 3c-2.4 2.6-3.6 5.6-3.6 9s1.2 6.4 3.6 9"/></svg><span lang="zh-Hans">简体中文</span></summary>
+          <ul>
+            <li><a href="/" lang="en" hreflang="en" data-lang="en">English</a></li>
+            <li><a href="/zh/" lang="zh-Hans" hreflang="zh-Hans" data-lang="zh" aria-current="true">简体中文</a></li>
+            <li><a href="/zh-hant/" lang="zh-Hant" hreflang="zh-Hant" data-lang="zh-hant">繁體中文</a></li>
+            <li><a href="/ja/" lang="ja" hreflang="ja" data-lang="ja">日本語</a></li>
+            <li><a href="/ko/" lang="ko" hreflang="ko" data-lang="ko">한국어</a></li>
+            <li><a href="/fr/" lang="fr" hreflang="fr" data-lang="fr">Français</a></li>
+            <li><a href="/es/" lang="es" hreflang="es" data-lang="es">Español</a></li>
+          </ul>
+        </details>
       </nav>
     </div>
   </header>
@@ -64,7 +80,7 @@
             <li>没有任何追踪</li>
             <li>开源</li>
           </ul>
-          <a class="whats-new" href="https://github.com/whisku-app/whisku/blob/main/CHANGELOG.md">看看最新版本有什么新内容 →</a>
+          <a class="whats-new" href="https://github.com/whisku-app/whisku/releases/latest">看看最新版本有什么新内容 →</a>
         </div>
         <div>
         <div class="stage" id="stage" tabindex="-1">
@@ -164,7 +180,7 @@
           <figure><button type="button" class="coat-pick" data-pick-coat="shorthair" aria-label="给上面的小猫换上美短皮肤"><div class="art"><img src="/media/coat-shorthair.webp" width="600" height="544" alt="美国短毛猫" loading="lazy"></div></button><figcaption>美短</figcaption></figure>
           <figure><button type="button" class="coat-pick" data-pick-coat="orangeWhite" aria-label="给上面的小猫换上橘白猫皮肤"><div class="art"><img src="/media/coat-orangeWhite.webp" width="600" height="544" alt="橘白猫" loading="lazy"></div></button><figcaption>橘白猫</figcaption></figure>
         </div>
-        <p class="coats-note">4 款猫咪皮肤、3 种键盘配色、6 种瞳色、5 档大小，中文或英文界面。<span data-live-only hidden>点一款皮肤，给上面的小猫换上。</span></p>
+        <p class="coats-note">4 款猫咪皮肤、3 种键盘配色、6 种瞳色、5 档大小，支持 7 种语言。<span data-live-only hidden>点一款皮肤，给上面的小猫换上。</span></p>
       </div>
     </section>
 
@@ -277,18 +293,26 @@
       </div>
       <nav aria-label="页脚">
         <a href="https://github.com/whisku-app/whisku/blob/main/README.zh-CN.md">GitHub</a>
-        <a href="https://github.com/whisku-app/whisku/blob/main/CHANGELOG.md">更新记录</a>
+        <a href="https://github.com/whisku-app/whisku/releases">发布说明</a>
         <a href="https://github.com/whisku-app/whisku/issues">反馈问题</a>
         <a href="/zh/donate/">赞助</a>
-        <a href="/" lang="en" onclick="try{localStorage.setItem('whisku-lang','en')}catch(e){}">English</a>
+      </nav>
+      <nav class="footer-langs" aria-label="语言">
+        <a href="/" lang="en" hreflang="en" data-lang="en">English</a>
+        <a href="/zh/" lang="zh-Hans" hreflang="zh-Hans" data-lang="zh" aria-current="true">简体中文</a>
+        <a href="/zh-hant/" lang="zh-Hant" hreflang="zh-Hant" data-lang="zh-hant">繁體中文</a>
+        <a href="/ja/" lang="ja" hreflang="ja" data-lang="ja">日本語</a>
+        <a href="/ko/" lang="ko" hreflang="ko" data-lang="ko">한국어</a>
+        <a href="/fr/" lang="fr" hreflang="fr" data-lang="fr">Français</a>
+        <a href="/es/" lang="es" hreflang="es" data-lang="es">Español</a>
       </nav>
     </div>
   </footer>
-
+  <script type="application/json" id="cat-text">{"label":"一只会跟着你打字的小黑猫","friend":"小明","online":"{who} · 在线","done":"✓ {name} 完成了","needsYou":"{name} 等你确认","breakTitle":"已经连续工作 {duration}了，休息一下吧","oneHour":"1 小时","ok":"好的","later":"等会儿","rested":"我休息过了","enjoy":"好好休息一下 ☕","left":"左键","right":"右键","wheel":"滚轮"}</script>
   <script type="module" src="/assets/cat/live.js"></script>
   <script>
     (function () {
-      // Windows 上，下载 Windows 版是主按钮。
+      // On Windows, the Windows download is the main button.
       if (/Windows/i.test(navigator.userAgent)) {
         var mac = document.querySelector('.downloads [data-os="mac"]');
         var win = document.querySelector('.downloads [data-os="windows"]');
@@ -298,11 +322,26 @@
           win.parentNode.insertBefore(win, mac);
         }
       }
-      // 系统设置了「减少动态效果」时，不播放视频。
+      // No moving picture for people who asked for less motion.
       if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         var v = document.querySelector(".stage video");
         if (v) { v.removeAttribute("autoplay"); v.pause(); }
       }
+    })();
+  </script>
+  <script>
+    // Remember a language picked from a menu; close the language menu on a click elsewhere or Escape.
+    (function () {
+      document.addEventListener("click", function (e) {
+        var link = e.target.closest ? e.target.closest("[data-lang]") : null;
+        if (link) { try { localStorage.setItem("whisku-lang", link.getAttribute("data-lang")); } catch (x) {} }
+        var menu = document.querySelector(".lang-menu[open]");
+        if (menu && !menu.contains(e.target)) menu.removeAttribute("open");
+      });
+      document.addEventListener("keydown", function (e) {
+        var menu = document.querySelector(".lang-menu[open]");
+        if (e.key === "Escape" && menu) { menu.removeAttribute("open"); menu.querySelector("summary").focus(); }
+      });
     })();
   </script>
 </body>

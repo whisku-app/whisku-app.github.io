@@ -8,6 +8,11 @@
   <link rel="canonical" href="https://whisku.app/">
   <link rel="alternate" hreflang="en" href="https://whisku.app/">
   <link rel="alternate" hreflang="zh-Hans" href="https://whisku.app/zh/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://whisku.app/zh-hant/">
+  <link rel="alternate" hreflang="ja" href="https://whisku.app/ja/">
+  <link rel="alternate" hreflang="ko" href="https://whisku.app/ko/">
+  <link rel="alternate" hreflang="fr" href="https://whisku.app/fr/">
+  <link rel="alternate" hreflang="es" href="https://whisku.app/es/">
   <link rel="alternate" hreflang="x-default" href="https://whisku.app/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://whisku.app/">
@@ -23,10 +28,19 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/style.css">
   <script>
-    // A Chinese browser goes to the Chinese page, unless English was chosen before.
+    // Send a visitor to the page in their language: the one they picked before, or else their browser's.
     (function () {
+      var pages = { "zh": "/zh/", "zh-hant": "/zh-hant/", "ja": "/ja/", "ko": "/ko/", "fr": "/fr/", "es": "/es/" };
       try {
-        if (!localStorage.getItem("whisku-lang") && /^zh/i.test(navigator.language || "")) location.replace("/zh/");
+        var choice = localStorage.getItem("whisku-lang");
+        var langs = choice ? [] : (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""]);
+        for (var i = 0; i < langs.length && !choice; i++) {
+          var l = String(langs[i]).toLowerCase();
+          if (/^zh-(hant|tw|hk|mo)/.test(l)) choice = "zh-hant";
+          else if (/^zh/.test(l)) choice = "zh";
+          else if (/^(en|ja|ko|fr|es)\b/.test(l)) choice = l.slice(0, 2);
+        }
+        if (pages[choice]) location.replace(pages[choice] + location.pathname.slice(1) + location.hash);
       } catch (e) {}
     })();
   </script>
@@ -43,7 +57,18 @@
         <a class="optional" href="#faq">FAQ</a>
         <a class="optional" href="https://github.com/whisku-app/whisku">GitHub</a>
         <a class="optional" href="/donate/">Donate</a>
-        <a class="lang" href="/zh/" lang="zh-Hans" onclick="try{localStorage.setItem('whisku-lang','zh')}catch(e){}">中文</a>
+        <details class="lang-menu">
+          <summary aria-label="Language: English"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.6 3.6 5.6 3.6 9s-1.2 6.4-3.6 9M12 3c-2.4 2.6-3.6 5.6-3.6 9s1.2 6.4 3.6 9"/></svg><span lang="en">English</span></summary>
+          <ul>
+            <li><a href="/" lang="en" hreflang="en" data-lang="en" aria-current="true">English</a></li>
+            <li><a href="/zh/" lang="zh-Hans" hreflang="zh-Hans" data-lang="zh">简体中文</a></li>
+            <li><a href="/zh-hant/" lang="zh-Hant" hreflang="zh-Hant" data-lang="zh-hant">繁體中文</a></li>
+            <li><a href="/ja/" lang="ja" hreflang="ja" data-lang="ja">日本語</a></li>
+            <li><a href="/ko/" lang="ko" hreflang="ko" data-lang="ko">한국어</a></li>
+            <li><a href="/fr/" lang="fr" hreflang="fr" data-lang="fr">Français</a></li>
+            <li><a href="/es/" lang="es" hreflang="es" data-lang="es">Español</a></li>
+          </ul>
+        </details>
       </nav>
     </div>
   </header>
@@ -72,7 +97,7 @@
             <li>No tracking</li>
             <li>Open source</li>
           </ul>
-          <a class="whats-new" href="https://github.com/whisku-app/whisku/blob/main/CHANGELOG.en.md">What's new in the latest version →</a>
+          <a class="whats-new" href="https://github.com/whisku-app/whisku/releases/latest">What's new in the latest version →</a>
         </div>
         <div>
         <div class="stage" id="stage" tabindex="-1">
@@ -172,7 +197,7 @@
           <figure><button type="button" class="coat-pick" data-pick-coat="shorthair" aria-label="Put the American Shorthair coat on the cat at the top"><div class="art"><img src="/media/coat-shorthair.webp" width="600" height="544" alt="American Shorthair cat" loading="lazy"></div></button><figcaption>American Shorthair</figcaption></figure>
           <figure><button type="button" class="coat-pick" data-pick-coat="orangeWhite" aria-label="Put the Orange and white coat on the cat at the top"><div class="art"><img src="/media/coat-orangeWhite.webp" width="600" height="544" alt="Orange and white cat" loading="lazy"></div></button><figcaption>Orange &amp; white</figcaption></figure>
         </div>
-        <p class="coats-note">Four coats, three keyboard themes, six eye colors and five sizes. English or Chinese.<span data-live-only hidden> Click a coat to put it on the cat at the top.</span></p>
+        <p class="coats-note">Four coats, three keyboard themes, six eye colors and five sizes, in seven languages.<span data-live-only hidden> Click a coat to put it on the cat at the top.</span></p>
       </div>
     </section>
 
@@ -285,14 +310,22 @@
       </div>
       <nav aria-label="Footer">
         <a href="https://github.com/whisku-app/whisku">GitHub</a>
-        <a href="https://github.com/whisku-app/whisku/blob/main/CHANGELOG.en.md">Changelog</a>
+        <a href="https://github.com/whisku-app/whisku/releases">Release notes</a>
         <a href="https://github.com/whisku-app/whisku/issues">Report a problem</a>
         <a href="/donate/">Donate</a>
-        <a href="/zh/" lang="zh-Hans" onclick="try{localStorage.setItem('whisku-lang','zh')}catch(e){}">中文</a>
+      </nav>
+      <nav class="footer-langs" aria-label="Languages">
+        <a href="/" lang="en" hreflang="en" data-lang="en" aria-current="true">English</a>
+        <a href="/zh/" lang="zh-Hans" hreflang="zh-Hans" data-lang="zh">简体中文</a>
+        <a href="/zh-hant/" lang="zh-Hant" hreflang="zh-Hant" data-lang="zh-hant">繁體中文</a>
+        <a href="/ja/" lang="ja" hreflang="ja" data-lang="ja">日本語</a>
+        <a href="/ko/" lang="ko" hreflang="ko" data-lang="ko">한국어</a>
+        <a href="/fr/" lang="fr" hreflang="fr" data-lang="fr">Français</a>
+        <a href="/es/" lang="es" hreflang="es" data-lang="es">Español</a>
       </nav>
     </div>
   </footer>
-
+  <script type="application/json" id="cat-text">{"label":"A little black cat that types along with you","friend":"Mia","online":"{who} · online","done":"✓ {name} done","needsYou":"{name} needs you","breakTitle":"You've worked for {duration}. Time for a break","oneHour":"1 hour","ok":"OK","later":"Later","rested":"I've rested","enjoy":"Enjoy your break ☕","left":"Left","right":"Right","wheel":"Wheel"}</script>
   <script type="module" src="/assets/cat/live.js"></script>
   <script>
     (function () {
@@ -311,6 +344,21 @@
         var v = document.querySelector(".stage video");
         if (v) { v.removeAttribute("autoplay"); v.pause(); }
       }
+    })();
+  </script>
+  <script>
+    // Remember a language picked from a menu; close the language menu on a click elsewhere or Escape.
+    (function () {
+      document.addEventListener("click", function (e) {
+        var link = e.target.closest ? e.target.closest("[data-lang]") : null;
+        if (link) { try { localStorage.setItem("whisku-lang", link.getAttribute("data-lang")); } catch (x) {} }
+        var menu = document.querySelector(".lang-menu[open]");
+        if (menu && !menu.contains(e.target)) menu.removeAttribute("open");
+      });
+      document.addEventListener("keydown", function (e) {
+        var menu = document.querySelector(".lang-menu[open]");
+        if (e.key === "Escape" && menu) { menu.removeAttribute("open"); menu.querySelector("summary").focus(); }
+      });
     })();
   </script>
 </body>

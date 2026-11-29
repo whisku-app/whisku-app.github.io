@@ -5,6 +5,7 @@ import { CatPhysics } from "./physics.js";
 import { drawCat, hitTest } from "./renderer.js";
 import { Bubbles, drawNameTag } from "./bubbles.js";
 import { keyFromCode, keyAtPoint } from "./keymap.js";
+import { T, fill } from "./text.js";
 
 const stage = document.getElementById("stage");
 const demo = document.getElementById("demo");
@@ -13,15 +14,13 @@ const canvasOK = !!document.createElement("canvas").getContext && typeof Path2D 
 if (stage && demo && canvasOK && !reduceMotion) start();
 
 function start() {
-  const zh = (document.documentElement.lang || "").toLowerCase().startsWith("zh");
-  const tr = (c, e) => (zh ? c : e);
   const CROP = { x: 20, y: 8, w: 320, h: 308 };   // the part of the 360×320 canvas shown: the cat and its bubbles
 
   // Swap the video for a canvas. (The video stays in the HTML for browsers without JavaScript.)
   const canvas = document.createElement("canvas");
   canvas.className = "live-cat";
   canvas.setAttribute("role", "img");
-  canvas.setAttribute("aria-label", tr("一只会跟着你打字的小黑猫", "A little black cat that types along with you"));
+  canvas.setAttribute("aria-label", T.label);
   stage.querySelector("video")?.remove();
   stage.appendChild(canvas);
   stage.classList.add("live");
@@ -177,7 +176,7 @@ function start() {
     if (e.pointerType === "mouse") {
       const button = e.button === 2 ? 1 : e.button === 0 ? 0 : -1;
       if (button < 0) return;
-      cat.mouseClick(button, true, t, button === 0 ? tr("左键", "Left") : tr("右键", "Right"));
+      cat.mouseClick(button, true, t, button === 0 ? T.left : T.right);
       if (button === 0) input.leftDown = true; else input.rightDown = true;
       input.lastMouseClick = t;
     }
@@ -198,7 +197,7 @@ function start() {
   }
   window.addEventListener("wheel", (e) => {
     const delta = Math.max(-6, Math.min(6, -e.deltaY / (e.deltaMode === 1 ? 1 : 30)));
-    cat.scroll(delta, now(), tr("滚轮", "Wheel"));
+    cat.scroll(delta, now(), T.wheel);
     input.lastMouseMove = now();
   }, { passive: true });
 
@@ -284,7 +283,7 @@ function start() {
       place("friend");
       ctx.globalAlpha = Math.min(1, friendMix * 1.4);
       drawCat(ctx, fc, "orangeWhite");
-      drawNameTag(ctx, tr("小明 · 在线", "Mia · online"));
+      drawNameTag(ctx, fill(T.online, { who: T.friend }));
       ctx.globalAlpha = 1;
     } else friendLeaving = null;
   }

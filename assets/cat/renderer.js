@@ -6,8 +6,8 @@
 import { KEYCAPS, screenQuadPoint, keyPoint, keycapLegend } from "./keymap.js";
 import { COAT_MARKS } from "./coats.js";
 import { SEAT, MOUSE_BASE, YARN_R, YARN_Y } from "./physics.js";
+import { FONT } from "./text.js";
 
-const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
 const C = (r, g, b, a = 1) => `rgba(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)},${a})`;
 const hex = (h, a = 1) => C(((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255, a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

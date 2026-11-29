@@ -558,7 +558,7 @@ export class CatPhysics {
     if (!touching) this.tailTouchStart = 0;
     const held = touching ? now - this.tailTouchStart : 0;
     if (held >= 3 && now >= this.grumpyUntil) {
-      this.grumpyUntil = now + 8; this.tailTouchStart = 0;   // grumpy for 8 s (same as the app)
+      this.grumpyUntil = now + 6; this.tailTouchStart = 0;   // grumpy for 6 s (same as the app)
       this.demoTailUntil = 0; this.headOffsetY.velocity -= 30;
     }
     const grumpy = now < this.grumpyUntil;
@@ -575,7 +575,7 @@ export class CatPhysics {
       this.idleSince = lastActivity;
       this.yarnEnd = 0;
       // The website: the first quiet moment always brings the yarn (sooner than the app), later ones sometimes.
-      this.yarnAt = this.yarnPlays === 0 ? lastActivity + 12 : Math.random() < 0.3 ? lastActivity + rand(15, 28) : 0;
+      this.yarnAt = this.yarnPlays === 0 ? lastActivity + 12 : Math.random() < 0.2 ? lastActivity + rand(15, 28) : 0;
       if (this.yarn && !this.yarn.escaping) { this.yarn.escaping = true; this.yarn.escapeFrom = this.yarn.x; this.yarn.escapeAge = 0; }
     }
     if (keysDown) this.idleDemoUntil = 0;

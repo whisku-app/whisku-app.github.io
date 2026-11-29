@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{notFound.title}}</title>
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="stylesheet" href="/assets/style.css">
+  <style>
+    .lost { min-height: 70vh; display: grid; place-items: center; text-align: center; padding: 48px 16px; }
+    .lost img { width: min(360px, 80vw); margin: 0 auto 8px; }
+  </style>
+</head>
+<body>
+  <main class="lost">
+    <div>
+      <img src="/media/mosquito.webp" width="600" height="544" alt="{{details.mosquito.alt}}">
+      <h1>{{notFound.heading}}</h1>
+      <p class="lede" style="margin: 0 auto 24px;">{{notFound.body}}</p>
+      <a class="btn btn-primary" href="/">{{notFound.home}}</a>
+    </div>
+  </main>
+  <script>
+    // Show this page in the visitor's language: the folder in the address, their earlier choice, or their browser's.
+    (function () {
+      var texts = [[texts]];
+      var id = (location.pathname.match(/^\/(zh-hant|zh|ja|ko|fr|es)\//) || [])[1];
+      try { id = id || localStorage.getItem("whisku-lang"); } catch (e) {}
+      var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
+      for (var i = 0; i < langs.length && !texts[id]; i++) {
+        var l = String(langs[i]).toLowerCase();
+        id = /^zh-(hant|tw|hk|mo)/.test(l) ? "zh-hant" : /^zh/.test(l) ? "zh" : l.slice(0, 2);
+      }
+      var t = texts[id];
+      if (!t || id === "en") return;
+      document.documentElement.lang = t.code;
+      document.title = t.title;
+      document.querySelector("h1").textContent = t.heading;
+      document.querySelector(".lede").textContent = t.body;
+      document.querySelector(".lost img").alt = t.alt;
+      var home = document.querySelector(".lost .btn");
+      home.textContent = t.home;
+      home.href = t.prefix;
+    })();
+  </script>
+</body>
+</html>

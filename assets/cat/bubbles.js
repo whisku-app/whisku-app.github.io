@@ -3,10 +3,8 @@
 // name tag over a friend's cat. Canvas coordinates (360×320).
 
 import { SEAT } from "./physics.js";
+import { T, fill, FONT } from "./text.js";
 
-const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
-const zh = () => (document.documentElement.lang || "").toLowerCase().startsWith("zh");
-const tr = (chinese, english) => (zh() ? chinese : english);
 const easeOutBack = (x) => { const t = Math.max(0, Math.min(1, x)) - 1; return 1 + 2.4 * t * t * t + 1.4 * t * t; };
 const popScale = (age) => 0.6 + 0.4 * easeOutBack(Math.min(1, age / 0.35));
 const NEWEST_Y = 46, SPACING = 23;
@@ -39,12 +37,12 @@ export class Bubbles {
 
   done(now) {
     this.reminder = null; this.ack = null;
-    this.add({ kind: "done", text: tr("✓ my-app 完成了", "✓ my-app done"), start: now, life: 7 });
+    this.add({ kind: "done", text: fill(T.done, { name: "my-app" }), start: now, life: 7 });
   }
   needsYou(now) {
     this.reminder = null; this.ack = null;
     this.alerts = this.alerts.filter((a) => a.kind !== "needsYou");
-    this.add({ kind: "needsYou", text: tr("Codex · website 等你确认", "Codex · website needs you"), start: now, life: 15 });
+    this.add({ kind: "needsYou", text: fill(T.needsYou, { name: "Codex · website" }), start: now, life: 15 });
   }
   add(alert) {
     alert.y = NEWEST_Y;
@@ -75,12 +73,12 @@ export class Bubbles {
   }
 
   reminderLayout(ctx) {
-    const title = tr("已经连续工作 1 小时了，休息一下吧 ☕", "You've worked for 1 hour. Time for a break ☕");
+    const title = fill(T.breakTitle, { duration: T.oneHour }) + " ☕";
     ctx.font = `600 12px ${FONT}`;
     let titleSize = 12, titleW = ctx.measureText(title).width;
     const room = 360 - 8 - 24;
     if (titleW > room) { titleSize = (12 * room) / titleW; ctx.font = `600 ${titleSize}px ${FONT}`; titleW = ctx.measureText(title).width; }
-    const labels = [["ok", tr("好的", "OK")], ["later", tr("等会儿", "Later")], ["rested", tr("我休息过了", "I've rested")]];
+    const labels = [["ok", T.ok], ["later", T.later], ["rested", T.rested]];
     ctx.font = `600 11px ${FONT}`;
     const widths = labels.map(([, l]) => ctx.measureText(l).width + 20);
     const gap = 6, buttonsW = widths.reduce((s, w) => s + w, 0) + gap * (widths.length - 1);
@@ -119,7 +117,7 @@ export class Bubbles {
   draw(ctx, now) {
     if (this.reminder) return this.drawReminder(ctx, now);
     if (this.ack !== null) {
-      const age = now - this.ack, text = tr("好好休息一下 ☕", "Enjoy your break ☕");
+      const age = now - this.ack, text = T.enjoy;
       ctx.font = `600 11.5px ${FONT}`;
       const w = ctx.measureText(text).width + 22;
       this.drawPill(ctx, { x: SEAT.x - w / 2, y: NEWEST_Y, w, h: 21 }, text, Math.max(0, Math.min(1, age / 0.2, (3.2 - age) / 0.8)), popScale(age), "rgba(28,28,28,0.92)", "rgb(247,247,247)", true);

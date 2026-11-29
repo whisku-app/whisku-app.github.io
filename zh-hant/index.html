@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Whisku：陪你打字的桌面小貓（Mac 和 Windows）</title>
+  <meta name="description" content="Whisku 是一隻小小的桌面貓咪，支援 Mac 和 Windows。你打字牠也打字，你動滑鼠牠就伸出爪子，你離開時牠會打個盹。免費開源，大約 1 MB，不追蹤任何資料。">
+  <link rel="canonical" href="https://whisku.app/zh-hant/">
+  <link rel="alternate" hreflang="en" href="https://whisku.app/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://whisku.app/zh/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://whisku.app/zh-hant/">
+  <link rel="alternate" hreflang="ja" href="https://whisku.app/ja/">
+  <link rel="alternate" hreflang="ko" href="https://whisku.app/ko/">
+  <link rel="alternate" hreflang="fr" href="https://whisku.app/fr/">
+  <link rel="alternate" hreflang="es" href="https://whisku.app/es/">
+  <link rel="alternate" hreflang="x-default" href="https://whisku.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://whisku.app/zh-hant/">
+  <meta property="og:title" content="Whisku：陪你打字的桌面小貓">
+  <meta property="og:description" content="免費開源，支援 Mac 和 Windows。大約 1 MB，不追蹤任何資料。">
+  <meta property="og:image" content="https://whisku.app/media/og-zh-hant.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要內容</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/zh-hant/"><img src="/favicon.png" alt="" width="34" height="34">Whisku</a>
+      <nav class="nav" aria-label="主選單">
+        <a class="optional" href="#features">功能</a>
+        <a class="optional" href="#install">安裝</a>
+        <a class="optional" href="#privacy">隱私權</a>
+        <a class="optional" href="#faq">常見問題</a>
+        <a class="optional" href="https://github.com/whisku-app/whisku">GitHub</a>
+        <a class="optional" href="/zh-hant/donate/">贊助</a>
+        <details class="lang-menu">
+          <summary aria-label="語言：繁體中文"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.6 3.6 5.6 3.6 9s-1.2 6.4-3.6 9M12 3c-2.4 2.6-3.6 5.6-3.6 9s1.2 6.4 3.6 9"/></svg><span lang="zh-Hant">繁體中文</span></summary>
+          <ul>
+            <li><a href="/" lang="en" hreflang="en" data-lang="en">English</a></li>
+            <li><a href="/zh/" lang="zh-Hans" hreflang="zh-Hans" data-lang="zh">简体中文</a></li>
+            <li><a href="/zh-hant/" lang="zh-Hant" hreflang="zh-Hant" data-lang="zh-hant" aria-current="true">繁體中文</a></li>
+            <li><a href="/ja/" lang="ja" hreflang="ja" data-lang="ja">日本語</a></li>
+            <li><a href="/ko/" lang="ko" hreflang="ko" data-lang="ko">한국어</a></li>
+            <li><a href="/fr/" lang="fr" hreflang="fr" data-lang="fr">Français</a></li>
+            <li><a href="/es/" lang="es" hreflang="es" data-lang="es">Español</a></li>
+          </ul>
+        </details>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <p class="eyebrow"><span class="dot"></span>免費，支援 Mac 和 Windows</p>
+          <h1>一隻陪你打字的桌面小貓。</h1>
+          <p class="lede">Whisku 坐在螢幕角落的小鍵盤前。你打字牠也打字，你動滑鼠牠也伸出爪子，你離開電腦時，牠就打個盹。</p>
+          <div class="downloads">
+            <a class="btn btn-primary" data-os="mac" href="https://github.com/whisku-app/whisku/releases/latest/download/Whisku-macOS-universal.zip">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
+              下載 Mac 版
+            </a>
+            <a class="btn btn-secondary" data-os="windows" href="https://github.com/whisku-app/whisku/releases/latest/download/Whisku-Windows-x64.exe">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
+              下載 Windows 版
+            </a>
+          </div>
+          <p class="requirements">Mac：macOS 13 或更新版本，支援 Apple 晶片和 Intel 處理器。Windows：Windows 10 或 11，64 位元。</p>
+          <ul class="facts">
+            <li>大約 1 MB</li>
+            <li>免註冊帳號</li>
+            <li>不追蹤</li>
+            <li>開源</li>
+          </ul>
+          <a class="whats-new" href="https://github.com/whisku-app/whisku/releases/latest">看看最新版本的更新內容 →</a>
+        </div>
+        <div>
+        <div class="stage" id="stage" tabindex="-1">
+          <video autoplay muted loop playsinline preload="auto" poster="/media/hero-poster.webp" aria-label="Whisku 在小鍵盤上跟著打字，接著伸爪去碰滑鼠">
+            <source src="/media/hero.mp4" type="video/mp4">
+          </video>
+        </div>
+          <p class="caption">牠的名字叫 Whisku（唸作 WHIS-koo），和 App 同名。</p>
+          <div class="demo" id="demo" hidden>
+            <p class="demo-hint"><span class="hint-desktop">試試看：隨便打幾個字，Whisku 就會跟著打。摸摸牠的頭、快速晃動滑鼠，或一直摸牠的尾巴。</span><span class="hint-touch">試試看：輕點牠鍵盤上的按鍵，或摸摸牠的頭。</span></p>
+            <div class="demo-buttons" role="group" aria-label="試試 Whisku 的功能">
+              <button type="button" data-demo="done">✓ Claude Code 完成了</button>
+              <button type="button" data-demo="needs"><span class="needs-dot" aria-hidden="true"></span>等你確認</button>
+              <button type="button" data-demo="break">☕ 休息時間</button>
+              <button type="button" data-demo="friend">👋 模擬朋友</button>
+              <button type="button" data-demo="password">🙈 輸入密碼</button>
+            </div>
+            <label class="demo-password" hidden><span>輸入一組假密碼：</span><input type="password" autocomplete="off" data-1p-ignore data-lpignore="true" maxlength="40" placeholder="別用真的密碼"></label>
+            <div class="demo-coats" role="group" aria-label="毛色">
+              <button type="button" data-coat="classicBlack" aria-label="經典小黑貓" title="經典小黑貓" aria-pressed="true"><span style="--c1:#161618;--c2:#161618"></span></button>
+              <button type="button" data-coat="siamese" aria-label="暹羅貓" title="暹羅貓" aria-pressed="false"><span style="--c1:#f1e7d5;--c2:#2d211b"></span></button>
+              <button type="button" data-coat="shorthair" aria-label="美國短毛貓" title="美國短毛貓" aria-pressed="false"><span style="--c1:#c2c5c1;--c2:#55595a"></span></button>
+              <button type="button" data-coat="orangeWhite" aria-label="橘白貓" title="橘白貓" aria-pressed="false"><span style="--c1:#d8aa73;--c2:#f2eee4"></span></button>
+            </div>
+            <p class="demo-privacy">在這裡打的字只會留在這個網頁上。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>牠會做什麼</h2>
+          <p>一隻在你工作時陪著你的桌面貓咪，還能幫上一些小忙。</p>
+        </div>
+        <div class="features">
+          <article class="card feature">
+            <div class="art cat"><img src="/media/foot.webp" width="600" height="544" alt="Whisku 用兩隻爪子按兩個鍵，再用腳按第三個鍵" loading="lazy"></div>
+            <div class="body">
+              <h3>陪你打字</h3>
+              <p>你按哪一邊的鍵，牠就按同一邊；你捲動時，牠會撥動滾輪。玩遊戲也跟得上，連長按 WASD 這類按鍵也沒問題。同時按三個鍵時，牠會用上腳。</p>
+            </div>
+          </article>
+          <article class="card feature">
+            <div class="art"><img src="/media/catlink-zh-hant.webp" width="720" height="632" alt="朋友的橘白貓出現在你的螢幕上，名牌寫著「Mia · 線上」" loading="lazy"></div>
+            <div class="body">
+              <h3>貓咪連線</h3>
+              <p>在你的螢幕上看見遠方朋友的貓，牠會跟著朋友一起打字，你們還能互相摸摸對方的貓。Mac 和 Windows 電腦之間也能連線。內容經過加密，而且絕不會傳送你按了哪些鍵。</p>
+            </div>
+          </article>
+          <article class="card feature">
+            <div class="art"><img src="/media/alerts-zh-hant.webp" width="720" height="632" alt="貓咪頭上的泡泡：「my-app 完成了」和「Codex · website 在等你」" loading="lazy"></div>
+            <div class="body">
+              <h3>AI 助理提醒</h3>
+              <p><a href="https://claude.com/claude-code">Claude Code</a> 或 <a href="https://openai.com/codex/">Codex</a> 的工作階段完成或需要你確認時，貓咪頭上會冒出泡泡。你回應之後，泡泡就會自己關閉。</p>
+            </div>
+          </article>
+          <article class="card feature">
+            <div class="art"><img src="/media/break-zh-hant.webp" width="720" height="632" alt="貓咪在泡泡下招手：「已經工作 1 小時了，休息一下吧」，下面有「好的」、「等一下」和「我休息過了」" loading="lazy"></div>
+            <div class="body">
+              <h3>休息提醒</h3>
+              <p>工作滿 1 小時後（可設定 30 分鐘到 3 小時），Whisku 會向你招手，提醒你休息一下。離開 2 分鐘就算休息。</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="details">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>小細節</h2>
+          <p>Whisku 有很多貓咪的小習慣。「<span class="ui">設定 → 趣味</span>」裡每一個都有「示範」按鈕。</p>
+        </div>
+        <div class="details">
+          <figure class="card tile"><div class="art"><img src="/media/petted.webp" width="600" height="544" alt="Whisku 開心地閉上眼睛" loading="lazy"></div><p>摸摸牠時會閉上眼睛</p></figure>
+          <figure class="card tile"><div class="art"><img src="/media/hunting.webp" width="600" height="544" alt="Whisku 瞪大圓圓的眼睛準備狩獵，一隻爪子按在滑鼠上" loading="lazy"></div><p>滑鼠快速移動時，瞪大眼睛準備狩獵</p></figure>
+          <figure class="card tile"><div class="art"><img src="/media/airpods.webp" width="600" height="544" alt="戴著 AirPods 的 Whisku，旁邊有個音符" loading="lazy"></div><p>你切換到耳機時，牠也戴上 AirPods</p></figure>
+          <figure class="card tile"><div class="art"><img src="/media/mosquito.webp" width="600" height="544" alt="睡眼惺忪的 Whisku 在拍蚊子" loading="lazy"></div><p>你不在時牠會打盹，直到蚊子出現</p></figure>
+          <figure class="card tile"><div class="art"><img src="/media/grumpy.webp" width="600" height="544" alt="生氣的 Whisku：耳朵壓平、眼睛瞇起，頭上冒出青筋符號" loading="lazy"></div><p>一直摸牠的尾巴，牠會生氣</p></figure>
+          <figure class="card tile"><div class="art"><img src="/media/yarn.webp" width="600" height="544" alt="Whisku 在撥弄一顆粉紅色毛線球" loading="lazy"></div><p>你不在時，牠會玩毛線球</p></figure>
+          <figure class="card tile"><div class="art"><img src="/media/yawn.webp" width="600" height="544" alt="Whisku 緊閉著眼睛打哈欠" loading="lazy"></div><p>睡了好久醒來，打個大哈欠</p></figure>
+          <figure class="card tile"><div class="art text" aria-hidden="true">🍿</div><p>全螢幕看影片、玩遊戲或放簡報時，牠會先閃到一邊</p></figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="coats">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>隨你打扮</h2>
+        </div>
+        <div class="coats">
+          <figure><button type="button" class="coat-pick" data-pick-coat="classicBlack" aria-label="幫上面的貓咪換上經典小黑貓毛色"><div class="art"><img src="/media/coat-classicBlack.webp" width="600" height="544" alt="經典小黑貓" loading="lazy"></div></button><figcaption>經典小黑貓（Whisku）</figcaption></figure>
+          <figure><button type="button" class="coat-pick" data-pick-coat="siamese" aria-label="幫上面的貓咪換上暹羅貓毛色"><div class="art"><img src="/media/coat-siamese.webp" width="600" height="544" alt="暹羅貓" loading="lazy"></div></button><figcaption>暹羅貓</figcaption></figure>
+          <figure><button type="button" class="coat-pick" data-pick-coat="shorthair" aria-label="幫上面的貓咪換上美國短毛貓毛色"><div class="art"><img src="/media/coat-shorthair.webp" width="600" height="544" alt="美國短毛貓" loading="lazy"></div></button><figcaption>美國短毛貓</figcaption></figure>
+          <figure><button type="button" class="coat-pick" data-pick-coat="orangeWhite" aria-label="幫上面的貓咪換上橘白貓毛色"><div class="art"><img src="/media/coat-orangeWhite.webp" width="600" height="544" alt="橘白貓" loading="lazy"></div></button><figcaption>橘白貓</figcaption></figure>
+        </div>
+        <p class="coats-note">4 種毛色、3 種鍵盤配色、6 種瞳色、5 種大小，支援 7 種語言。<span data-live-only hidden>點一下毛色，就能幫上面的貓咪換上。</span></p>
+      </div>
+    </section>
+
+    <section id="native">
+      <div class="wrap">
+        <div class="native">
+          <div class="card"><strong>大約 1 MB</strong><p>小巧又原生，沒有用 Electron：Mac 版以 Swift 撰寫，Windows 版以 C++ 撰寫。</p></div>
+          <div class="card"><strong>自動更新</strong><p>從 GitHub 上的發行版本更新，安裝前會先詢問你。</p></div>
+          <div class="card"><strong>開源</strong><p>採用 GPL-3.0 授權，所有程式碼都在 <a href="https://github.com/whisku-app/whisku">GitHub 上</a>。</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>安裝</h2>
+          <p>Whisku 目前還沒有 Apple 或 Microsoft 的簽署，所以兩個系統都會請你確認一次。</p>
+        </div>
+        <div class="install">
+          <div class="card">
+            <h3>Mac</h3>
+            <ol>
+              <li>下載 <span class="ui">Whisku-macOS-universal.zip</span>，解壓縮後把 <span class="ui">Whisku</span> 移到「<span class="ui">應用程式</span>」檔案夾。Whisku 會常駐在選單列，Dock 裡不會有圖示。</li>
+              <li>第一次打開時，macOS 會說無法檢查這個 App。打開「<span class="ui">系統設定 → 隱私權與安全性</span>」，往下捲動，在 Whisku 旁邊按一下「<span class="ui">強制打開</span>」。</li>
+              <li>按一下貓咪下方的「<span class="ui">允許鍵盤存取</span>」按鈕，在「<span class="ui">輸入監控</span>」中開啟 <span class="ui">Whisku</span>，再從貓咪的選單選擇「<span class="ui">重新啟動 Whisku</span>」。</li>
+            </ol>
+            <a class="btn btn-secondary" href="https://github.com/whisku-app/whisku/releases/latest/download/Whisku-macOS-universal.zip">下載 Mac 版</a>
+          </div>
+          <div class="card">
+            <h3>Windows</h3>
+            <ol>
+              <li>下載 <span class="ui">Whisku-Windows-x64.exe</span> 後直接執行。只有一個檔案，不需要安裝。</li>
+              <li>如果 Windows 顯示「<span class="ui">Windows 已保護您的電腦</span>」，請按一下「<span class="ui">其他資訊 → 仍要執行</span>」。</li>
+              <li>Whisku 常駐在系統匣（工作列的 <span class="ui">^</span> 區域）。在貓咪或系統匣圖示上按右鍵即可開啟選單。</li>
+            </ol>
+            <a class="btn btn-secondary" href="https://github.com/whisku-app/whisku/releases/latest/download/Whisku-Windows-x64.exe">下載 Windows 版</a>
+          </div>
+        </div>
+        <p class="note">從 Whiskerkey 或 KuroCat 換過來的嗎？Whisku 會一併帶上你的設定和貓咪連線。詳情請見 <a href="https://github.com/whisku-app/whisku#install">README</a>。</p>
+      </div>
+    </section>
+
+    <section id="privacy">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>隱私權</h2>
+          <p>Whisku 看得到你按的每一個鍵，所以這裡清楚說明它如何處理這些資料。</p>
+        </div>
+        <div class="card privacy">
+          <ul>
+            <li><strong>絕不記錄你按了哪些鍵。</strong>按鍵、滑鼠移動、點擊和捲動都只用來讓貓咪動起來。在密碼欄位裡輸入時，貓咪會遮住眼睛，完全不顯示按鍵。</li>
+            <li><strong>所有資料都留在你的電腦上。</strong>你的設定只儲存在你的電腦裡。沒有使用分析、沒有帳號、沒有廣告。</li>
+            <li><strong>只有兩種情況會連上網路：</strong>到 GitHub 檢查更新，以及你開啟貓咪連線時。貓咪連線使用你的配對碼加密，絕不會傳送你按了哪些鍵。</li>
+            <li><strong>AI 助理提醒和休息提醒</strong>都不會離開你的電腦。</li>
+            <li><strong>這個網站</strong>同樣沒有 Cookie，也沒有追蹤器。</li>
+          </ul>
+          <a href="https://github.com/whisku-app/whisku#privacy">查看完整的隱私權說明 →</a>
+        </div>
+      </div>
+    </section>
+    <section id="faq">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>常見問題</h2>
+        </div>
+        <div class="faq">
+          <details>
+            <summary>Whisku 會記錄我打的字嗎？</summary>
+            <p>不會。它讀取按鍵只是為了讓貓咪的爪子動起來，絕不記錄你按了哪些鍵。Mac 版會儲存兩個數字：今天的按鍵次數，以及你摸過貓咪幾次。它只在檢查更新時連上網路；如果你開啟貓咪連線，貓咪連線也會連網。在密碼欄位裡輸入時，貓咪會遮住眼睛，完全不顯示按鍵，所以分享螢幕或螢幕錄影時也不會洩漏你的密碼。</p>
+          </details>
+          <details>
+            <summary>它和 Bongo Cat 有什麼不同？</summary>
+            <p>Bongo Cat 是 Steam 上一款很受歡迎的遊戲。Whisku 則是直接下載的小巧原生 App（大約 1 MB），貓咪會轉頭跟著你的滑鼠，還有額外功能：和朋友的貓咪連線、Claude Code 和 Codex 的提醒泡泡，以及休息提醒。</p>
+          </details>
+          <details>
+            <summary>為什麼 Mac 要我允許「輸入監控」？</summary>
+            <p>這樣你在其他 App 裡工作時，貓咪才看得到你的鍵盤。Whisku 只用它來讓貓咪動起來。在「<span class="ui">系統設定 → 隱私權與安全性 → 輸入監控</span>」中開啟 <span class="ui">Whisku</span>，再從貓咪的選單選擇「<span class="ui">重新啟動 Whisku</span>」。</p>
+          </details>
+          <details>
+            <summary>為什麼 Windows 顯示「Windows 已保護您的電腦」？</summary>
+            <p>這個 exe 目前還沒有程式碼簽署，所以 SmartScreen 認不得它。請按一下「<span class="ui">其他資訊 → 仍要執行</span>」。所有程式碼都在 <a href="https://github.com/whisku-app/whisku">GitHub</a> 上。</p>
+          </details>
+          <details>
+            <summary>貓咪連線會傳送什麼？</summary>
+            <p>只有在你開啟之後才會傳送：哪隻爪子在打字（左或右，絕不包含按了哪個鍵）、滑鼠位置和速度、點擊、捲動和摸摸、你的貓咪暱稱和配色，以及你有沒有戴耳機。所有內容都用你的配對碼加密，並透過 EMQX 的免費公共中繼伺服器傳送。正在密碼欄位裡輸入時，完全不會傳送任何打字動態。</p>
+          </details>
+          <details>
+            <summary>怎麼讓 Claude Code 和 Codex 的泡泡出現？</summary>
+            <p>如果電腦上裝了 Claude Code 或 Codex，Whisku 第一次啟動時就會自動加入鉤子，並保留舊檔案的備份。否則，請使用「<span class="ui">設定 → 提醒 → 設定鉤子</span>」。Codex 要你先信任一次新的鉤子才會執行：ChatGPT App 的「<span class="ui">設定 → Hooks</span>」，或 Codex CLI 的 <code>/hooks</code>。</p>
+          </details>
+          <details>
+            <summary>看影片、玩遊戲時，牠會擋到畫面嗎？</summary>
+            <p>全螢幕 App 在最前面時，貓咪會先閃到一邊，之後再回來。如果想讓牠一直留在最上層（例如玩遊戲時），請開啟「<span class="ui">設定 → 一般 → 在全螢幕遊戲和 App 上方顯示</span>」。</p>
+          </details>
+          <details>
+            <summary>真的免費嗎？</summary>
+            <p>是的。Whisku 免費又開源（GPL-3.0），不用註冊帳號，也沒有廣告。如果想說聲謝謝，可以<a href="/zh-hant/donate/">請貓咪吃小魚乾</a>。</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p>Whisku 是免費的開源軟體（GPL-3.0）。© 2026 mmccqq。</p>
+        <p>Whisku 源自 chanke17 的 <a href="https://github.com/chanke17/KuroCat">KuroCat</a>（MIT），美短和橘白兩款毛色由 andyforfun168 製作。</p>
+      </div>
+      <nav aria-label="頁尾">
+        <a href="https://github.com/whisku-app/whisku">GitHub</a>
+        <a href="https://github.com/whisku-app/whisku/releases">版本說明</a>
+        <a href="https://github.com/whisku-app/whisku/issues">回報問題</a>
+        <a href="/zh-hant/donate/">贊助</a>
+      </nav>
+      <nav class="footer-langs" aria-label="語言">
+        <a href="/" lang="en" hreflang="en" data-lang="en">English</a>
+        <a href="/zh/" lang="zh-Hans" hreflang="zh-Hans" data-lang="zh">简体中文</a>
+        <a href="/zh-hant/" lang="zh-Hant" hreflang="zh-Hant" data-lang="zh-hant" aria-current="true">繁體中文</a>
+        <a href="/ja/" lang="ja" hreflang="ja" data-lang="ja">日本語</a>
+        <a href="/ko/" lang="ko" hreflang="ko" data-lang="ko">한국어</a>
+        <a href="/fr/" lang="fr" hreflang="fr" data-lang="fr">Français</a>
+        <a href="/es/" lang="es" hreflang="es" data-lang="es">Español</a>
+      </nav>
+    </div>
+  </footer>
+  <script type="application/json" id="cat-text">{"label":"一隻跟著你打字的小黑貓","friend":"Mia","online":"{who} · 線上","done":"✓ {name} 完成了","needsYou":"{name} 在等你","breakTitle":"已經工作 {duration}了，休息一下吧","oneHour":"1 小時","ok":"好的","later":"等一下","rested":"我休息過了","enjoy":"好好休息一下 ☕","left":"左鍵","right":"右鍵","wheel":"滾輪"}</script>
+  <script type="module" src="/assets/cat/live.js"></script>
+  <script>
+    (function () {
+      // On Windows, the Windows download is the main button.
+      if (/Windows/i.test(navigator.userAgent)) {
+        var mac = document.querySelector('.downloads [data-os="mac"]');
+        var win = document.querySelector('.downloads [data-os="windows"]');
+        if (mac && win) {
+          mac.className = "btn btn-secondary";
+          win.className = "btn btn-primary";
+          win.parentNode.insertBefore(win, mac);
+        }
+      }
+      // No moving picture for people who asked for less motion.
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        var v = document.querySelector(".stage video");
+        if (v) { v.removeAttribute("autoplay"); v.pause(); }
+      }
+    })();
+  </script>
+  <script>
+    // Remember a language picked from a menu; close the language menu on a click elsewhere or Escape.
+    (function () {
+      document.addEventListener("click", function (e) {
+        var link = e.target.closest ? e.target.closest("[data-lang]") : null;
+        if (link) { try { localStorage.setItem("whisku-lang", link.getAttribute("data-lang")); } catch (x) {} }
+        var menu = document.querySelector(".lang-menu[open]");
+        if (menu && !menu.contains(e.target)) menu.removeAttribute("open");
+      });
+      document.addEventListener("keydown", function (e) {
+        var menu = document.querySelector(".lang-menu[open]");
+        if (e.key === "Escape" && menu) { menu.removeAttribute("open"); menu.querySelector("summary").focus(); }
+      });
+    })();
+  </script>
+</body>
+</html>

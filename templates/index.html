@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="[[lang]]">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{meta.title}}</title>
+  <meta name="description" content="{{meta.description}}">
+  <link rel="canonical" href="[[url]]">
+[[hreflang]]
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="[[url]]">
+  <meta property="og:title" content="{{og.title}}">
+  <meta property="og:description" content="{{og.description}}">
+  <meta property="og:image" content="https://whisku.app/media/og-[[media]].png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/style.css">
+[[redirect]]</head>
+<body>
+  <a class="skip" href="#main">{{skip}}</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="[[prefix]]"><img src="/favicon.png" alt="" width="34" height="34">Whisku</a>
+      <nav class="nav" aria-label="{{nav.label}}">
+        <a class="optional" href="#features">{{nav.features}}</a>
+        <a class="optional" href="#install">{{nav.install}}</a>
+        <a class="optional" href="#privacy">{{nav.privacy}}</a>
+        <a class="optional" href="#faq">{{nav.faq}}</a>
+        <a class="optional" href="[[readme]]">GitHub</a>
+        <a class="optional" href="[[prefix]]donate/">{{nav.donate}}</a>
+[[lang_menu]]
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <p class="eyebrow"><span class="dot"></span>{{hero.eyebrow}}</p>
+          <h1>{{hero.title}}</h1>
+          <p class="lede">{{hero.lede}}</p>
+          <div class="downloads">
+            <a class="btn btn-primary" data-os="mac" href="https://github.com/whisku-app/whisku/releases/latest/download/Whisku-macOS-universal.zip">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
+              {{download.mac}}
+            </a>
+            <a class="btn btn-secondary" data-os="windows" href="https://github.com/whisku-app/whisku/releases/latest/download/Whisku-Windows-x64.exe">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
+              {{download.windows}}
+            </a>
+          </div>
+          <p class="requirements">{{hero.requirements}}</p>
+          <ul class="facts">
+            <li>{{hero.fact.size}}</li>
+            <li>{{hero.fact.account}}</li>
+            <li>{{hero.fact.tracking}}</li>
+            <li>{{hero.fact.openSource}}</li>
+          </ul>
+          <a class="whats-new" href="https://github.com/whisku-app/whisku/releases/latest">{{hero.whatsNew}}</a>
+        </div>
+        <div>
+        <div class="stage" id="stage" tabindex="-1">
+          <video autoplay muted loop playsinline preload="auto" poster="/media/hero-poster.webp" aria-label="{{hero.videoLabel}}">
+            <source src="/media/hero.mp4" type="video/mp4">
+          </video>
+        </div>
+          <p class="caption">{{hero.caption}}</p>
+          <div class="demo" id="demo" hidden>
+            <p class="demo-hint"><span class="hint-desktop">{{demo.hintDesktop}}</span><span class="hint-touch">{{demo.hintTouch}}</span></p>
+            <div class="demo-buttons" role="group" aria-label="{{demo.buttonsLabel}}">
+              <button type="button" data-demo="done">{{demo.done}}</button>
+              <button type="button" data-demo="needs"><span class="needs-dot" aria-hidden="true"></span>{{demo.needs}}</button>
+              <button type="button" data-demo="break">{{demo.break}}</button>
+              <button type="button" data-demo="friend">{{demo.friend}}</button>
+              <button type="button" data-demo="password">{{demo.password}}</button>
+            </div>
+            <label class="demo-password" hidden><span>{{demo.passwordLabel}}</span><input type="password" autocomplete="off" data-1p-ignore data-lpignore="true" maxlength="40" placeholder="{{demo.passwordPlaceholder}}"></label>
+            <div class="demo-coats" role="group" aria-label="{{demo.coatsLabel}}">
+              <button type="button" data-coat="classicBlack" aria-label="{{coat.classicBlack}}" title="{{coat.classicBlack}}" aria-pressed="true"><span style="--c1:#161618;--c2:#161618"></span></button>
+              <button type="button" data-coat="siamese" aria-label="{{coat.siamese}}" title="{{coat.siamese}}" aria-pressed="false"><span style="--c1:#f1e7d5;--c2:#2d211b"></span></button>
+              <button type="button" data-coat="shorthair" aria-label="{{coat.shorthair}}" title="{{coat.shorthair}}" aria-pressed="false"><span style="--c1:#c2c5c1;--c2:#55595a"></span></button>
+              <button type="button" data-coat="orangeWhite" aria-label="{{coat.orangeWhiteLabel}}" title="{{coat.orangeWhite}}" aria-pressed="false"><span style="--c1:#d8aa73;--c2:#f2eee4"></span></button>
+            </div>
+            <p class="demo-privacy">{{demo.privacy}}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>{{features.title}}</h2>
+          <p>{{features.intro}}</p>
+        </div>
+        <div class="features">
+          <article class="card feature">
+            <div class="art cat"><img src="/media/foot.webp" width="600" height="544" alt="{{features.typing.alt}}" loading="lazy"></div>
+            <div class="body">
+              <h3>{{features.typing.title}}</h3>
+              <p>{{features.typing.body}}</p>
+            </div>
+          </article>
+          <article class="card feature">
+            <div class="art"><img src="/media/catlink-[[media]].webp" width="720" height="632" alt="{{features.catLink.alt}}" loading="lazy"></div>
+            <div class="body">
+              <h3>{{features.catLink.title}}</h3>
+              <p>{{features.catLink.body}}</p>
+            </div>
+          </article>
+          <article class="card feature">
+            <div class="art"><img src="/media/alerts-[[media]].webp" width="720" height="632" alt="{{features.alerts.alt}}" loading="lazy"></div>
+            <div class="body">
+              <h3>{{features.alerts.title}}</h3>
+              <p>{{features.alerts.body}}</p>
+            </div>
+          </article>
+          <article class="card feature">
+            <div class="art"><img src="/media/break-[[media]].webp" width="720" height="632" alt="{{features.break.alt}}" loading="lazy"></div>
+            <div class="body">
+              <h3>{{features.break.title}}</h3>
+              <p>{{features.break.body}}</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="details">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>{{details.title}}</h2>
+          <p>{{details.intro}}</p>
+        </div>
+        <div class="details">
+          <figure class="card tile"><div class="art"><img src="/media/petted.webp" width="600" height="544" alt="{{details.petted.alt}}" loading="lazy"></div><p>{{details.petted}}</p></figure>
+          <figure class="card tile"><div class="art"><img src="/media/hunting.webp" width="600" height="544" alt="{{details.hunting.alt}}" loading="lazy"></div><p>{{details.hunting}}</p></figure>
+          <figure class="card tile"><div class="art"><img src="/media/airpods.webp" width="600" height="544" alt="{{details.airpods.alt}}" loading="lazy"></div><p>{{details.airpods}}</p></figure>
+          <figure class="card tile"><div class="art"><img src="/media/mosquito.webp" width="600" height="544" alt="{{details.mosquito.alt}}" loading="lazy"></div><p>{{details.mosquito}}</p></figure>
+          <figure class="card tile"><div class="art"><img src="/media/grumpy.webp" width="600" height="544" alt="{{details.grumpy.alt}}" loading="lazy"></div><p>{{details.grumpy}}</p></figure>
+          <figure class="card tile"><div class="art"><img src="/media/yarn.webp" width="600" height="544" alt="{{details.yarn.alt}}" loading="lazy"></div><p>{{details.yarn}}</p></figure>
+          <figure class="card tile"><div class="art"><img src="/media/yawn.webp" width="600" height="544" alt="{{details.yawn.alt}}" loading="lazy"></div><p>{{details.yawn}}</p></figure>
+          <figure class="card tile"><div class="art text" aria-hidden="true">🍿</div><p>{{details.fullScreen}}</p></figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="coats">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>{{coats.title}}</h2>
+        </div>
+        <div class="coats">
+          <figure><button type="button" class="coat-pick" data-pick-coat="classicBlack" aria-label="{{coats.classicBlack.pick}}"><div class="art"><img src="/media/coat-classicBlack.webp" width="600" height="544" alt="{{coats.classicBlack.alt}}" loading="lazy"></div></button><figcaption>{{coats.classicBlack.caption}}</figcaption></figure>
+          <figure><button type="button" class="coat-pick" data-pick-coat="siamese" aria-label="{{coats.siamese.pick}}"><div class="art"><img src="/media/coat-siamese.webp" width="600" height="544" alt="{{coats.siamese.alt}}" loading="lazy"></div></button><figcaption>{{coats.siamese.caption}}</figcaption></figure>
+          <figure><button type="button" class="coat-pick" data-pick-coat="shorthair" aria-label="{{coats.shorthair.pick}}"><div class="art"><img src="/media/coat-shorthair.webp" width="600" height="544" alt="{{coats.shorthair.alt}}" loading="lazy"></div></button><figcaption>{{coats.shorthair.caption}}</figcaption></figure>
+          <figure><button type="button" class="coat-pick" data-pick-coat="orangeWhite" aria-label="{{coats.orangeWhite.pick}}"><div class="art"><img src="/media/coat-orangeWhite.webp" width="600" height="544" alt="{{coats.orangeWhite.alt}}" loading="lazy"></div></button><figcaption>{{coats.orangeWhite.caption}}</figcaption></figure>
+        </div>
+        <p class="coats-note">{{coats.note}}<span data-live-only hidden>{{coats.noteLive}}</span></p>
+      </div>
+    </section>
+
+    <section id="native">
+      <div class="wrap">
+        <div class="native">
+          <div class="card"><strong>{{native.size.title}}</strong><p>{{native.size.body}}</p></div>
+          <div class="card"><strong>{{native.updates.title}}</strong><p>{{native.updates.body}}</p></div>
+          <div class="card"><strong>{{native.openSource.title}}</strong><p>{{native.openSource.body}}</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>{{install.title}}</h2>
+          <p>{{install.intro}}</p>
+        </div>
+        <div class="install">
+          <div class="card">
+            <h3>Mac</h3>
+            <ol>
+              <li>{{install.mac.step1}}</li>
+              <li>{{install.mac.step2}}</li>
+              <li>{{install.mac.step3}}</li>
+            </ol>
+            <a class="btn btn-secondary" href="https://github.com/whisku-app/whisku/releases/latest/download/Whisku-macOS-universal.zip">{{download.mac}}</a>
+          </div>
+          <div class="card">
+            <h3>Windows</h3>
+            <ol>
+              <li>{{install.windows.step1}}</li>
+              <li>{{install.windows.step2}}</li>
+              <li>{{install.windows.step3}}</li>
+            </ol>
+            <a class="btn btn-secondary" href="https://github.com/whisku-app/whisku/releases/latest/download/Whisku-Windows-x64.exe">{{download.windows}}</a>
+          </div>
+        </div>
+        <p class="note">{{install.note}}</p>
+      </div>
+    </section>
+
+    <section id="privacy">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>{{privacy.title}}</h2>
+          <p>{{privacy.intro}}</p>
+        </div>
+        <div class="card privacy">
+          <ul>
+            <li>{{privacy.keys}}</li>
+            <li>{{privacy.local}}</li>
+            <li>{{privacy.online}}</li>
+            <li>{{privacy.alerts}}</li>
+            <li>{{privacy.website}}</li>
+          </ul>
+          <a href="[[readme_privacy]]">{{privacy.more}}</a>
+        </div>
+      </div>
+    </section>
+    <section id="faq">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>{{faq.title}}</h2>
+        </div>
+        <div class="faq">
+          <details>
+            <summary>{{faq.record.q}}</summary>
+            <p>{{faq.record.a}}</p>
+          </details>
+          <details>
+            <summary>{{faq.bongoCat.q}}</summary>
+            <p>{{faq.bongoCat.a}}</p>
+          </details>
+          <details>
+            <summary>{{faq.inputMonitoring.q}}</summary>
+            <p>{{faq.inputMonitoring.a}}</p>
+          </details>
+          <details>
+            <summary>{{faq.smartScreen.q}}</summary>
+            <p>{{faq.smartScreen.a}}</p>
+          </details>
+          <details>
+            <summary>{{faq.catLink.q}}</summary>
+            <p>{{faq.catLink.a}}</p>
+          </details>
+          <details>
+            <summary>{{faq.hooks.q}}</summary>
+            <p>{{faq.hooks.a}}</p>
+          </details>
+          <details>
+            <summary>{{faq.fullScreen.q}}</summary>
+            <p>{{faq.fullScreen.a}}</p>
+          </details>
+          <details>
+            <summary>{{faq.free.q}}</summary>
+            <p>{{faq.free.a}}</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p>{{footer.license}}</p>
+        <p>{{footer.credits}}</p>
+      </div>
+      <nav aria-label="{{footer.label}}">
+        <a href="[[readme]]">GitHub</a>
+        <a href="https://github.com/whisku-app/whisku/releases">{{footer.releaseNotes}}</a>
+        <a href="https://github.com/whisku-app/whisku/issues">{{footer.report}}</a>
+        <a href="[[prefix]]donate/">{{footer.donate}}</a>
+      </nav>
+[[footer_langs]]
+    </div>
+  </footer>
+[[cat_text]]
+  <script type="module" src="/assets/cat/live.js"></script>
+  <script>
+    (function () {
+      // On Windows, the Windows download is the main button.
+      if (/Windows/i.test(navigator.userAgent)) {
+        var mac = document.querySelector('.downloads [data-os="mac"]');
+        var win = document.querySelector('.downloads [data-os="windows"]');
+        if (mac && win) {
+          mac.className = "btn btn-secondary";
+          win.className = "btn btn-primary";
+          win.parentNode.insertBefore(win, mac);
+        }
+      }
+      // No moving picture for people who asked for less motion.
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        var v = document.querySelector(".stage video");
+        if (v) { v.removeAttribute("autoplay"); v.pause(); }
+      }
+    })();
+  </script>
+[[page_script]]</body>
+</html>
