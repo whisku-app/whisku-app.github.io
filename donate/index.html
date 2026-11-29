@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Buy the cat a treat · Whisku</title>
+  <meta name="description" content="Whisku is free and open source. If the cat keeps you company while you work, you can say thanks with Ko-fi, WeChat Pay or Alipay.">
+  <link rel="canonical" href="https://whisku.app/donate/">
+  <link rel="alternate" hreflang="en" href="https://whisku.app/donate/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://whisku.app/zh/donate/">
+  <link rel="alternate" hreflang="x-default" href="https://whisku.app/donate/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://whisku.app/donate/">
+  <meta property="og:title" content="Buy the Whisku cat a treat">
+  <meta property="og:description" content="Whisku is free and open source. Say thanks with Ko-fi, WeChat Pay or Alipay.">
+  <meta property="og:image" content="https://whisku.app/media/og-en.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/style.css">
+  <script>
+    // A Chinese browser goes to the Chinese page, unless English was chosen before.
+    (function () {
+      try {
+        if (!localStorage.getItem("whisku-lang") && /^zh/i.test(navigator.language || "")) location.replace("/zh/donate/");
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/favicon.png" alt="" width="34" height="34">Whisku</a>
+      <nav class="nav" aria-label="Main">
+        <a class="optional" href="/#features">Features</a>
+        <a class="optional" href="/#install">Install</a>
+        <a class="optional" href="/#faq">FAQ</a>
+        <a class="optional" href="https://github.com/whisku-app/whisku">GitHub</a>
+        <a class="lang" href="/zh/donate/" lang="zh-Hans" onclick="try{localStorage.setItem('whisku-lang','zh')}catch(e){}">中文</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="donate">
+    <div class="wrap">
+      <div class="donate-head">
+        <div class="art donate-art"><img src="/media/petted.webp" width="600" height="544" alt="Whisku with its eyes closed happily"></div>
+        <h1>Buy the cat a treat</h1>
+        <p class="lede">Whisku is free and open source, with no ads and no account. If the cat keeps you company while you work and you'd like to say thanks, you can chip in here. Every treat helps keep Whisku going.</p>
+      </div>
+
+      <div class="give-list">
+        <div class="card give give-row">
+          <div>
+            <h2>Ko-fi</h2>
+            <p>Pay by card or PayPal, any amount.</p>
+          </div>
+          <a class="btn btn-primary" href="https://ko-fi.com/mmccqq">☕ Support on Ko-fi</a>
+        </div>
+
+        <div class="card give">
+          <h2>WeChat Pay or Alipay</h2>
+          <p>Open Scan in WeChat or Alipay and point it at a code.</p>
+          <p class="give-phone">On your phone? Press and hold a code to save it, then open Scan and pick the picture from your photos.</p>
+          <div class="qr-grid">
+            <figure class="qr wechat"><img src="/media/donate-wechat.png" width="480" height="480" alt="WeChat Pay QR code"><figcaption>WeChat Pay</figcaption></figure>
+            <figure class="qr alipay"><img src="/media/donate-alipay.png" width="480" height="480" alt="Alipay QR code"><figcaption>Alipay</figcaption></figure>
+          </div>
+        </div>
+      </div>
+
+      <p class="give-note">Thank you! A donation is a gift: it doesn't unlock anything, and Whisku works the same with or without one. Ko-fi, WeChat Pay and Alipay handle the payment, so this site never sees your card or account.</p>
+
+      <div class="help">
+        <h2>Other ways to help</h2>
+        <ul>
+          <li><a href="https://github.com/whisku-app/whisku">Star Whisku on GitHub</a> so more people find it.</li>
+          <li>Tell a friend who'd like a cat on their desk.</li>
+          <li><a href="https://github.com/whisku-app/whisku/issues">Report a problem or suggest an idea.</a></li>
+        </ul>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p>Whisku is free and open source (GPL-3.0). © 2026 mmccqq.</p>
+        <p>It started from <a href="https://github.com/chanke17/KuroCat">KuroCat</a> by chanke17 (MIT), with the Shorthair and Orange &amp; white coats by andyforfun168.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="https://github.com/whisku-app/whisku">GitHub</a>
+        <a href="https://github.com/whisku-app/whisku/blob/main/CHANGELOG.en.md">Changelog</a>
+        <a href="https://github.com/whisku-app/whisku/issues">Report a problem</a>
+        <a href="/donate/">Donate</a>
+        <a href="/zh/donate/" lang="zh-Hans" onclick="try{localStorage.setItem('whisku-lang','zh')}catch(e){}">中文</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
