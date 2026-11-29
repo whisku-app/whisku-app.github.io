@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Whisku: a desktop cat that types along with you (Mac and Windows)</title>
+  <meta name="description" content="Whisku is a tiny desktop cat for Mac and Windows. It types when you type, reaches for the mouse when you do, and naps when you step away. Free, open source, about 1 MB, no tracking.">
+  <link rel="canonical" href="https://whisku.app/">
+  <link rel="alternate" hreflang="en" href="https://whisku.app/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://whisku.app/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://whisku.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://whisku.app/">
+  <meta property="og:title" content="Whisku: a tiny desktop cat that types along with you">
+  <meta property="og:description" content="Free and open source, for Mac and Windows. About 1 MB, no tracking.">
+  <meta property="og:image" content="https://whisku.app/media/og-en.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/style.css">
+  <script>
+    // A Chinese browser goes to the Chinese page, unless English was chosen before.
+    (function () {
+      try {
+        if (!localStorage.getItem("whisku-lang") && /^zh/i.test(navigator.language || "")) location.replace("/zh/");
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/favicon.png" alt="" width="34" height="34">Whisku</a>
+      <nav class="nav" aria-label="Main">
+        <a class="optional" href="#features">Features</a>
+        <a class="optional" href="#install">Install</a>
+        <a class="optional" href="#privacy">Privacy</a>
+        <a class="optional" href="https://github.com/whisku-app/whisku">GitHub</a>
+        <a class="lang" href="/zh/" lang="zh-Hans" onclick="try{localStorage.setItem('whisku-lang','zh')}catch(e){}">中文</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <p class="eyebrow"><span class="dot"></span>Free for Mac and Windows</p>
+          <h1>A tiny desktop cat that types along with you.</h1>
+          <p class="lede">Whisku sits at a little keyboard in the corner of your screen. It types when you type, reaches for the mouse when you do, and naps when you step away.</p>
+          <div class="downloads">
+            <a class="btn btn-primary" data-os="mac" href="https://github.com/whisku-app/whisku/releases/latest/download/Whisku-macOS-universal.zip">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
+              Download for Mac
+            </a>
+            <a class="btn btn-secondary" data-os="windows" href="https://github.com/whisku-app/whisku/releases/latest/download/Whisku-Windows-x64.exe">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
+              Download for Windows
+            </a>
+          </div>
+          <p class="requirements">Mac: macOS 13 or later, Apple Silicon and Intel. Windows: Windows 10 or 11, 64-bit.</p>
+          <ul class="facts">
+            <li>About 1 MB</li>
+            <li>No account</li>
+            <li>No tracking</li>
+            <li>Open source</li>
+          </ul>
+          <a class="whats-new" href="https://github.com/whisku-app/whisku/blob/main/CHANGELOG.en.md">What's new in the latest version →</a>
+        </div>
+        <div>
+        <div class="stage">
+          <video autoplay muted loop playsinline preload="auto" poster="/media/hero-poster.webp" aria-label="Whisku typing along on its little keyboard, then reaching for the mouse">
+            <source src="/media/hero.mp4" type="video/mp4">
+          </video>
+        </div>
+          <p class="caption">Its name is Whisku (WHIS-koo), like the app.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>What it does</h2>
+          <p>A cat on your desktop that keeps you company while you work, and a few useful things besides.</p>
+        </div>
+        <div class="features">
+          <article class="card feature">
+            <div class="art cat"><img src="/media/foot.webp" width="600" height="544" alt="Whisku pressing two keys with its paws and a third with its foot" loading="lazy"></div>
+            <div class="body">
+              <h3>Types with you</h3>
+              <p>It presses keys on the same side you do, strokes the scroll wheel while you scroll, and keeps up in games, held keys like WASD included. Press three keys at once and it uses a foot.</p>
+            </div>
+          </article>
+          <article class="card feature">
+            <div class="art"><img src="/media/catlink-en.webp" width="720" height="632" alt="A friend's orange and white cat on your screen, with the name tag “Mia · online”" loading="lazy"></div>
+            <div class="body">
+              <h3>Cat Link</h3>
+              <p>See a faraway friend's cat on your screen, typing along with them, and pet each other's cats. Macs and Windows PCs can link. It's encrypted, and it never sends which keys you press.</p>
+            </div>
+          </article>
+          <article class="card feature">
+            <div class="art"><img src="/media/alerts-en.webp" width="720" height="632" alt="Bubbles over the cat: “my-app done” and “Codex · website needs you”" loading="lazy"></div>
+            <div class="body">
+              <h3>AI agent alerts</h3>
+              <p>A bubble over the cat when a <a href="https://claude.com/claude-code">Claude Code</a> or <a href="https://openai.com/codex/">Codex</a> session finishes or needs your OK. It closes by itself once you answer.</p>
+            </div>
+          </article>
+          <article class="card feature">
+            <div class="art"><img src="/media/break-en.webp" width="720" height="632" alt="The cat waving under a bubble: “You've worked for 1 hour. Time for a break”, with OK, Later and I've rested" loading="lazy"></div>
+            <div class="body">
+              <h3>Break reminder</h3>
+              <p>After an hour of work (or anything from 30 minutes to 3 hours), Whisku waves and suggests a break. Step away for 2 minutes and it counts.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="details">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Little details</h2>
+          <p>Whisku is full of small cat habits. <span class="ui">Settings → Fun</span> has a Demo button for each one.</p>
+        </div>
+        <div class="details">
+          <figure class="card tile"><div class="art"><img src="/media/petted.webp" width="600" height="544" alt="Whisku with its eyes closed happily" loading="lazy"></div><p>Closes its eyes when you pet it</p></figure>
+          <figure class="card tile"><div class="art"><img src="/media/hunting.webp" width="600" height="544" alt="Whisku with big round hunting eyes, a paw on the mouse" loading="lazy"></div><p>Big hunting eyes when the mouse moves fast</p></figure>
+          <figure class="card tile"><div class="art"><img src="/media/airpods.webp" width="600" height="544" alt="Whisku wearing AirPods, with a music note" loading="lazy"></div><p>Puts on AirPods when you switch to headphones</p></figure>
+          <figure class="card tile"><div class="art"><img src="/media/mosquito.webp" width="600" height="544" alt="A sleepy Whisku swatting at a mosquito" loading="lazy"></div><p>Naps while you're away, until a mosquito shows up</p></figure>
+          <figure class="card tile"><div class="art"><img src="/media/grumpy.webp" width="600" height="544" alt="A grumpy Whisku with flat ears, narrow eyes and an anger mark" loading="lazy"></div><p>Gets grumpy if you keep touching its tail</p></figure>
+          <figure class="card tile"><div class="art"><img src="/media/yarn.webp" width="600" height="544" alt="Whisku batting a pink ball of yarn" loading="lazy"></div><p>Plays with a ball of yarn while you're away</p></figure>
+          <figure class="card tile"><div class="art"><img src="/media/yawn.webp" width="600" height="544" alt="Whisku yawning with its eyes squeezed shut" loading="lazy"></div><p>Wakes up from a long nap with a big yawn</p></figure>
+          <figure class="card tile"><div class="art text" aria-hidden="true">🍿</div><p>Steps aside while a full-screen video, game or presentation is in front</p></figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="coats">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Make it yours</h2>
+        </div>
+        <div class="coats">
+          <figure><div class="art"><img src="/media/coat-classicBlack.webp" width="600" height="544" alt="Classic black cat" loading="lazy"></div><figcaption>Classic black (Whisku)</figcaption></figure>
+          <figure><div class="art"><img src="/media/coat-siamese.webp" width="600" height="544" alt="Siamese cat" loading="lazy"></div><figcaption>Siamese</figcaption></figure>
+          <figure><div class="art"><img src="/media/coat-shorthair.webp" width="600" height="544" alt="American Shorthair cat" loading="lazy"></div><figcaption>American Shorthair</figcaption></figure>
+          <figure><div class="art"><img src="/media/coat-orangeWhite.webp" width="600" height="544" alt="Orange and white cat" loading="lazy"></div><figcaption>Orange &amp; white</figcaption></figure>
+        </div>
+        <p class="coats-note">Four coats, three keyboard themes, six eye colors and five sizes. English or Chinese.</p>
+      </div>
+    </section>
+
+    <section id="native">
+      <div class="wrap">
+        <div class="native">
+          <div class="card"><strong>About 1 MB</strong><p>Small and native, no Electron: Swift on Mac, C++ on Windows.</p></div>
+          <div class="card"><strong>Updates itself</strong><p>From its GitHub releases, and it asks before installing.</p></div>
+          <div class="card"><strong>Open source</strong><p>Licensed under GPL-3.0. All the code is <a href="https://github.com/whisku-app/whisku">on GitHub</a>.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Install</h2>
+          <p>Whisku isn't signed by Apple or Microsoft yet, so each system asks you once to confirm.</p>
+        </div>
+        <div class="install">
+          <div class="card">
+            <h3>Mac</h3>
+            <ol>
+              <li>Download <span class="ui">Whisku-macOS-universal.zip</span>, unzip it, and move <span class="ui">Whisku</span> into <span class="ui">Applications</span>. It lives in the menu bar (no Dock icon).</li>
+              <li>The first time you open it, macOS says it can't check the app. Open <span class="ui">System Settings → Privacy &amp; Security</span>, scroll down, and click <span class="ui">Open Anyway</span> next to Whisku.</li>
+              <li>Click the <span class="ui">Allow keyboard access</span> pill under the cat, turn on <span class="ui">Whisku</span> under <span class="ui">Input Monitoring</span>, then choose <span class="ui">Restart Whisku</span> from the cat's menu.</li>
+            </ol>
+            <a class="btn btn-secondary" href="https://github.com/whisku-app/whisku/releases/latest/download/Whisku-macOS-universal.zip">Download for Mac</a>
+          </div>
+          <div class="card">
+            <h3>Windows</h3>
+            <ol>
+              <li>Download <span class="ui">Whisku-Windows-x64.exe</span> and run it. It's a single file; there's nothing to install.</li>
+              <li>If Windows says <span class="ui">Windows protected your PC</span>, click <span class="ui">More info → Run anyway</span>.</li>
+              <li>Whisku lives in the system tray (in the <span class="ui">^</span> area of the taskbar). Right-click the cat or its tray icon for the menu.</li>
+            </ol>
+            <a class="btn btn-secondary" href="https://github.com/whisku-app/whisku/releases/latest/download/Whisku-Windows-x64.exe">Download for Windows</a>
+          </div>
+        </div>
+        <p class="note">Coming from Whiskerkey or KuroCat? Whisku brings your settings and Cat Link along. See the <a href="https://github.com/whisku-app/whisku#install">README</a>.</p>
+      </div>
+    </section>
+
+    <section id="privacy">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Privacy</h2>
+          <p>Whisku sees every key you press, so here is exactly what it does with that.</p>
+        </div>
+        <div class="card privacy">
+          <ul>
+            <li><strong>It never records which keys you type.</strong> Key presses, mouse movement, clicks and scrolling only move the cat.</li>
+            <li><strong>Everything stays on your computer.</strong> Your settings are saved only there. No analytics, no accounts, no ads.</li>
+            <li><strong>It goes online for two things only:</strong> checking GitHub for updates, and Cat Link if you turn it on. Cat Link is encrypted with your pairing code and never sends which keys you press.</li>
+            <li><strong>AI agent alerts and the break reminder</strong> never leave your computer.</li>
+            <li><strong>This website</strong> has no cookies and no trackers either.</li>
+          </ul>
+          <a href="https://github.com/whisku-app/whisku#privacy">Read the full privacy details →</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p>Whisku is free and open source (GPL-3.0). © 2026 mmccqq.</p>
+        <p>It started from <a href="https://github.com/chanke17/KuroCat">KuroCat</a> by chanke17 (MIT), with the Shorthair and Orange &amp; white coats by andyforfun168.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="https://github.com/whisku-app/whisku">GitHub</a>
+        <a href="https://github.com/whisku-app/whisku/blob/main/CHANGELOG.en.md">Changelog</a>
+        <a href="https://github.com/whisku-app/whisku/issues">Report a problem</a>
+        <a href="/zh/" lang="zh-Hans" onclick="try{localStorage.setItem('whisku-lang','zh')}catch(e){}">中文</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // On Windows, the Windows download is the main button.
+      if (/Windows/i.test(navigator.userAgent)) {
+        var mac = document.querySelector('.downloads [data-os="mac"]');
+        var win = document.querySelector('.downloads [data-os="windows"]');
+        if (mac && win) {
+          mac.className = "btn btn-secondary";
+          win.className = "btn btn-primary";
+          win.parentNode.insertBefore(win, mac);
+        }
+      }
+      // No moving picture for people who asked for less motion.
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        var v = document.querySelector(".stage video");
+        if (v) { v.removeAttribute("autoplay"); v.pause(); }
+      }
+    })();
+  </script>
+</body>
+</html>
