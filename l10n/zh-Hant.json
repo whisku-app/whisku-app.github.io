@@ -180,7 +180,7 @@
   "policy.meta.title": "隱私權政策 · Whisku",
   "policy.meta.description": "Whisku 會讀取什麼、在你的電腦上儲存什麼，以及什麼時候會連上網路。沒有帳號、沒有使用分析、沒有廣告。",
   "policy.title": "隱私權政策",
-  "policy.updated": "最後更新：2026年11月29日",
+  "policy.updated": "最後更新：2026年11月30日",
   "policy.intro": "Whisku 是一隻會隨著你的鍵盤和滑鼠動起來的桌面貓咪。它看得到你按的每一個鍵，所以這一頁會清楚說明它如何處理這些資料。本政策適用於 Mac 版和 Windows 版（包括 Microsoft Store 版），也適用於這個網站。",
   "policy.short.title": "簡單來說",
   "policy.short.body": "Whisku 沒有帳號、沒有使用分析，也沒有廣告。它絕不記錄你按了哪些鍵，也不會把任何關於你的資料傳給開發者。它儲存的資料都只留在你的電腦上。",
@@ -209,5 +209,5 @@
   "policy.changes.title": "政策更新",
   "policy.changes.body": "如果這裡的內容有任何變動，這一頁也會跟著更新，並在頂端標上新的日期。Whisku 是開源軟體，所以 App 和這個頁面的每一次修改，都公開在 GitHub 上。",
   "policy.contact.title": "有疑問嗎？",
-  "policy.contact.body": "Whisku 由 mmccqq 製作。如果對隱私權有任何疑問，歡迎<a href=\"https://github.com/whisku-app/whisku/issues\">在 GitHub 上提出 Issue</a>。"
+  "policy.contact.body": "Whisku 由 mmccqq 製作。如果對隱私權有任何疑問，歡迎寄信到 <a href=\"mailto:support@whisku.app\">support@whisku.app</a>，或<a href=\"https://github.com/whisku-app/whisku/issues\">在 GitHub 上提出 Issue</a>。"
 }

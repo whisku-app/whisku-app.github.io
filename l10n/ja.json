@@ -180,7 +180,7 @@
   "policy.meta.title": "プライバシーポリシー · Whisku",
   "policy.meta.description": "Whisku が何を読み取り、コンピュータに何を保存し、いつインターネットに接続するのかをご説明します。アカウントも、アクセス解析も、広告もありません。",
   "policy.title": "プライバシーポリシー",
-  "policy.updated": "最終更新日：2026年11月29日",
+  "policy.updated": "最終更新日：2026年11月30日",
   "policy.intro": "Whisku は、キーボードやマウスの動きに合わせて動くデスクトップの猫です。あなたが押すキーをすべて見ているからこそ、その情報をどう扱っているかを、このページで正確にお伝えします。このポリシーは、Microsoft Store 版を含む Mac と Windows のアプリと、このウェブサイトを対象としています。",
   "policy.short.title": "まとめ",
   "policy.short.body": "Whisku には、アカウントも、アクセス解析も、広告もありません。どのキーを押したかを記録することはなく、あなたに関する情報が開発者に送られることもありません。保存するものは、すべてあなたのコンピュータの中に残ります。",
@@ -209,5 +209,5 @@
   "policy.changes.title": "変更について",
   "policy.changes.body": "この内容に変更があるときは、このページも更新し、上部の日付を新しくします。Whisku はオープンソースなので、アプリとこのページへの変更はすべて GitHub で公開されています。",
   "policy.contact.title": "お問い合わせ",
-  "policy.contact.body": "Whisku の開発者は mmccqq です。プライバシーに関するご質問は、<a href=\"https://github.com/whisku-app/whisku/issues\">GitHub で Issue を作成</a>してお寄せください。"
+  "policy.contact.body": "Whisku の開発者は mmccqq です。プライバシーに関するご質問は、<a href=\"mailto:support@whisku.app\">support@whisku.app</a> までメールでお送りいただくか、<a href=\"https://github.com/whisku-app/whisku/issues\">GitHub で Issue を作成</a>してお寄せください。"
 }

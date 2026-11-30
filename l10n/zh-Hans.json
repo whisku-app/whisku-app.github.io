@@ -180,7 +180,7 @@
   "policy.meta.title": "隐私政策 · Whisku",
   "policy.meta.description": "Whisku 读取什么、在你的电脑上保存什么，以及什么时候联网。没有账号，没有统计分析，没有广告。",
   "policy.title": "隐私政策",
-  "policy.updated": "最后更新：2026年11月29日",
+  "policy.updated": "最后更新：2026年11月30日",
   "policy.intro": "Whisku 是一只跟着你的键盘和鼠标动起来的桌面小猫。它能看到你按的每一个键，所以这一页写清楚它到底怎么处理这些信息。这份政策适用于 Mac 版和 Windows 版（包括 Microsoft Store 版），也适用于这个网站。",
   "policy.short.title": "简单来说",
   "policy.short.body": "Whisku 没有账号，没有统计分析，也没有广告。它从不记录你按了哪些键，也不会把任何关于你的信息发给开发者。它保存的东西都只留在你的电脑上。",
@@ -209,5 +209,5 @@
   "policy.changes.title": "政策更新",
   "policy.changes.body": "这里的内容如果有变化，这一页也会跟着更新，并在顶部写上新的日期。Whisku 是开源的，所以程序和这个页面的每一处改动，都公开在 GitHub 上。",
   "policy.contact.title": "有疑问？",
-  "policy.contact.body": "Whisku 由 mmccqq 制作。如果对隐私有疑问，可以<a href=\"https://github.com/whisku-app/whisku/issues\">在 GitHub 上提个 Issue</a>。"
+  "policy.contact.body": "Whisku 由 mmccqq 制作。如果对隐私有疑问，可以发邮件到 <a href=\"mailto:support@whisku.app\">support@whisku.app</a>，或者<a href=\"https://github.com/whisku-app/whisku/issues\">在 GitHub 上提个 Issue</a>。"
 }

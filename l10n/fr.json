@@ -180,7 +180,7 @@
   "policy.meta.title": "Politique de confidentialité · Whisku",
   "policy.meta.description": "Ce que Whisku lit, ce qu'il conserve sur votre ordinateur et quand il se connecte à Internet. Pas de compte, pas de statistiques, pas de pub.",
   "policy.title": "Politique de confidentialité",
-  "policy.updated": "Dernière mise à jour : 29 novembre 2026",
+  "policy.updated": "Dernière mise à jour : 30 novembre 2026",
   "policy.intro": "Whisku est un chat de bureau qui bouge au rythme de votre clavier et de votre souris. Il voit chaque touche sur laquelle vous appuyez : cette page explique donc exactement ce qu'il en fait. Elle concerne les apps Mac et Windows, y compris la version du Microsoft Store, ainsi que ce site.",
   "policy.short.title": "En bref",
   "policy.short.body": "Whisku n'a ni compte, ni statistiques, ni pub. Il n'enregistre jamais les touches que vous tapez, et rien qui vous concerne n'est envoyé à son développeur. Ce qu'il conserve reste sur votre ordinateur.",
@@ -209,5 +209,5 @@
   "policy.changes.title": "Modifications",
   "policy.changes.body": "Si quelque chose change, cette page est mise à jour, avec une nouvelle date en haut. Whisku est open source : chaque modification de l'app et de cette page est donc publique sur GitHub.",
   "policy.contact.title": "Questions",
-  "policy.contact.body": "Whisku est créé par mmccqq. Pour toute question sur la confidentialité, <a href=\"https://github.com/whisku-app/whisku/issues\">ouvrez un ticket sur GitHub</a>."
+  "policy.contact.body": "Whisku est créé par mmccqq. Pour toute question sur la confidentialité, écrivez à <a href=\"mailto:support@whisku.app\">support@whisku.app</a> ou <a href=\"https://github.com/whisku-app/whisku/issues\">ouvrez un ticket sur GitHub</a>."
 }

@@ -180,7 +180,7 @@
   "policy.meta.title": "Privacy policy · Whisku",
   "policy.meta.description": "What Whisku reads, what it saves on your computer, and when it goes online. No accounts, no analytics, no ads.",
   "policy.title": "Privacy policy",
-  "policy.updated": "Last updated: November 29, 2026",
+  "policy.updated": "Last updated: November 30, 2026",
   "policy.intro": "Whisku is a desktop cat that moves along with your keyboard and mouse. It sees every key you press, so this page says exactly what it does with that. It covers the Mac and Windows apps, including the Microsoft Store version, and this website.",
   "policy.short.title": "In short",
   "policy.short.body": "Whisku has no accounts, no analytics and no ads. It never records which keys you type, and nothing about you is sent to its developer. What it saves stays on your computer.",
@@ -209,5 +209,5 @@
   "policy.changes.title": "Changes",
   "policy.changes.body": "If anything here changes, this page changes too, with a new date at the top. Whisku is open source, so every change to the app and to this page is public on GitHub.",
   "policy.contact.title": "Questions",
-  "policy.contact.body": "Whisku is made by mmccqq. For questions about privacy, <a href=\"https://github.com/whisku-app/whisku/issues\">open an issue on GitHub</a>."
+  "policy.contact.body": "Whisku is made by mmccqq. For questions about privacy, email <a href=\"mailto:support@whisku.app\">support@whisku.app</a> or <a href=\"https://github.com/whisku-app/whisku/issues\">open an issue on GitHub</a>."
 }
