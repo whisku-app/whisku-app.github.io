@@ -5,7 +5,7 @@
 
 import { KEYCAPS, screenQuadPoint, keyPoint, keycapLegend } from "./keymap.js";
 import { COAT_MARKS } from "./coats.js";
-import { SEAT, MOUSE_BASE, YARN_R, YARN_Y } from "./physics.js";
+import { SEAT, MOUSE_BASE, YARN_R, YARN_Y, RIGHT_PAW_REST, smoothstep } from "./physics.js";
 import { FONT } from "./text.js";
 
 const C = (r, g, b, a = 1) => `rgba(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)},${a})`;
@@ -35,6 +35,13 @@ const limbColor = (coat) => (coat === "orangeWhite" ? h4(0xD8AA73) : bodyColor(c
 const pawColor = (coat) => (patterned(coat) ? h4(0xF2EEE4) : coat === "siamese" ? S_POINT : CAT_BLACK);
 const earTailColor = (coat) => (coat === "siamese" ? S_POINT : limbColor(coat));
 const creaseColor = (coat) => (patterned(coat) ? h4(0x8B8171, 0.6) : CONTOUR_MINT);
+// The outline and toe lines on the front of a paw, as on the sitting paw.
+const pawLineColor = (coat) => (coat === "siamese" ? [S_OUTLINE[0], S_OUTLINE[1], S_OUTLINE[2], 0.62] : creaseColor(coat));
+// The pad on the back of a paw: brown on the dark paws (black, Siamese), pink on the white ones.
+const padColor = (coat) => (patterned(coat) ? h4(0xF5A3B5) : h4(0x8F6352));
+const padEdgeColor = (coat) => (patterned(coat) ? h4(0xC9788A, 0.6) : h4(0x5E3E33, 0.6));
+// Whether the cat may be waving now (the AI agent demo). The paw's height says how far.
+const mayWave = (p) => p.wantsAttention;
 
 function roundedQuad(ctx, tl, tr, br, bl, r) {
   ctx.moveTo((tl.x + tr.x) / 2, (tl.y + tr.y) / 2);
@@ -313,7 +320,18 @@ function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
 }
 
 // ---- Limbs ----
-function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAlpha, coat, coverOutline = 0) {
+// The paw's outline, only the half toward the toes (`angle` turns local "up" to where the paw points), so no line
+// crosses the wrist.
+function strokeToeEnd(ctx, end, angle, pawR) {
+  ctx.save();
+  ctx.translate(end.x, end.y); ctx.rotate(angle);
+  ctx.beginPath(); ctx.rect(-3 * pawR, -3 * pawR, 6 * pawR, 3.1 * pawR); ctx.clip();
+  ctx.rotate(-angle); ctx.translate(-end.x, -end.y);
+  ctx.beginPath(); ellipse(ctx, end.x - pawR, end.y - pawR * 0.85, pawR * 2, pawR * 1.7); ctx.stroke();
+  ctx.restore();
+}
+
+function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAlpha, coat, coverOutline = 0, palm = 0) {
   const steps = 14, L = [], R = [];
   for (let i = 0; i <= steps; i++) {
     const t = i / steps, q = quadPoint(start, control, end, t), tan = quadTangent(start, control, end, t);
@@ -360,6 +378,52 @@ function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAl
     for (let i = 4; i < outer.length - 1; i++) ctx.lineTo(outer[i].x, outer[i].y);
     ctx.stroke();
   }
+  // The arm's outer edge, as on the Siamese: the second line along the arm, like the first one.
+  if (coat !== "siamese") {
+    const outer = outlineLeft ? R : L;
+    ctx.strokeStyle = css(creaseColor(coat), outlineAlpha * 0.9); ctx.lineWidth = 1.35; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.moveTo(outer[3].x, outer[3].y);
+    for (let i = 4; i < outer.length - 1; i++) ctx.lineTo(outer[i].x, outer[i].y);
+    ctx.stroke();
+  }
+  // The paw, pointing the way the forearm ends: its front (outline + two toe lines, as when sitting) or, while
+  // waving (`palm`), its back (one pad, its narrow tip toward the toes). While it covers its eyes, the cover lines
+  // below take over, cross-fading with these.
+  const notCovering = 1 - Math.min(1, coverOutline * 1.4);
+  const a0 = ctx.globalAlpha;   // a fading friend's cat draws at less than full alpha: keep that
+  if (notCovering > 0.001) {
+    const tan = quadTangent(start, control, end, 1), tl = Math.max(0.001, Math.hypot(tan.x, tan.y));
+    const angle = Math.atan2(tan.y / tl, tan.x / tl) + Math.PI / 2;   // turns local "up" (-y) to the paw's direction
+    // Both sides have the outline round the toe end; only the front has the two toe lines.
+    ctx.save();
+    ctx.globalAlpha = a0 * notCovering;
+    ctx.strokeStyle = css(pawLineColor(coat)); ctx.lineCap = "round";
+    ctx.lineWidth = 1.3; strokeToeEnd(ctx, end, angle, pawR);
+    if (palm < 0.999) {
+      ctx.globalAlpha = a0 * notCovering * (1 - palm);
+      ctx.translate(end.x, end.y); ctx.rotate(angle);
+      ctx.lineWidth = 1.2; ctx.beginPath();
+      for (const k of [-1, 1]) { ctx.moveTo(k * pawR * 0.34, -pawR * 0.8); ctx.lineTo(k * pawR * 0.34, -pawR * 0.42); }
+      ctx.stroke();
+    }
+    ctx.restore();
+    if (palm > 0.001) {
+      ctx.save();
+      ctx.globalAlpha = a0 * palm * notCovering;
+      ctx.translate(end.x, end.y); ctx.rotate(angle);
+      const w = pawR, h = pawR * 0.8, cy = pawR * 0.05;
+      ctx.beginPath();
+      ctx.moveTo(0, cy - h * 0.55);
+      ctx.bezierCurveTo(w * 0.3, cy - h * 0.55, w * 0.55, cy - h * 0.1, w * 0.5, cy + h * 0.25);
+      ctx.bezierCurveTo(w * 0.45, cy + h * 0.62, w * 0.15, cy + h * 0.62, 0, cy + h * 0.45);
+      ctx.bezierCurveTo(-w * 0.15, cy + h * 0.62, -w * 0.45, cy + h * 0.62, -w * 0.5, cy + h * 0.25);
+      ctx.bezierCurveTo(-w * 0.55, cy - h * 0.1, -w * 0.3, cy - h * 0.55, 0, cy - h * 0.55);
+      ctx.closePath();
+      ctx.fillStyle = css(padColor(coat)); ctx.fill();
+      ctx.strokeStyle = css(padEdgeColor(coat)); ctx.lineWidth = 0.5; ctx.stroke();
+      ctx.restore();
+    }
+  }
   const edge = outlineLeft ? L : R;
   ctx.strokeStyle = coat === "siamese" ? css(S_OUTLINE, outlineAlpha * 0.78) : css(creaseColor(coat), outlineAlpha * 0.9);
   ctx.lineWidth = 1.35; ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -381,11 +445,10 @@ function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAl
       }
     }
     ctx.strokeStyle = css(line, lineA);
-    paw(); ctx.stroke();
-    // Toes point mostly up (the paw is raised), leaning a little along the forearm.
+    // The toes point the way the paw points (along the forearm), as on every other paw.
     const tan = quadTangent(start, control, end, 1), tl = Math.max(0.001, Math.hypot(tan.x, tan.y));
-    const raw = { x: (tan.x / tl) * 0.35, y: (tan.y / tl) * 0.35 - 0.65 }, rl = Math.max(0.001, Math.hypot(raw.x, raw.y));
-    const dir = { x: raw.x / rl, y: raw.y / rl }, perp = { x: -dir.y, y: dir.x };
+    const dir = { x: tan.x / tl, y: tan.y / tl }, perp = { x: -dir.y, y: dir.x };
+    strokeToeEnd(ctx, end, Math.atan2(dir.y, dir.x) + Math.PI / 2, pawR);   // round the toe end only, not across the wrist
     ctx.beginPath();
     for (const k of [-1, 1]) {
       const tip = { x: end.x + dir.x * pawR * 0.8 + perp.x * k * pawR * 0.34, y: end.y + dir.y * pawR * 0.8 + perp.y * k * pawR * 0.34 };
@@ -455,7 +518,13 @@ function drawFrontPaws(ctx, seatX, seatY, breath, p, coat) {
   if (lDist < 6 && !p.leftPawOnMouse && !p.leftPawTyping) drawIdleLeg(ctx, { x: seatX - 18, y: seatY - 30 }, { x: seatX - 16, y: seatY + 12 }, true, coat);
   else drawLimb(ctx, lr, elbow({ x: (ls.x + lPos.x) / 2 - (p.leftPawOnMouse ? 8 : 4), y: (ls.y + lPos.y) / 2 - 6 }, lr, lPos, -1), lPos, armW, pawW, false, 0.78, coat, cover);
   if (rDist < 6 && !p.rightPawTyping) drawIdleLeg(ctx, { x: seatX + 18, y: seatY - 30 }, { x: seatX + 16, y: seatY + 12 }, false, coat);
-  else drawLimb(ctx, rr, elbow({ x: (rs.x + rPos.x) / 2 + 4, y: (rs.y + rPos.y) / 2 - 6 }, rr, rPos, 1), rPos, armW, pawW, true, 0.78, coat, cover);
+  else {
+    // Waving: the palm turns to the viewer as the paw rises (0 at rest, 1 raised; physics.js's wave raises the paw
+    // to y = 146).
+    const raised = mayWave(p) && cover < 0.01 ? clamp((RIGHT_PAW_REST.y - rPos.y) / (RIGHT_PAW_REST.y - 146), 0, 1) : 0;
+    drawLimb(ctx, rr, elbow({ x: (rs.x + rPos.x) / 2 + 4, y: (rs.y + rPos.y) / 2 - 6 }, rr, rPos, 1), rPos, armW, pawW, true, 0.78, coat, cover,
+             smoothstep(0.35, 0.85, raised));
+  }
 }
 
 function drawHindFoot(ctx, seatX, seatY, p, coat) {
@@ -554,7 +623,7 @@ function drawFloatingKeycaps(ctx, p) {
     const alpha = prog < 0.62 ? 1 : Math.max(0, 1 - (prog - 0.62) / 0.38);
     const size = [...b.label].length <= 1 ? 11.5 : 10;
     ctx.save();
-    ctx.globalAlpha = alpha;
+    ctx.globalAlpha *= alpha;   // times the cat's own alpha (a fading friend's cat)
     ctx.translate(b.x, b.y); ctx.rotate(b.rot); ctx.scale(scale, scale);
     ctx.font = `700 ${size}px ${FONT}`;
     const w = Math.max(23, Math.ceil(ctx.measureText(b.label).width) + 12), h = 22;
@@ -571,7 +640,7 @@ function drawSparkles(ctx, p, eye) {
   for (const s of p.sparkles) {
     const t = s.age / s.life;
     ctx.save();
-    ctx.globalAlpha = Math.sin(Math.min(1, t) * Math.PI) * 0.85;
+    ctx.globalAlpha *= Math.sin(Math.min(1, t) * Math.PI) * 0.85;   // times the cat's own alpha
     ctx.fillStyle = css(eye.primary);
     if (s.z) {
       ctx.font = `700 ${11 + t * 3}px ${FONT}`; ctx.textBaseline = "top"; ctx.fillText("z", s.x, s.y);
