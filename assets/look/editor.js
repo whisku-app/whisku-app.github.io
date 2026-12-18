@@ -7,7 +7,7 @@ import { catOutline, drawCatLayer, legColors } from "../cat/renderer.js";
 import { LookPaint } from "../cat/lookpaint.js";
 import { PART_INFO, LIMITS, centi, cleanName, doubleArea, partSummary, readLook, serializeLook, problemLines } from "../cat/lookfile.js";
 import { FONT } from "../cat/text.js";
-import { RES, MID, BOUNDS, SHEET_PARTS, GROW, makeParts, partAt, dab, recount, refreshLayer, rasterizeShapes } from "./sheet.js";
+import { RES, MID, BOUNDS, SHEET_PARTS, GROW, HEAD_LIFT, EAR_LIFT, makeParts, partAt, dab, recount, refreshLayer, rasterizeShapes } from "./sheet.js";
 import { rings, simplify, colorMasks } from "./trace.js";
 import { LiveCat } from "./livecat.js";
 
@@ -24,9 +24,10 @@ function start() {
   editor.hidden = false;
   const $ = (id) => document.getElementById(id);
   const COATS = { black: "classicBlack", siamese: "siamese", shorthair: "shorthair", orangeWhite: "orangeWhite" };
-  const HIDDEN = ["back", "leftHindBack", "rightHindBack"];   // no pose shows them yet: kept from opened files
+  const HIDDEN = ["back", "leftHindFront", "leftHindBack", "rightHindBack"];   // no pose shows them yet: kept from opened files
   const SWATCHES = ["#F4F1EA", "#1B1B1F", "#C9742F", "#E9BE85", "#A3A6A2", "#55595A", "#5B3F2C", "#F5A3B5"];
-  const TOLERANCES = [0.7, 1, 1.4, 2, 2.8, 4];   // how far (in paint pixels) straightened edges may stray, tried in turn
+  const TOLERANCES = [0.7, 1, 1.4, 2, 2.8, 4];
+  const SPLIT = 165;   // where head paint ends and body paint begins (sheet.js)   // how far (in paint pixels) straightened edges may stray, tried in turn
 
   const rest = new CatPhysics();   // the cat at rest, as the sheet shows it
   const parts = makeParts(catOutline(rest));
@@ -169,11 +170,15 @@ function start() {
     for (const sign of [-1, 1]) {
       ctx.save();
       ctx.beginPath(); ctx.rect(sign < 0 ? 0 : MID, 0, MID, 400); ctx.clip();
-      ctx.translate(sign * 4, -20);
+      ctx.translate(sign * EAR_LIFT.x, EAR_LIFT.y);
       drawCatLayer(ctx, rest, coat, look, "ears");
       ctx.restore();
     }
-    drawCatLayer(ctx, rest, coat, look, "body");
+    // The resting cat's outline twice: its top lifted as the head, the rest (with the tucked paws) as the body.
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 400, SPLIT - HEAD_LIFT); ctx.clip(); ctx.translate(0, -HEAD_LIFT);
+    drawCatLayer(ctx, rest, coat, look, "body"); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(0, SPLIT, 400, 200); ctx.clip();
+    drawCatLayer(ctx, rest, coat, look, "body"); ctx.restore();
     const lc = legColors(coat, look);
     for (const name of SHEET_PARTS) {
       const p = parts[name];
@@ -232,16 +237,16 @@ function start() {
       ctx.save(); p.clip(ctx); ctx.drawImage(p.layer, p.box.x, p.box.y, p.w / RES, p.h / RES); ctx.restore();
     }
     ctx.imageSmoothingEnabled = true;
-    drawCatLayer(ctx, rest, coat, look, "face");
+    ctx.save(); ctx.translate(0, -HEAD_LIFT); drawCatLayer(ctx, rest, coat, look, "face"); ctx.restore();
     drawLegMarks(ctx, legColors(coat, look));
-    // Outlines, the line between head and belly paint, labels.
+    // Outlines (the head's and body's straight cut too) and labels.
     ctx.lineWidth = 0.6; ctx.strokeStyle = "rgba(22,22,24,0.35)";
-    ctx.stroke(parts.head.outline);
     for (const name of SHEET_PARTS) if (parts[name].kind !== "surface") ctx.stroke(parts[name].outline);
-    ctx.save(); ctx.clip(parts.head.outline);
-    ctx.setLineDash([2, 2]); ctx.beginPath(); ctx.moveTo(120, 165); ctx.lineTo(248, 165);
-    ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 1.1; ctx.stroke();
-    ctx.strokeStyle = "rgba(22,22,24,0.45)"; ctx.lineWidth = 0.6; ctx.stroke(); ctx.restore();
+    for (const [name, cut] of [["head", SPLIT - HEAD_LIFT], ["belly", SPLIT]]) {
+      ctx.save(); parts[name].clip(ctx); ctx.lineWidth = 1.2;
+      ctx.stroke(parts[name].outline); ctx.beginPath(); ctx.moveTo(120, cut); ctx.lineTo(248, cut); ctx.stroke();
+      ctx.restore();
+    }
     // The lower part of each ear sits behind the head (the sheet lifts the ears off it): paint there mostly won't show.
     for (const [name, sign] of [["leftEar", -1], ["rightEar", 1]]) {
       ctx.save(); ctx.clip(parts[name].outline); ctx.translate(sign * 4, -20);

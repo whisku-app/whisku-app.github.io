@@ -7,7 +7,7 @@ import { KEYCAPS, screenQuadPoint, keyPoint, keycapLegend } from "./keymap.js";
 import { COAT_MARKS } from "./coats.js";
 import { SEAT, MOUSE_BASE, YARN_R, YARN_Y, RIGHT_PAW_REST, smoothstep } from "./physics.js";
 import { FONT } from "./text.js";
-import { LimbGrid, restEar, transform } from "./lookpaint.js";
+import { LimbGrid, restEar, transform, headTurn, TUCKED_PAWS } from "./lookpaint.js";
 
 const C = (r, g, b, a = 1) => `rgba(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)},${a})`;
 const hex = (h, a = 1) => C(((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255, a);
@@ -378,14 +378,20 @@ function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
   ctx.restore();
   if (coat === "siamese") { ctx.strokeStyle = css(siameseLine()); ctx.lineWidth = 1.5; ctx.stroke(path); }
 
-  // Tucked hind paws along the bottom edge (a look's hind-leg paint at the paw tip colors these toes)
+  // Tucked hind paws along the bottom edge (a look's belly paint goes on over them: this space is the belly's own)
   ctx.save();
   ctx.translate(seatX, seatY); ctx.rotate(bTilt); ctx.scale(sx, sy);
-  ctx.fillStyle = css((LOOK && LOOK.hindPawColor.left) || pawColor(coat));
+  const rightPawTucked = p.hindFootActive.value < 0.35;
+  ctx.fillStyle = css(pawColor(coat));
   ctx.beginPath(); ellipse(ctx, -35, 3, 17, 11); ctx.fill();
-  if (p.hindFootActive.value < 0.35) {
-    ctx.fillStyle = css((LOOK && LOOK.hindPawColor.right) || pawColor(coat));
-    ctx.beginPath(); ellipse(ctx, 18, 3, 17, 11); ctx.fill();
+  if (rightPawTucked) { ctx.beginPath(); ellipse(ctx, 18, 3, 17, 11); ctx.fill(); }
+  if (LOOK && LOOK.pawPieces.length) {
+    ctx.save();
+    ctx.beginPath();
+    for (const [i, paw] of TUCKED_PAWS.entries()) if (i === 0 || rightPawTucked) { ctx.moveTo(paw.x + paw.w, paw.y + paw.h / 2); ellipse(ctx, paw.x, paw.y, paw.w, paw.h); }
+    ctx.clip();
+    LOOK.drawPawPaint(ctx);
+    ctx.restore();
   }
   ctx.strokeStyle = coat === "siamese" ? css(siameseBody(), 0.55) : css(creaseColor(coat), 0.58);
   ctx.lineWidth = 1.3; ctx.lineCap = "round";
@@ -393,8 +399,8 @@ function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
   if (p.hindFootActive.value < 0.35) { ctx.beginPath(); ctx.arc(26.5, 8.5, 7.5, 0.25, Math.PI - 0.25); ctx.stroke(); }
   ctx.restore();
 }
-// A look's belly and head paint (the caller has clipped to the silhouette). The belly moves with the body, the head
-// paint lies on a plane in front of the face that turns and tilts with the head: both are affine.
+// A look's belly and head paint (the caller has clipped to the silhouette). The belly moves with the body (affine);
+// the head paint turns like the eyes in the middle of the face and stays with the outline at its edge (headTurn).
 function drawLookBody(ctx, seatX, seatY, head, p) {
   if (LOOK.has("belly")) {
     const sy = p.bodySquash.value, sx = 1 + (1 - sy) * 0.55, c = Math.cos(p.bodyTilt.value), s = Math.sin(p.bodyTilt.value);
@@ -402,8 +408,11 @@ function drawLookBody(ctx, seatX, seatY, head, p) {
   }
   if (LOOK.has("head")) {
     const yaw = p.headYaw.value * 0.5, pitch = p.headPitch.value * 0.36, c = Math.cos(p.headTilt.value), s = Math.sin(p.headTilt.value);
-    const onHead = (x, y) => { const q = projectHead3D(x, y, 27.5, yaw, pitch); return { x: head.x + q.x * c - q.y * s, y: head.y + q.x * s + q.y * c }; };
-    LOOK.drawRigid(ctx, "head", transform([{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }], [onHead(0, 0), onHead(1, 0), onHead(0, 1)]));
+    LOOK.drawMapped(ctx, "head", (gu, gv) => {
+      const x = -52 + gu * 1.04, y = -46 + gv * 0.86, q = projectHead3D(x, y, 27.5, yaw, pitch), w = headTurn(x, y);
+      const px = x + (q.x - x) * w, py = y + (q.y - y) * w;
+      return { x: head.x + px * c - py * s, y: head.y + px * s + py * c };
+    });
   }
 }
 // A clip for paint on a leg: the leg and its paw together. The paw ellipse goes round the same way as the leg's

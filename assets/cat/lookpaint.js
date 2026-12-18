@@ -1,6 +1,7 @@
 // A look (a .whiskulook file read by lookfile.js), ready to draw: the same steps as the app's LookPaint.swift.
-// Every shape is cut into points once, exactly as the checker counts them; drawing then only moves points: the head,
-// belly and ears with one affine transform each, legs and the tail point by point along their bent shape.
+// Every shape is cut into points once, exactly as the checker counts them; drawing then only moves points: the belly
+// and ears with one affine transform each, the head point by point around its rounded front, legs and the tail point
+// by point along their bent shape.
 
 import { centi, pieces, PART_INFO } from "./lookfile.js";
 
@@ -15,7 +16,7 @@ export class LookPaint {
     /** The look's colors (fur, nose, mouth, whiskers, outline, pads, eyes) as [r, g, b, a], 0–1. */
     this.colors = {};
     for (const [key, c] of Object.entries(look.colors || {})) this.colors[key] = toRGBA(c);
-    /** part → pieces: { rings, isStroke, width, color (css), path (head, belly, back, ears: Path2D in rest units) } */
+    /** part → pieces: { rings, isStroke, width, color (css), path (belly, back, ears: Path2D in rest units) } */
     this.pieces = {};
     /** Legs and tail: true when some paint could fall outside the drawn part, so it has to be clipped. */
     this.needsClip = {};
@@ -26,7 +27,7 @@ export class LookPaint {
       let clip = false;
       for (const shape of shapes) {
         const isFill = !!shape.fill;
-        const split = shape.smooth || bending || !isFill;   // as the checker counts drawn points
+        const split = shape.smooth || info.cutsEveryEdge || !isFill;   // as the checker counts drawn points
         let rings = [flatten(shape.points, isFill, shape.smooth, split, info.rest)];
         for (const hole of shape.holes || []) rings.push(flatten(hole, true, shape.smooth, split, info.rest));
         if (!isFill) clip = true;
@@ -37,7 +38,7 @@ export class LookPaint {
           // begins; the tail's round tip begins past about 90), so it needs no clip.
           const uMax = part === "tail" ? 90 : 70;
           if (rings.some((r) => r.some(([u, v]) => u < 0 || u > uMax || v < 0 || v > 100))) clip = true;
-        } else {
+        } else if (part !== "head") {   // the head's points move one by one (drawMapped)
           piece.rings = rings.map((r) => r.map((g) => restPoint(part, g)));
           const path = new Path2D();
           for (const ring of piece.rings) {
@@ -51,32 +52,18 @@ export class LookPaint {
       this.pieces[part] = list;
       this.needsClip[part] = clip;
     }
-    /** The tucked hind paws (sitting): the color painted at the tip of each hind leg's fur side, if any. */
-    this.hindPawColor = { left: this.paintColor(97, 50, "leftHindFront"), right: this.paintColor(97, 50, "rightHindFront") };
+    /** The belly pieces that reach the tucked hind paws (sitting), which show the belly's paint. */
+    this.pawPieces = (this.pieces.belly || []).filter((piece) => {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const ring of piece.rings) for (const [x, y] of ring) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+      const h = piece.width / 2;
+      return TUCKED_PAWS.some((p) => x1 + h >= p.x && x0 - h <= p.x + p.w && y1 + h >= p.y && y0 - h <= p.y + p.h);
+    });
   }
 
   has(part) { return !!this.pieces[part]; }
 
-  /** The color of the topmost fill covering a point of a leg's grid (even-odd, holes included). */
-  paintColor(x, y, part) {
-    const list = this.pieces[part] || [];
-    for (let k = list.length - 1; k >= 0; k--) {
-      const piece = list[k];
-      if (piece.isStroke) continue;
-      let inside = false;
-      for (const ring of piece.rings) {
-        if (ring.length <= 2) continue;
-        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-          const [ax, ay] = ring[i], [bx, by] = ring[j];
-          if ((ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
-        }
-      }
-      if (inside) return piece.rgba;
-    }
-    return null;
-  }
-
-  /** Head, belly, back or an ear: the prepared paths under one transform (rest cat units → canvas). */
+  /** Belly, back or an ear: the prepared paths under one transform (rest cat units → canvas). */
   drawRigid(ctx, part, m) {
     const list = this.pieces[part];
     if (!list) return;
@@ -87,16 +74,33 @@ export class LookPaint {
   }
 
   /** A leg or the tail: every point moved onto the bent shape. The caller clips when `needsClip` says so. */
-  drawBending(ctx, part, grid) {
+  drawBending(ctx, part, grid) { this.drawMapped(ctx, part, (u, v) => grid.map(u, v)); }
+
+  /** The head, a leg or the tail: every grid point moved by `map` (canvas points), this frame. */
+  drawMapped(ctx, part, map) {
     for (const piece of this.pieces[part] || []) {
       const path = new Path2D();
       for (const ring of piece.rings) {
-        ring.forEach((g, i) => { const q = grid.map(g[0], g[1]); if (i) path.lineTo(q.x, q.y); else path.moveTo(q.x, q.y); });
+        ring.forEach((g, i) => { const q = map(g[0], g[1]); if (i) path.lineTo(q.x, q.y); else path.moveTo(q.x, q.y); });
         if (!piece.isStroke) path.closePath();
       }
       paintPath(ctx, piece, path);
     }
   }
+
+  /** The belly's paint on the tucked hind paws (the caller has moved to body-local space and clipped to the paws). */
+  drawPawPaint(ctx) { for (const piece of this.pawPieces) paintPath(ctx, piece, piece.path); }
+}
+
+/** The tucked hind paws, body-local (the renderer draws them here). Part of the look format: they show the belly's
+ *  paint. */
+export const TUCKED_PAWS = [{ x: -35, y: 3, w: 17, h: 11 }, { x: 18, y: 3, w: 17, h: 11 }];
+
+/** How much a head-local point of the head paint turns with the head (see the app's LookPaint.swift headTurn): 1 in
+ *  the middle of the face (it moves like the eyes), easing to 0 at the edge, where the outline hardly moves. */
+export function headTurn(x, y) {
+  const t = Math.min(1, Math.max(0, (1 - Math.hypot(x / 46, y / 40)) / 0.45));
+  return t * t * (3 - 2 * t);
 }
 
 function paintPath(ctx, piece, path) {

@@ -29,7 +29,10 @@ export const PART_INFO = Object.freeze(Object.fromEntries(PARTS.map((part) => {
     maxShapes: kind === "surface" ? 6 : 3,
     maxDrawnPoints: kind === "surface" ? 300 : kind === "ear" ? 40 : 100,
     rest: Object.freeze(rest),
-    shown: part !== "back" && part !== "leftHindBack" && part !== "rightHindBack",
+    // Legs and the tail bend, and head paint wraps around the head: every edge is drawn in short pieces.
+    cutsEveryEdge: kind === "bending" || part === "head",
+    // No pose shows these yet (the tucked hind paws show the belly's paint).
+    shown: part !== "back" && part !== "leftHindFront" && part !== "leftHindBack" && part !== "rightHindBack",
   })];
 })));
 
@@ -66,11 +69,11 @@ export function drawnPoints(ring, closed, split, size) {
   return total + (closed ? 0 : 1);
 }
 
-/** A shape's drawn points: smooth curves, strokes and every edge on legs and the tail are split; straight edges of
- *  fills on the head, belly, back and ears are not. `smooth` left out counts as true, as in the file. */
+/** A shape's drawn points: smooth curves, strokes and every edge on the head, legs and the tail are split; straight
+ *  edges of fills on the belly, back and ears are not. `smooth` left out counts as true, as in the file. */
 export function shapeDrawnPoints(shape, part) {
   const info = PART_INFO[part], isFill = !!shape.fill;
-  const split = shape.smooth !== false || info.kind === "bending" || !isFill;
+  const split = shape.smooth !== false || info.cutsEveryEdge || !isFill;
   let n = drawnPoints(shape.points, isFill, split, info.rest);
   if (isFill) for (const hole of shape.holes || []) n += drawnPoints(hole, true, split, info.rest);
   return n;
