@@ -49,7 +49,7 @@ export function makeParts(outline) {
   const parts = {};
   const body = (name, top, bottom, toGrid) => ({
     name, kind: "surface", box: { x: 128, y: top, w: 112, h: bottom - top },
-    toGrid, fromGrid: null, outline,
+    toGrid, fromGrid: null, outline, region: name === "head" ? (x, y) => y < SPLIT : (x, y) => y >= SPLIT,
     clip: (ctx) => { ctx.beginPath(); ctx.rect(120, name === "head" ? 40 : SPLIT, 128, name === "head" ? SPLIT - 40 : 120); ctx.clip(); ctx.clip(outline); },
   });
   parts.head = body("head", 76, SPLIT + 2, (x, y) => [(x - HC.x + 52) / 1.04, (y - HC.y + 46) / 0.86]);
@@ -116,8 +116,10 @@ function setUpRaster(part) {
     for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] >= 128 ? 1 : 0;
     return m;
   };
-  part.inside = maskOf(() => { part.clip(ctx); ctx.fillStyle = "#000"; ctx.fillRect(0, 0, 400, 400); });
+  // Both from the same outline, so no pixel along its soft edge is neither in the part nor free to grow into (such a
+  // pixel would leave a one-pixel hole in the paint). The head and belly share the cat's outline and split at SPLIT.
   const shape = maskOf(() => { ctx.fillStyle = "#000"; ctx.fill(part.outline); });
+  part.inside = shape.map((v, i) => (v && (!part.region || part.region(part.box.x + ((i % w) + 0.5) / RES, part.box.y + (((i / w) | 0) + 0.5) / RES)) ? 1 : 0));
   part.growInto = shape.map((v) => 1 - v);
   part.layer = c;   // reused to show the paint
   part.counts = new Map();
