@@ -269,7 +269,7 @@
   "lookjs.status": "{part}의 색: {colors}/{max} · 세밀함",
   "lookjs.full": "{part}에는 색을 더 넣을 수 없어요 (최대 {max}가지).",
   "lookjs.tooMuch": "너무 세밀한 부위: {part}. 떨어진 작은 점을 줄여 주세요.",
-  "lookjs.tooMuchArea": "{part}에 무늬 안의 무늬가 너무 많아요.",
+  "lookjs.tooMuchArea": "{part}에 칠한 색이 너무 많아요: 다른 색 안의 무늬를 더 작게 하거나, 주된 색을 '고양이 색'의 '털'로 정해 보세요.",
   "lookjs.fixFirst": "다운로드하려면 먼저 고쳐 주세요: {parts}",
   "lookjs.saved": "다운로드했어요: {file}. 이제 Whisku에서 추가하세요: 설정 › 고양이 › 가져오기…",
   "lookjs.openFailed": "이 파일을 열 수 없어요:",

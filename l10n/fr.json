@@ -269,7 +269,7 @@
   "lookjs.status": "Couleurs sur {part} : {colors} sur {max} · détail",
   "lookjs.full": "Plus de place pour une couleur sur {part} ({max} au plus).",
   "lookjs.tooMuch": "Trop de détails sur {part} : faites moins de petites taches séparées.",
-  "lookjs.tooMuchArea": "Trop de taches dans d'autres taches sur {part}.",
+  "lookjs.tooMuchArea": "Trop de peinture sur {part} : réduisez les taches posées dans une autre couleur, ou choisissez la couleur principale comme Pelage dans Couleurs du chat.",
   "lookjs.fixFirst": "Pour télécharger, corrigez d'abord : {parts}",
   "lookjs.saved": "{file} est téléchargé. Ajoutez-le maintenant dans Whisku : Réglages › Chat › Importer…",
   "lookjs.openFailed": "Ce fichier ne peut pas être ouvert :",

@@ -357,6 +357,7 @@ function start() {
   };
   sheet.addEventListener("pointerup", endStroke);
   sheet.addEventListener("pointercancel", endStroke);
+  sheet.addEventListener("lostpointercapture", endStroke);
   sheet.addEventListener("pointerleave", () => { pointer = null; drawSoon(); });
 
   function applyHistory(entry, side, dirtySet) {
@@ -509,7 +510,7 @@ function start() {
     const bytes = new TextEncoder().encode(serializeLook(look));
     const check = readLook(bytes);
     if (!check.look) { message(problemLines(check.problems).join("\n"), true); return; }
-    const file = (look.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "").trim() || "look") + ".whiskulook";
+    const file = (look.name.replace(/[\\/:*?"<>|\u0000-\u001f\p{Cf}]/gu, "").trim() || "look") + ".whiskulook";
     const url = URL.createObjectURL(new Blob([bytes], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url; a.download = file; document.body.append(a); a.click(); a.remove();

@@ -269,7 +269,7 @@
   "lookjs.status": "{part}上的颜色：{colors} / {max} · 细节",
   "lookjs.full": "{part}放不下更多颜色了（最多 {max} 种）。",
   "lookjs.tooMuch": "{part}的细节太多了：请少画一些分开的小斑点。",
-  "lookjs.tooMuchArea": "{part}上斑块套斑块太多了。",
+  "lookjs.tooMuchArea": "{part}上的颜色太多了：把套在别的颜色里的斑块画小一些，或者在“猫咪颜色”里把主色设为毛色。",
   "lookjs.fixFirst": "下载之前，请先改好：{parts}",
   "lookjs.saved": "已下载 {file}。现在在 Whisku 里添加：设置 › 猫咪 › 导入…",
   "lookjs.openFailed": "这个文件打不开：",
