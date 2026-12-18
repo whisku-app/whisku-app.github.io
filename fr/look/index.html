@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Créer votre chat — Whisku</title>
+  <meta name="description" content="Peignez votre propre style pour Whisku, le chat qui tape avec vous : taches, points, chaussettes et rayures. Téléchargez-le et ajoutez-le dans Whisku. Tout reste dans votre navigateur.">
+  <link rel="canonical" href="https://whisku.app/fr/look/">
+  <link rel="alternate" hreflang="en" href="https://whisku.app/look/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://whisku.app/zh/look/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://whisku.app/zh-hant/look/">
+  <link rel="alternate" hreflang="ja" href="https://whisku.app/ja/look/">
+  <link rel="alternate" hreflang="ko" href="https://whisku.app/ko/look/">
+  <link rel="alternate" hreflang="fr" href="https://whisku.app/fr/look/">
+  <link rel="alternate" hreflang="es" href="https://whisku.app/es/look/">
+  <link rel="alternate" hreflang="x-default" href="https://whisku.app/look/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://whisku.app/fr/look/">
+  <meta property="og:title" content="Créer votre chat — Whisku">
+  <meta property="og:description" content="Peignez votre propre style pour Whisku, le chat qui tape avec vous : taches, points, chaussettes et rayures. Téléchargez-le et ajoutez-le dans Whisku. Tout reste dans votre navigateur.">
+  <meta property="og:image" content="https://whisku.app/media/og-fr.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
+  <link rel="stylesheet" href="/assets/look/look.css?v=967e64297b">
+</head>
+<body>
+  <a class="skip" href="#main">Aller au contenu</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/fr/"><img src="/favicon.png" alt="" width="34" height="34">Whisku</a>
+      <nav class="nav" aria-label="Menu principal">
+        <a class="optional" href="/fr/#features">Fonctions</a>
+        <a class="optional" href="/fr/#install">Installation</a>
+        <a class="optional" href="/fr/#faq">FAQ</a>
+        <a class="optional" href="https://github.com/whisku-app/whisku">GitHub</a>
+        <details class="lang-menu">
+          <summary aria-label="Langue : Français"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.6 3.6 5.6 3.6 9s-1.2 6.4-3.6 9M12 3c-2.4 2.6-3.6 5.6-3.6 9s1.2 6.4 3.6 9"/></svg><span lang="fr">Français</span></summary>
+          <ul>
+            <li><a href="/look/" lang="en" hreflang="en" data-lang="en">English</a></li>
+            <li><a href="/zh/look/" lang="zh-Hans" hreflang="zh-Hans" data-lang="zh">简体中文</a></li>
+            <li><a href="/zh-hant/look/" lang="zh-Hant" hreflang="zh-Hant" data-lang="zh-hant">繁體中文</a></li>
+            <li><a href="/ja/look/" lang="ja" hreflang="ja" data-lang="ja">日本語</a></li>
+            <li><a href="/ko/look/" lang="ko" hreflang="ko" data-lang="ko">한국어</a></li>
+            <li><a href="/fr/look/" lang="fr" hreflang="fr" data-lang="fr" aria-current="true">Français</a></li>
+            <li><a href="/es/look/" lang="es" hreflang="es" data-lang="es">Español</a></li>
+          </ul>
+        </details>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="look-page">
+    <div class="wrap">
+      <h1>Créer votre chat</h1>
+      <p class="lede">Peignez sur les parties ci-dessous. Le chat à droite porte votre peinture au fur et à mesure. Téléchargez ensuite le style et ajoutez-le dans Whisku : <span class="ui">Réglages › Chat › Importer…</span> (Whisku 1.6.0 ou plus récent).</p>
+      <p class="look-needs" id="look-needs">L'éditeur a besoin de JavaScript et d'un navigateur récent.</p>
+
+      <div class="look-editor" id="look-editor" hidden>
+        <div class="look-top">
+          <label class="look-name"><span>Nom</span><input id="look-name" type="text" maxlength="40" autocomplete="off" spellcheck="false"></label>
+          <fieldset class="look-base">
+            <legend>Partir de</legend>
+          <label><input type="radio" name="look-base" value="black" checked> Noir classique</label>
+          <label><input type="radio" name="look-base" value="siamese"> Siamois</label>
+          <label><input type="radio" name="look-base" value="shorthair"> American Shorthair</label>
+          <label><input type="radio" name="look-base" value="orangeWhite"> Roux et blanc</label>
+          </fieldset>
+        </div>
+
+        <div class="look-main">
+          <div class="look-sheet card">
+            <canvas id="look-sheet" aria-label="Peignez ici : chaque partie du chat, mise à plat"></canvas>
+          </div>
+          <div class="look-cat card">
+            <canvas id="look-cat" role="img" aria-label="Votre chat, avec ce style"></canvas>
+            <div class="look-poses" role="group" aria-label="Pose">
+            <button type="button" data-pose="sit" aria-pressed="true">Assis</button>
+            <button type="button" data-pose="type" aria-pressed="false">Tape au clavier</button>
+            <button type="button" data-pose="mouse" aria-pressed="false">Souris</button>
+            <button type="button" data-pose="wave" aria-pressed="false">Fait coucou</button>
+            <button type="button" data-pose="cover" aria-pressed="false">Se cache les yeux</button>
+            <button type="button" data-pose="grumpy" aria-pressed="false">Grognon</button>
+            <button type="button" data-pose="foot" aria-pressed="false">Patte arrière</button>
+            <button type="button" data-pose="sleep" aria-pressed="false">Endormi</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="look-tools card">
+          <div class="look-row">
+            <div class="look-seg" role="group" aria-label="Outil">
+              <button type="button" data-tool="brush" aria-pressed="true">Pinceau</button>
+              <button type="button" data-tool="eraser" aria-pressed="false">Gomme</button>
+            </div>
+            <label class="look-size"><span>Taille</span><input id="look-size" type="range" min="1" max="24" step="1" value="6"></label>
+            <label class="look-check"><input id="look-mirror" type="checkbox" checked><span>Miroir</span></label>
+            <button type="button" id="look-undo" disabled>Annuler</button>
+            <button type="button" id="look-redo" disabled>Rétablir</button>
+            <button type="button" id="look-reset" class="look-end">Recommencer</button>
+          </div>
+          <div class="look-row">
+            <span class="look-label">Couleur</span>
+            <div class="look-swatches" id="look-swatches" role="group" aria-label="Couleur"></div>
+            <label class="look-other"><input id="look-pick" type="color" value="#f4f1ea"><span>Autre…</span></label>
+          </div>
+          <div class="look-row">
+            <span class="look-label">Couleurs du chat</span>
+            <div class="look-colors" id="look-colors">
+            <span class="look-color" data-key="fur"><label><input type="color"><span>Pelage</span></label><button type="button" class="look-color-reset" hidden aria-label="Revenir à la couleur du chat" title="Revenir à la couleur du chat">×</button></span>
+            <span class="look-color" data-key="eyes"><label><input type="color"><span>Yeux</span></label><button type="button" class="look-color-reset" hidden aria-label="Revenir à la couleur du chat" title="Revenir à la couleur du chat">×</button></span>
+            <span class="look-color" data-key="nose"><label><input type="color"><span>Nez</span></label><button type="button" class="look-color-reset" hidden aria-label="Revenir à la couleur du chat" title="Revenir à la couleur du chat">×</button></span>
+            <span class="look-color" data-key="mouth"><label><input type="color"><span>Bouche</span></label><button type="button" class="look-color-reset" hidden aria-label="Revenir à la couleur du chat" title="Revenir à la couleur du chat">×</button></span>
+            <span class="look-color" data-key="whiskers"><label><input type="color"><span>Moustaches</span></label><button type="button" class="look-color-reset" hidden aria-label="Revenir à la couleur du chat" title="Revenir à la couleur du chat">×</button></span>
+            <span class="look-color" data-key="outline"><label><input type="color"><span>Contour</span></label><button type="button" class="look-color-reset" hidden aria-label="Revenir à la couleur du chat" title="Revenir à la couleur du chat">×</button></span>
+            <span class="look-color" data-key="pads"><label><input type="color"><span>Coussinets</span></label><button type="button" class="look-color-reset" hidden aria-label="Revenir à la couleur du chat" title="Revenir à la couleur du chat">×</button></span>
+            </div>
+          </div>
+          <div class="look-row look-status" id="look-status" aria-live="polite"></div>
+          <div class="look-row">
+            <button type="button" id="look-open">Ouvrir un fichier…</button>
+            <input id="look-file" type="file" accept=".whiskulook,application/json" hidden>
+            <button type="button" id="look-download" class="btn btn-primary">Télécharger</button>
+            <span class="look-message" id="look-message" aria-live="polite"></span>
+          </div>
+        </div>
+        <p class="look-privacy">Tout reste dans votre navigateur : rien n'est envoyé.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p>Whisku est gratuit et open source (GPL-3.0). © 2026 mmccqq.</p>
+        <p>Whisku est issu de <a href="https://github.com/chanke17/KuroCat">KuroCat</a> de chanke17 (MIT), avec les pelages « Shorthair » et « Roux et blanc » créés par andyforfun168.</p>
+      </div>
+      <nav aria-label="Pied de page">
+        <a href="https://github.com/whisku-app/whisku">GitHub</a>
+        <a href="https://github.com/whisku-app/whisku/releases">Notes de version</a>
+        <a href="https://github.com/whisku-app/whisku/issues">Signaler un problème</a>
+        <a href="/fr/privacy/">Confidentialité</a>
+        <a href="/fr/donate/">Faire un don</a>
+      </nav>
+      <nav class="footer-langs" aria-label="Langues">
+        <a href="/look/" lang="en" hreflang="en" data-lang="en">English</a>
+        <a href="/zh/look/" lang="zh-Hans" hreflang="zh-Hans" data-lang="zh">简体中文</a>
+        <a href="/zh-hant/look/" lang="zh-Hant" hreflang="zh-Hant" data-lang="zh-hant">繁體中文</a>
+        <a href="/ja/look/" lang="ja" hreflang="ja" data-lang="ja">日本語</a>
+        <a href="/ko/look/" lang="ko" hreflang="ko" data-lang="ko">한국어</a>
+        <a href="/fr/look/" lang="fr" hreflang="fr" data-lang="fr" aria-current="true">Français</a>
+        <a href="/es/look/" lang="es" hreflang="es" data-lang="es">Español</a>
+      </nav>
+    </div>
+  </footer>
+  <script type="application/json" id="look-text">{"defaultName":"Mon chat","part.head":"la tête","part.belly":"le ventre","part.leftEar":"l'oreille gauche","part.rightEar":"l'oreille droite","part.leftArmFront":"la patte avant gauche","part.leftArmBack":"le dessous de la patte avant gauche","part.rightArmFront":"la patte avant droite","part.rightArmBack":"le dessous de la patte avant droite","part.leftHindFront":"la patte arrière gauche","part.rightHindFront":"la patte arrière droite","part.tail":"la queue","label.arm":"Patte","label.pads":"Coussinets","label.hind":"Patte arrière","label.tail":"Queue","status":"Couleurs sur {part} : {colors} sur {max} · détail","full":"Plus de place pour une couleur sur {part} ({max} au plus).","tooMuch":"Trop de détails sur {part} : faites moins de petites taches séparées.","fixFirst":"Pour télécharger, corrigez d'abord : {parts}","saved":"{file} est téléchargé. Ajoutez-le maintenant dans Whisku : Réglages › Chat › Importer…","openFailed":"Ce fichier ne peut pas être ouvert :","openReplace":"Ouvrir ce fichier ? Votre peinture sera remplacée.","startOverQuestion":"Recommencer ? Votre peinture sera effacée.","asCat":"Comme le chat","none":"Aucune"}</script>
+  <script type="module" src="/assets/look/editor.js"></script>
+  <script>
+    // Remember a language picked from a menu; close the language menu on a click elsewhere or Escape.
+    (function () {
+      document.addEventListener("click", function (e) {
+        var link = e.target.closest ? e.target.closest("[data-lang]") : null;
+        if (link) { try { localStorage.setItem("whisku-lang", link.getAttribute("data-lang")); } catch (x) {} }
+        var menu = document.querySelector(".lang-menu[open]");
+        if (menu && !menu.contains(e.target)) menu.removeAttribute("open");
+      });
+      document.addEventListener("keydown", function (e) {
+        var menu = document.querySelector(".lang-menu[open]");
+        if (e.key === "Escape" && menu) { menu.removeAttribute("open"); menu.querySelector("summary").focus(); }
+      });
+    })();
+  </script>
+</body>
+</html>

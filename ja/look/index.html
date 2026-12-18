@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>自分の猫をつくる — Whisku</title>
+  <meta name="description" content="一緒にタイピングする猫 Whisku の見た目を自分で描けます。ぶち、斑点、靴下、しま模様。ダウンロードして Whisku に追加しましょう。すべてブラウザーの中で完結します。">
+  <link rel="canonical" href="https://whisku.app/ja/look/">
+  <link rel="alternate" hreflang="en" href="https://whisku.app/look/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://whisku.app/zh/look/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://whisku.app/zh-hant/look/">
+  <link rel="alternate" hreflang="ja" href="https://whisku.app/ja/look/">
+  <link rel="alternate" hreflang="ko" href="https://whisku.app/ko/look/">
+  <link rel="alternate" hreflang="fr" href="https://whisku.app/fr/look/">
+  <link rel="alternate" hreflang="es" href="https://whisku.app/es/look/">
+  <link rel="alternate" hreflang="x-default" href="https://whisku.app/look/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://whisku.app/ja/look/">
+  <meta property="og:title" content="自分の猫をつくる — Whisku">
+  <meta property="og:description" content="一緒にタイピングする猫 Whisku の見た目を自分で描けます。ぶち、斑点、靴下、しま模様。ダウンロードして Whisku に追加しましょう。すべてブラウザーの中で完結します。">
+  <meta property="og:image" content="https://whisku.app/media/og-ja.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
+  <link rel="stylesheet" href="/assets/look/look.css?v=967e64297b">
+</head>
+<body>
+  <a class="skip" href="#main">本文へスキップ</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/ja/"><img src="/favicon.png" alt="" width="34" height="34">Whisku</a>
+      <nav class="nav" aria-label="メイン">
+        <a class="optional" href="/ja/#features">機能</a>
+        <a class="optional" href="/ja/#install">インストール</a>
+        <a class="optional" href="/ja/#faq">よくある質問</a>
+        <a class="optional" href="https://github.com/whisku-app/whisku">GitHub</a>
+        <details class="lang-menu">
+          <summary aria-label="言語：日本語"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.6 3.6 5.6 3.6 9s-1.2 6.4-3.6 9M12 3c-2.4 2.6-3.6 5.6-3.6 9s1.2 6.4 3.6 9"/></svg><span lang="ja">日本語</span></summary>
+          <ul>
+            <li><a href="/look/" lang="en" hreflang="en" data-lang="en">English</a></li>
+            <li><a href="/zh/look/" lang="zh-Hans" hreflang="zh-Hans" data-lang="zh">简体中文</a></li>
+            <li><a href="/zh-hant/look/" lang="zh-Hant" hreflang="zh-Hant" data-lang="zh-hant">繁體中文</a></li>
+            <li><a href="/ja/look/" lang="ja" hreflang="ja" data-lang="ja" aria-current="true">日本語</a></li>
+            <li><a href="/ko/look/" lang="ko" hreflang="ko" data-lang="ko">한국어</a></li>
+            <li><a href="/fr/look/" lang="fr" hreflang="fr" data-lang="fr">Français</a></li>
+            <li><a href="/es/look/" lang="es" hreflang="es" data-lang="es">Español</a></li>
+          </ul>
+        </details>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="look-page">
+    <div class="wrap">
+      <h1>自分の猫をつくる</h1>
+      <p class="lede">下の各パーツに色を塗ると、右の猫がすぐにその見た目になります。描けたらダウンロードして、Whisku に追加します：<span class="ui">設定 › 猫 › 読み込む…</span>（Whisku 1.6.0 以降）。</p>
+      <p class="look-needs" id="look-needs">このエディターには JavaScript と新しめのブラウザーが必要です。</p>
+
+      <div class="look-editor" id="look-editor" hidden>
+        <div class="look-top">
+          <label class="look-name"><span>名前</span><input id="look-name" type="text" maxlength="40" autocomplete="off" spellcheck="false"></label>
+          <fieldset class="look-base">
+            <legend>もとにする猫</legend>
+          <label><input type="radio" name="look-base" value="black" checked> クラシック黒猫</label>
+          <label><input type="radio" name="look-base" value="siamese"> シャム猫</label>
+          <label><input type="radio" name="look-base" value="shorthair"> アメリカンショートヘア</label>
+          <label><input type="radio" name="look-base" value="orangeWhite"> 茶白</label>
+          </fieldset>
+        </div>
+
+        <div class="look-main">
+          <div class="look-sheet card">
+            <canvas id="look-sheet" aria-label="ここに塗ります：猫のすべてのパーツを平らに並べています"></canvas>
+          </div>
+          <div class="look-cat card">
+            <canvas id="look-cat" role="img" aria-label="この見た目になった猫"></canvas>
+            <div class="look-poses" role="group" aria-label="ポーズ">
+            <button type="button" data-pose="sit" aria-pressed="true">おすわり</button>
+            <button type="button" data-pose="type" aria-pressed="false">タイピング</button>
+            <button type="button" data-pose="mouse" aria-pressed="false">マウス</button>
+            <button type="button" data-pose="wave" aria-pressed="false">手を振る</button>
+            <button type="button" data-pose="cover" aria-pressed="false">目を隠す</button>
+            <button type="button" data-pose="grumpy" aria-pressed="false">不機嫌</button>
+            <button type="button" data-pose="foot" aria-pressed="false">後ろ足</button>
+            <button type="button" data-pose="sleep" aria-pressed="false">おやすみ</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="look-tools card">
+          <div class="look-row">
+            <div class="look-seg" role="group" aria-label="ツール">
+              <button type="button" data-tool="brush" aria-pressed="true">ブラシ</button>
+              <button type="button" data-tool="eraser" aria-pressed="false">消しゴム</button>
+            </div>
+            <label class="look-size"><span>サイズ</span><input id="look-size" type="range" min="1" max="24" step="1" value="6"></label>
+            <label class="look-check"><input id="look-mirror" type="checkbox" checked><span>左右対称</span></label>
+            <button type="button" id="look-undo" disabled>取り消す</button>
+            <button type="button" id="look-redo" disabled>やり直す</button>
+            <button type="button" id="look-reset" class="look-end">最初から</button>
+          </div>
+          <div class="look-row">
+            <span class="look-label">塗る色</span>
+            <div class="look-swatches" id="look-swatches" role="group" aria-label="塗る色"></div>
+            <label class="look-other"><input id="look-pick" type="color" value="#f4f1ea"><span>その他…</span></label>
+          </div>
+          <div class="look-row">
+            <span class="look-label">猫の色</span>
+            <div class="look-colors" id="look-colors">
+            <span class="look-color" data-key="fur"><label><input type="color"><span>毛</span></label><button type="button" class="look-color-reset" hidden aria-label="猫の元の色に戻す" title="猫の元の色に戻す">×</button></span>
+            <span class="look-color" data-key="eyes"><label><input type="color"><span>目</span></label><button type="button" class="look-color-reset" hidden aria-label="猫の元の色に戻す" title="猫の元の色に戻す">×</button></span>
+            <span class="look-color" data-key="nose"><label><input type="color"><span>鼻</span></label><button type="button" class="look-color-reset" hidden aria-label="猫の元の色に戻す" title="猫の元の色に戻す">×</button></span>
+            <span class="look-color" data-key="mouth"><label><input type="color"><span>口</span></label><button type="button" class="look-color-reset" hidden aria-label="猫の元の色に戻す" title="猫の元の色に戻す">×</button></span>
+            <span class="look-color" data-key="whiskers"><label><input type="color"><span>ひげ</span></label><button type="button" class="look-color-reset" hidden aria-label="猫の元の色に戻す" title="猫の元の色に戻す">×</button></span>
+            <span class="look-color" data-key="outline"><label><input type="color"><span>輪郭線</span></label><button type="button" class="look-color-reset" hidden aria-label="猫の元の色に戻す" title="猫の元の色に戻す">×</button></span>
+            <span class="look-color" data-key="pads"><label><input type="color"><span>肉球</span></label><button type="button" class="look-color-reset" hidden aria-label="猫の元の色に戻す" title="猫の元の色に戻す">×</button></span>
+            </div>
+          </div>
+          <div class="look-row look-status" id="look-status" aria-live="polite"></div>
+          <div class="look-row">
+            <button type="button" id="look-open">ファイルを開く…</button>
+            <input id="look-file" type="file" accept=".whiskulook,application/json" hidden>
+            <button type="button" id="look-download" class="btn btn-primary">ダウンロード</button>
+            <span class="look-message" id="look-message" aria-live="polite"></span>
+          </div>
+        </div>
+        <p class="look-privacy">すべてブラウザーの中だけで行われ、何もアップロードされません。</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p>Whisku は無料のオープンソースソフトウェアです（GPL-3.0）。© 2026 mmccqq</p>
+        <p>chanke17 さんの <a href="https://github.com/chanke17/KuroCat">KuroCat</a>（MIT）をもとに作られました。ショートヘアと茶白の毛色は andyforfun168 さんによるものです。</p>
+      </div>
+      <nav aria-label="フッター">
+        <a href="https://github.com/whisku-app/whisku">GitHub</a>
+        <a href="https://github.com/whisku-app/whisku/releases">リリースノート</a>
+        <a href="https://github.com/whisku-app/whisku/issues">問題を報告</a>
+        <a href="/ja/privacy/">プライバシー</a>
+        <a href="/ja/donate/">寄付</a>
+      </nav>
+      <nav class="footer-langs" aria-label="言語">
+        <a href="/look/" lang="en" hreflang="en" data-lang="en">English</a>
+        <a href="/zh/look/" lang="zh-Hans" hreflang="zh-Hans" data-lang="zh">简体中文</a>
+        <a href="/zh-hant/look/" lang="zh-Hant" hreflang="zh-Hant" data-lang="zh-hant">繁體中文</a>
+        <a href="/ja/look/" lang="ja" hreflang="ja" data-lang="ja" aria-current="true">日本語</a>
+        <a href="/ko/look/" lang="ko" hreflang="ko" data-lang="ko">한국어</a>
+        <a href="/fr/look/" lang="fr" hreflang="fr" data-lang="fr">Français</a>
+        <a href="/es/look/" lang="es" hreflang="es" data-lang="es">Español</a>
+      </nav>
+    </div>
+  </footer>
+  <script type="application/json" id="look-text">{"defaultName":"わたしの猫","part.head":"頭","part.belly":"おなか","part.leftEar":"左耳","part.rightEar":"右耳","part.leftArmFront":"左前足","part.leftArmBack":"左前足の肉球側","part.rightArmFront":"右前足","part.rightArmBack":"右前足の肉球側","part.leftHindFront":"左後ろ足","part.rightHindFront":"右後ろ足","part.tail":"しっぽ","label.arm":"前足","label.pads":"肉球","label.hind":"後ろ足","label.tail":"しっぽ","status":"{part}の色：{colors} / {max} · 細かさ","full":"{part}にはこれ以上色を増やせません（最大 {max} 色）。","tooMuch":"{part}が細かすぎます：離れた小さな点を減らしてください。","fixFirst":"ダウンロードの前に直してください：{parts}","saved":"{file} をダウンロードしました。次は Whisku で追加します：設定 › 猫 › 読み込む…","openFailed":"このファイルは開けません：","openReplace":"このファイルを開きますか？今の塗りは置き換えられます。","startOverQuestion":"最初からやり直しますか？塗ったものは消えます。","asCat":"猫と同じ","none":"なし"}</script>
+  <script type="module" src="/assets/look/editor.js"></script>
+  <script>
+    // Remember a language picked from a menu; close the language menu on a click elsewhere or Escape.
+    (function () {
+      document.addEventListener("click", function (e) {
+        var link = e.target.closest ? e.target.closest("[data-lang]") : null;
+        if (link) { try { localStorage.setItem("whisku-lang", link.getAttribute("data-lang")); } catch (x) {} }
+        var menu = document.querySelector(".lang-menu[open]");
+        if (menu && !menu.contains(e.target)) menu.removeAttribute("open");
+      });
+      document.addEventListener("keydown", function (e) {
+        var menu = document.querySelector(".lang-menu[open]");
+        if (e.key === "Escape" && menu) { menu.removeAttribute("open"); menu.querySelector("summary").focus(); }
+      });
+    })();
+  </script>
+</body>
+</html>

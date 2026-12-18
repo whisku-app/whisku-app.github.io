@@ -7,6 +7,7 @@ import { KEYCAPS, screenQuadPoint, keyPoint, keycapLegend } from "./keymap.js";
 import { COAT_MARKS } from "./coats.js";
 import { SEAT, MOUSE_BASE, YARN_R, YARN_Y, RIGHT_PAW_REST, smoothstep } from "./physics.js";
 import { FONT } from "./text.js";
+import { LimbGrid, restEar, transform } from "./lookpaint.js";
 
 const C = (r, g, b, a = 1) => `rgba(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)},${a})`;
 const hex = (h, a = 1) => C(((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255, a);
@@ -29,17 +30,28 @@ export const EYES = {
 };
 export const COAT_EYES = { classicBlack: "neonChartreuse", siamese: "siameseBlue", shorthair: "referenceHazel", orangeWhite: "neonChartreuse" };
 
+// The look being drawn (a LookPaint from lookpaint.js), set for the length of one drawCat call.
+let LOOK = null;
+// A look's color for this part of the cat, if it sets one.
+const lookColor = (key) => (LOOK && LOOK.colors[key]) || null;
 const patterned = (coat) => coat === "shorthair" || coat === "orangeWhite";
-const bodyColor = (coat) => (coat === "shorthair" ? h4(0xC2C5C1) : coat === "orangeWhite" ? h4(0xF2EEE4) : CAT_BLACK);
+const bodyColor = (coat) => lookColor("fur") || (coat === "shorthair" ? h4(0xC2C5C1) : coat === "orangeWhite" ? h4(0xF2EEE4) : CAT_BLACK);
+// The Siamese body's cream, and its outline at the given opacity (a look's colors replace them, keeping the fade).
+const siameseBody = () => lookColor("fur") || S_CREAM;
+const siameseLine = (a = 0.88) => { const c = lookColor("outline"); return c ? [c[0], c[1], c[2], (c[3] * a) / 0.88] : [S_OUTLINE[0], S_OUTLINE[1], S_OUTLINE[2], a]; };
 const limbColor = (coat) => (coat === "orangeWhite" ? h4(0xD8AA73) : bodyColor(coat));
-const pawColor = (coat) => (patterned(coat) ? h4(0xF2EEE4) : coat === "siamese" ? S_POINT : CAT_BLACK);
+const pawColor = (coat) => (patterned(coat) ? h4(0xF2EEE4) : coat === "siamese" ? S_POINT : bodyColor(coat));
 const earTailColor = (coat) => (coat === "siamese" ? S_POINT : limbColor(coat));
-const creaseColor = (coat) => (patterned(coat) ? h4(0x8B8171, 0.6) : CONTOUR_MINT);
+const creaseColor = (coat) => lookColor("outline") || (patterned(coat) ? h4(0x8B8171, 0.6) : CONTOUR_MINT);
 // The outline and toe lines on the front of a paw, as on the sitting paw.
-const pawLineColor = (coat) => (coat === "siamese" ? [S_OUTLINE[0], S_OUTLINE[1], S_OUTLINE[2], 0.62] : creaseColor(coat));
+const pawLineColor = (coat) => (coat === "siamese" ? siameseLine(0.62) : creaseColor(coat));
 // The pad on the back of a paw: brown on the dark paws (black, Siamese), pink on the white ones.
-const padColor = (coat) => (patterned(coat) ? h4(0xF5A3B5) : h4(0x8F6352));
-const padEdgeColor = (coat) => (patterned(coat) ? h4(0xC9788A, 0.6) : h4(0x5E3E33, 0.6));
+const padColor = (coat) => lookColor("pads") || (patterned(coat) ? h4(0xF5A3B5) : h4(0x8F6352));
+const padEdgeColor = (coat) => {
+  const pads = lookColor("pads");
+  if (pads) { const c = blend(pads, [0, 0, 0, 1], 0.3); return [c[0], c[1], c[2], 0.6]; }
+  return patterned(coat) ? h4(0xC9788A, 0.6) : h4(0x5E3E33, 0.6);
+};
 // Whether the cat may be waving now (the AI agent demo). The paw's height says how far.
 const mayWave = (p) => p.wantsAttention;
 
@@ -117,7 +129,44 @@ function drawTail(ctx, p, coat) {
       ctx.beginPath(); ctx.moveTo(q.x + nx, q.y + ny); ctx.lineTo(q.x - nx, q.y - ny); ctx.stroke();
     }
   }
+  // A look's tail paint sits on the whole tail, so it slides out of sight as the tail tucks away.
+  if (LOOK && LOOK.has("tail")) {
+    ctx.save();
+    if (LOOK.needsClip.tail || shown < 1) { ctx.beginPath(); strokeOutline(ctx, [root, c1, c2, tip], 5.5); ctx.clip(); }
+    const upper = [], lower = [];
+    for (let i = 0; i <= 16; i++) {
+      const t = i / 16, q = bezierPoint(full, t), d = bezierTangent(full, t);
+      const len = Math.max(0.001, Math.hypot(d.x, d.y)), nx = (-d.y / len) * 5.5, ny = (d.x / len) * 5.5;
+      upper.push({ x: q.x - nx, y: q.y - ny }); lower.push({ x: q.x + nx, y: q.y + ny });
+    }
+    LOOK.drawBending(ctx, "tail", new LimbGrid(upper, lower, 5.5));
+    ctx.restore();
+  }
   ctx.restore();
+}
+function bezierTangent(c, t) {
+  const u = 1 - t;
+  return { x: 3 * u * u * (c[1].x - c[0].x) + 6 * u * t * (c[2].x - c[1].x) + 3 * t * t * (c[3].x - c[2].x),
+           y: 3 * u * u * (c[1].y - c[0].y) + 6 * u * t * (c[2].y - c[1].y) + 3 * t * t * (c[3].y - c[2].y) };
+}
+// The outline of a cubic curve stroked `r` wide on each side with round caps (the canvas can't turn a stroke into a
+// path, so the clip is built from points: 32 along each side and a half circle at each end).
+function strokeOutline(ctx, c, r) {
+  const left = [], right = [];
+  for (let i = 0; i <= 32; i++) {
+    const t = i / 32, q = bezierPoint(c, t), d = bezierTangent(c, t), len = Math.max(0.001, Math.hypot(d.x, d.y));
+    left.push({ x: q.x - (d.y / len) * r, y: q.y + (d.x / len) * r }); right.push({ x: q.x + (d.y / len) * r, y: q.y - (d.x / len) * r });
+  }
+  const cap = (center, from) => {
+    const a0 = Math.atan2(from.y - center.y, from.x - center.x);
+    for (let k = 1; k < 12; k++) { const a = a0 - (Math.PI * k) / 12; ctx.lineTo(center.x + Math.cos(a) * r, center.y + Math.sin(a) * r); }
+  };
+  ctx.moveTo(left[0].x, left[0].y);
+  for (const q of left) ctx.lineTo(q.x, q.y);
+  cap(c[3], left[32]);
+  for (let i = 32; i >= 0; i--) ctx.lineTo(right[i].x, right[i].y);
+  cap(c[0], right[0]);
+  ctx.closePath();
 }
 
 // ---- Mouse and keyboard ----
@@ -236,6 +285,12 @@ function drawEars(ctx, center, p, coat) {
     ctx.quadraticCurveTo((ob.x + tR.x) / 2 + sign * 2.5, (ob.y + tR.y) / 2 - 2, ob.x, ob.y);
     ctx.closePath();
     ctx.fillStyle = css(earTailColor(coat)); ctx.fill();
+    const part = isLeft ? "leftEar" : "rightEar";
+    if (LOOK && LOOK.has(part)) {
+      ctx.save(); ctx.clip();
+      LOOK.drawRigid(ctx, part, transform(restEar(isLeft), [ib, ob, tp]));
+      ctx.restore();
+    }
   }
   ctx.restore();
 }
@@ -264,7 +319,7 @@ function drawCoatMarks(ctx, seatX, seatY, head, p, coat) {
     else { ctx.strokeStyle = color; ctx.lineWidth = m.w; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(); }
   }
 }
-function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
+function silhouettePath(seatX, seatY, hc, breath, p) {
   const yaw = p.headYaw.value, pitch = p.headPitch.value, hTilt = p.headTilt.value, bTilt = p.bodyTilt.value;
   const cH = Math.cos(hTilt), sH = Math.sin(hTilt);
   const H = (lx, ly) => ({ x: hc.x + lx * cH - ly * sH, y: hc.y + lx * sH + ly * cH });
@@ -284,16 +339,31 @@ function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
   curve(B(-51.5, -48 + breath * 0.5), H(lcx + 2.5, 24), lCheek);
   curve(H(lcx - 1.5, -14), H(-26 + cheekShift * 0.3, -30 + crownDrop), crown);
   path.closePath();
+  return path;
+}
+function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
+  const yaw = p.headYaw.value, pitch = p.headPitch.value, hTilt = p.headTilt.value, bTilt = p.bodyTilt.value;
+  const cB = Math.cos(bTilt), sB = Math.sin(bTilt), sy = p.bodySquash.value, sx = 1 + (1 - sy) * 0.55;
+  const path = silhouettePath(seatX, seatY, hc, breath, p);
 
+  // A look's head and belly paint goes inside the same clip as the coat's own marks.
+  const bodyLook = LOOK && (LOOK.has("head") || LOOK.has("belly"));
   ctx.save();
   if (coat !== "siamese") {
     ctx.fillStyle = css(bodyColor(coat)); ctx.fill(path);
-    if (patterned(coat)) { ctx.save(); ctx.clip(path); drawCoatMarks(ctx, seatX, seatY, hc, p, coat); ctx.restore(); }
+    if (patterned(coat) || bodyLook) {
+      ctx.save(); ctx.clip(path);
+      if (patterned(coat)) drawCoatMarks(ctx, seatX, seatY, hc, p, coat);
+      if (bodyLook) drawLookBody(ctx, seatX, seatY, hc, p);
+      ctx.restore();
+    }
   } else {
     ctx.clip(path);
     const g = ctx.createLinearGradient(seatX, hc.y - 34, seatX, seatY + 18);
-    g.addColorStop(0, css(S_CREAM)); g.addColorStop(0.15, css(S_CREAM)); g.addColorStop(1, css(S_LATTE));
+    const fur = lookColor("fur"), latte = fur ? blend(fur, S_MOCHA, 0.2) : S_LATTE;
+    g.addColorStop(0, css(siameseBody())); g.addColorStop(0.15, css(siameseBody())); g.addColorStop(1, css(latte));
     ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320);
+    ctx.save();
     const yawRad = yaw * 0.5, pitchRad = pitch * 0.36;
     ctx.translate(hc.x, hc.y); ctx.rotate(hTilt);
     const mc = projectHead3D(0, 2.5, 27, yawRad, pitchRad);
@@ -302,21 +372,52 @@ function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
     const mg = ctx.createRadialGradient(0, 0, 2, 0, 0, 31);
     mg.addColorStop(0, css(S_POINT)); mg.addColorStop(0.44, css(S_POINT, 0.96)); mg.addColorStop(0.74, css(S_MOCHA, 0.7)); mg.addColorStop(1, css(S_MOCHA, 0));
     ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(0, 0, 31, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    if (bodyLook) drawLookBody(ctx, seatX, seatY, hc, p);
   }
   ctx.restore();
-  if (coat === "siamese") { ctx.strokeStyle = css(S_OUTLINE); ctx.lineWidth = 1.5; ctx.stroke(path); }
+  if (coat === "siamese") { ctx.strokeStyle = css(siameseLine()); ctx.lineWidth = 1.5; ctx.stroke(path); }
 
-  // Tucked hind paws along the bottom edge
+  // Tucked hind paws along the bottom edge (a look's hind-leg paint at the paw tip colors these toes)
   ctx.save();
   ctx.translate(seatX, seatY); ctx.rotate(bTilt); ctx.scale(sx, sy);
-  ctx.fillStyle = css(pawColor(coat));
+  ctx.fillStyle = css((LOOK && LOOK.hindPawColor.left) || pawColor(coat));
   ctx.beginPath(); ellipse(ctx, -35, 3, 17, 11); ctx.fill();
-  if (p.hindFootActive.value < 0.35) { ctx.beginPath(); ellipse(ctx, 18, 3, 17, 11); ctx.fill(); }
-  ctx.strokeStyle = coat === "siamese" ? css(S_CREAM, 0.55) : css(creaseColor(coat), 0.58);
+  if (p.hindFootActive.value < 0.35) {
+    ctx.fillStyle = css((LOOK && LOOK.hindPawColor.right) || pawColor(coat));
+    ctx.beginPath(); ellipse(ctx, 18, 3, 17, 11); ctx.fill();
+  }
+  ctx.strokeStyle = coat === "siamese" ? css(siameseBody(), 0.55) : css(creaseColor(coat), 0.58);
   ctx.lineWidth = 1.3; ctx.lineCap = "round";
   ctx.beginPath(); ctx.arc(-26.5, 8.5, 7.5, 0.25, Math.PI - 0.25); ctx.stroke();
   if (p.hindFootActive.value < 0.35) { ctx.beginPath(); ctx.arc(26.5, 8.5, 7.5, 0.25, Math.PI - 0.25); ctx.stroke(); }
   ctx.restore();
+}
+// A look's belly and head paint (the caller has clipped to the silhouette). The belly moves with the body, the head
+// paint lies on a plane in front of the face that turns and tilts with the head: both are affine.
+function drawLookBody(ctx, seatX, seatY, head, p) {
+  if (LOOK.has("belly")) {
+    const sy = p.bodySquash.value, sx = 1 + (1 - sy) * 0.55, c = Math.cos(p.bodyTilt.value), s = Math.sin(p.bodyTilt.value);
+    LOOK.drawRigid(ctx, "belly", [sx * c, sx * s, -sy * s, sy * c, seatX, seatY]);
+  }
+  if (LOOK.has("head")) {
+    const yaw = p.headYaw.value * 0.5, pitch = p.headPitch.value * 0.36, c = Math.cos(p.headTilt.value), s = Math.sin(p.headTilt.value);
+    const onHead = (x, y) => { const q = projectHead3D(x, y, 27.5, yaw, pitch); return { x: head.x + q.x * c - q.y * s, y: head.y + q.x * s + q.y * c }; };
+    LOOK.drawRigid(ctx, "head", transform([{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }], [onHead(0, 0), onHead(1, 0), onHead(0, 1)]));
+  }
+}
+// A clip for paint on a leg: the leg and its paw together. The paw ellipse goes round the same way as the leg's
+// outline (`area` is the outline's signed area), so the two add up instead of cancelling where they overlap.
+function clipToLimb(ctx, addOutline, area, paw) {
+  ctx.beginPath();
+  addOutline();
+  const rx = paw.w / 2, ry = paw.h / 2, cx = paw.x + rx, cy = paw.y + ry;
+  for (let i = 0; i < 32; i++) {
+    const a = (i / 32) * 2 * Math.PI * (area >= 0 ? 1 : -1), x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.clip();
 }
 
 // ---- Limbs ----
@@ -331,7 +432,7 @@ function strokeToeEnd(ctx, end, angle, pawR) {
   ctx.restore();
 }
 
-function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAlpha, coat, coverOutline = 0, palm = 0) {
+function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAlpha, coat, coverOutline = 0, palm = 0, lookParts = null) {
   const steps = 14, L = [], R = [];
   for (let i = 0; i <= steps; i++) {
     const t = i / steps, q = quadPoint(start, control, end, t), tan = quadTangent(start, control, end, t);
@@ -348,6 +449,28 @@ function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAl
   limb.closePath();
   const pawR = endW * 0.58;
   const paw = () => { ctx.beginPath(); ellipse(ctx, end.x - pawR, end.y - pawR * 0.85, pawR * 2, pawR * 1.7); };
+  // A look's paint on this leg: the fur side, or the pad side while it waves.
+  const paintLook = () => {
+    if (!lookParts || !LOOK) return;
+    const part = palm > 0.5 ? lookParts.back : lookParts.front;
+    if (!LOOK.has(part)) return;
+    const grid = new LimbGrid(lookParts.innerIsLeftEdge ? L : R, lookParts.innerIsLeftEdge ? R : L, pawR);
+    ctx.save();
+    if (LOOK.needsClip[part]) {
+      const outline = [...L, ...R.slice().reverse()];
+      let area = 0;
+      for (let i = 0; i < outline.length; i++) { const a = outline[i], b = outline[(i + 1) % outline.length]; area += a.x * b.y - b.x * a.y; }
+      clipToLimb(ctx, () => {
+        ctx.moveTo(L[0].x, L[0].y);
+        for (let i = 1; i < L.length; i++) ctx.lineTo(L[i].x, L[i].y);
+        for (let i = R.length - 1; i >= 0; i--) ctx.lineTo(R[i].x, R[i].y);
+        ctx.quadraticCurveTo(start.x - (t0.x / l0) * startW * 0.5, start.y - (t0.y / l0) * startW * 0.5, L[0].x, L[0].y);
+        ctx.closePath();
+      }, area, { x: end.x - pawR, y: end.y - pawR * 0.85, w: pawR * 2, h: pawR * 1.7 });
+    }
+    LOOK.drawBending(ctx, part, grid);
+    ctx.restore();
+  };
 
   ctx.save();
   if (coat !== "siamese") {
@@ -366,13 +489,15 @@ function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAl
     } else {
       ctx.fillStyle = css(limbColor(coat)); ctx.fill(limb); paw(); ctx.fill();
     }
+    paintLook();
   } else {
     ctx.save(); ctx.clip(limb);
     const g = ctx.createLinearGradient(start.x, start.y, end.x, end.y);
-    g.addColorStop(0, css(S_CREAM, 0)); g.addColorStop(0.16, css(S_CREAM)); g.addColorStop(0.48, css(S_MOCHA)); g.addColorStop(0.78, css(S_POINT)); g.addColorStop(1, css(S_POINT));
+    g.addColorStop(0, css(siameseBody(), 0)); g.addColorStop(0.16, css(siameseBody())); g.addColorStop(0.48, css(S_MOCHA)); g.addColorStop(0.78, css(S_POINT)); g.addColorStop(1, css(S_POINT));
     ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320); ctx.restore();
     ctx.fillStyle = css(S_POINT); paw(); ctx.fill();
-    ctx.strokeStyle = css(S_OUTLINE, 0.72); ctx.lineWidth = 1.25; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    paintLook();
+    ctx.strokeStyle = css(siameseLine(0.72)); ctx.lineWidth = 1.25; ctx.lineCap = "round"; ctx.lineJoin = "round";
     const outer = outlineLeft ? R : L;
     ctx.beginPath(); ctx.moveTo(outer[3].x, outer[3].y);
     for (let i = 4; i < outer.length - 1; i++) ctx.lineTo(outer[i].x, outer[i].y);
@@ -425,7 +550,7 @@ function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAl
     }
   }
   const edge = outlineLeft ? L : R;
-  ctx.strokeStyle = coat === "siamese" ? css(S_OUTLINE, outlineAlpha * 0.78) : css(creaseColor(coat), outlineAlpha * 0.9);
+  ctx.strokeStyle = coat === "siamese" ? css(siameseLine(outlineAlpha * 0.78)) : css(creaseColor(coat), outlineAlpha * 0.9);
   ctx.lineWidth = 1.35; ctx.lineCap = "round"; ctx.lineJoin = "round";
   const endIdx = Math.floor((edge.length - 1) * 0.68);
   ctx.beginPath(); ctx.moveTo(edge[2].x, edge[2].y);
@@ -434,7 +559,7 @@ function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAl
   // Covering its eyes: the raised forearm and paw are in front of the face, so outline them (in the coat's
   // leg-line color) and add two toe lines, or a black paw would vanish against a black face.
   if (coverOutline > 0.01) {
-    const line = coat === "siamese" ? S_OUTLINE : creaseColor(coat);
+    const line = coat === "siamese" ? siameseLine() : creaseColor(coat);
     ctx.strokeStyle = css(line, line[3] * Math.min(1, coverOutline * 1.4));
     ctx.lineWidth = 1.4;
     const first = Math.floor(steps * 0.4), lineA = line[3] * Math.min(1, coverOutline * 1.4);
@@ -479,7 +604,19 @@ function drawIdleLeg(ctx, top, bottom, isLeft, coat) {
   const pr = { x: bottom.x - 9.5, y: bottom.y - 5, w: 19, h: 12 };
   ctx.fillStyle = css(coat === "siamese" ? S_POINT : patterned(coat) ? pawColor(coat) : limbColor(coat));
   ctx.beginPath(); ellipse(ctx, pr.x, pr.y, pr.w, pr.h); ctx.fill();
-  ctx.strokeStyle = coat === "siamese" ? css(S_OUTLINE, 0.62) : css(creaseColor(coat));
+  // A look's paint on the sitting leg (its fur side): the grid runs from the top of the leg to the bottom of the paw,
+  // across from the inner edge (toward the cat's middle) to the outer edge.
+  const part = isLeft ? "leftArmFront" : "rightArmFront";
+  if (LOOK && LOOK.has(part)) {
+    const leg = { x: bottom.x - 7.5, y: top.y, w: 15, h: bottom.y - top.y + 1 };
+    const innerX = isLeft ? leg.x + leg.w : leg.x, outerX = isLeft ? leg.x : leg.x + leg.w, pawBottom = pr.y + pr.h;
+    const grid = new LimbGrid([{ x: innerX, y: top.y }, { x: innerX, y: pawBottom }], [{ x: outerX, y: top.y }, { x: outerX, y: pawBottom }], 0);
+    ctx.save();
+    clipToLimb(ctx, () => roundRect(ctx, leg.x, leg.y, leg.w, leg.h, 6.5), 1, pr);
+    LOOK.drawBending(ctx, part, grid);
+    ctx.restore();
+  }
+  ctx.strokeStyle = coat === "siamese" ? css(siameseLine(0.62)) : css(creaseColor(coat));
   ctx.lineWidth = 1.45; ctx.lineCap = "round";
   ctx.beginPath();
   ctx.moveTo(top.x + sign * 8.5, top.y);
@@ -516,25 +653,27 @@ function drawFrontPaws(ctx, seatX, seatY, breath, p, coat) {
   const root = (sh, paw, sign) => ({ x: sh.x + (paw.x - sh.x) * 0.32 * cover + sign * 12 * cover, y: sh.y + (paw.y - sh.y) * 0.32 * cover });
   const lr = root(ls, lPos, -1), rr = root(rs, rPos, 1);
   if (lDist < 6 && !p.leftPawOnMouse && !p.leftPawTyping) drawIdleLeg(ctx, { x: seatX - 18, y: seatY - 30 }, { x: seatX - 16, y: seatY + 12 }, true, coat);
-  else drawLimb(ctx, lr, elbow({ x: (ls.x + lPos.x) / 2 - (p.leftPawOnMouse ? 8 : 4), y: (ls.y + lPos.y) / 2 - 6 }, lr, lPos, -1), lPos, armW, pawW, false, 0.78, coat, cover);
+  else drawLimb(ctx, lr, elbow({ x: (ls.x + lPos.x) / 2 - (p.leftPawOnMouse ? 8 : 4), y: (ls.y + lPos.y) / 2 - 6 }, lr, lPos, -1), lPos, armW, pawW, false, 0.78, coat, cover, 0,
+                { front: "leftArmFront", back: "leftArmBack", innerIsLeftEdge: false });
   if (rDist < 6 && !p.rightPawTyping) drawIdleLeg(ctx, { x: seatX + 18, y: seatY - 30 }, { x: seatX + 16, y: seatY + 12 }, false, coat);
   else {
     // Waving: the palm turns to the viewer as the paw rises (0 at rest, 1 raised; physics.js's wave raises the paw
     // to y = 146).
     const raised = mayWave(p) && cover < 0.01 ? clamp((RIGHT_PAW_REST.y - rPos.y) / (RIGHT_PAW_REST.y - 146), 0, 1) : 0;
     drawLimb(ctx, rr, elbow({ x: (rs.x + rPos.x) / 2 + 4, y: (rs.y + rPos.y) / 2 - 6 }, rr, rPos, 1), rPos, armW, pawW, true, 0.78, coat, cover,
-             smoothstep(0.35, 0.85, raised));
+             smoothstep(0.35, 0.85, raised), { front: "rightArmFront", back: "rightArmBack", innerIsLeftEdge: true });
   }
 }
 
 function drawHindFoot(ctx, seatX, seatY, p, coat) {
   const hip = { x: seatX + 26, y: seatY + 2 }, t = p.hindFoot.point;
-  drawLimb(ctx, hip, { x: (hip.x + t.x) / 2 + 10, y: (hip.y + t.y) / 2 - 8 }, t, 15, 12, true, 0.85 * p.hindFootActive.value, coat);
+  drawLimb(ctx, hip, { x: (hip.x + t.x) / 2 + 10, y: (hip.y + t.y) / 2 - 8 }, t, 15, 12, true, 0.85 * p.hindFootActive.value, coat, 0, 0,
+           { front: "rightHindFront", back: "rightHindBack", innerIsLeftEdge: true });
 }
 
 // ---- Eyes and whiskers ----
 function drawEye(ctx, isLeft, yawRad, pitchRad, p, eye, coat) {
-  const sign = isLeft ? -1 : 1, eyeColor = eye.primary;
+  const sign = isLeft ? -1 : 1, eyeColor = lookColor("eyes") || eye.primary;
   const pr = projectHead3D(sign * 17.2, -2, 27.5, yawRad, pitchRad);
   const fX = clamp(Math.cos(yawRad + sign * 0.34) / Math.cos(0.34), 0.64, 1.06);
   const fY = clamp(Math.cos(pitchRad * 0.85), 0.78, 1.03);
@@ -575,7 +714,7 @@ function drawEye(ctx, isLeft, yawRad, pitchRad, p, eye, coat) {
   const px = g.x * (4.2 - hunt * 1.2), py = g.y * (3.6 - hunt * 1.0), ps = p.pupilScale.value;
   const nW = 5 * ps, nH = 13.5 * Math.min(1.12, ps), hd = 18.8;
   const pw = nW + (hd - nW) * hunt, ph = nH + (hd - nH) * hunt;
-  if (eye === EYES.referenceHazel) {
+  if (eye === EYES.referenceHazel && !lookColor("eyes")) {
     for (let i = 0; i <= 24; i++) {
       const t = i / 24, mix = t * t * (3 - 2 * t), rim = (1 - t) * 2.2;
       ctx.fillStyle = C((218 - 77 * mix) / 255, (178 - 33 * mix) / 255, (87 + 41 * mix) / 255);
@@ -592,7 +731,7 @@ function drawEye(ctx, isLeft, yawRad, pitchRad, p, eye, coat) {
 }
 function drawWhiskers(ctx, yawRad, pitchRad, p, coat) {
   const wiggle = Math.sin(p.time * 4.5) * Math.max(p.petHeadIntensity, p.petBodyIntensity) * 1.2;
-  ctx.strokeStyle = coat === "siamese" ? css(S_WHISKER) : css(patterned(coat) ? h4(0x8D8170) : WHISKER, 0.68);
+  ctx.strokeStyle = css(lookColor("whiskers") || (coat === "siamese" ? S_WHISKER : [...(patterned(coat) ? h4(0x8D8170) : WHISKER).slice(0, 3), 0.68]));
   ctx.lineWidth = 1; ctx.lineCap = "round";
   ctx.beginPath();
   for (const sign of [-1, 1]) {
@@ -609,7 +748,34 @@ function drawHeadFeatures(ctx, center, p, eye, coat) {
   const yawRad = p.headYaw.value * 0.5, pitchRad = p.headPitch.value * 0.36;
   drawEye(ctx, true, yawRad, pitchRad, p, eye, coat);
   drawEye(ctx, false, yawRad, pitchRad, p, eye, coat);
+  if (lookColor("nose") || lookColor("mouth")) drawLookNoseAndMouth(ctx, yawRad, pitchRad);
   drawWhiskers(ctx, yawRad, pitchRad, p, coat);
+  ctx.restore();
+}
+
+// A look's small nose on the face below the eyes, and an "ω" mouth under it. Head-local.
+function drawLookNoseAndMouth(ctx, yawRad, pitchRad) {
+  const at = (x, y, z) => projectHead3D(x, y, z, yawRad, pitchRad);
+  ctx.save();
+  const nose = lookColor("nose"), mouth = lookColor("mouth");
+  if (nose) {
+    const n = at(0, 8.2, 29);
+    ctx.beginPath();
+    ctx.moveTo(n.x - 2.6, n.y - 1.2);
+    ctx.quadraticCurveTo(n.x, n.y - 1.8, n.x + 2.6, n.y - 1.2);
+    ctx.quadraticCurveTo(n.x + 2.0, n.y + 0.7, n.x, n.y + 1.7);
+    ctx.quadraticCurveTo(n.x - 2.0, n.y + 0.7, n.x - 2.6, n.y - 1.2);
+    ctx.closePath();
+    ctx.fillStyle = css(nose); ctx.fill();
+  }
+  if (mouth) {
+    const l = at(-4.4, 12.4, 28.4), m = at(0, 11.2, 28.8), r = at(4.4, 12.4, 28.4);
+    ctx.strokeStyle = css(mouth); ctx.lineWidth = 1.1; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(l.x, l.y);
+    ctx.quadraticCurveTo((l.x + m.x) * 0.5, l.y + 1.7, m.x, m.y);
+    ctx.quadraticCurveTo((m.x + r.x) * 0.5, r.y + 1.7, r.x, r.y);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -689,8 +855,13 @@ function drawYarn(ctx, x, y, spin) {
   ctx.restore();
 }
 
-/** Draw the whole cat. ctx must already be scaled so 1 unit = 1 canvas point (360×320). */
-export function drawCat(ctx, p, coat) {
+/** Draw the whole cat. ctx must already be scaled so 1 unit = 1 canvas point (360×320). `look` (a LookPaint) puts a
+ *  look on it; the look's base cat replaces `coat`. */
+export function drawCat(ctx, p, coat, look = null) {
+  LOOK = look;
+  try { drawWholeCat(ctx, p, look ? look.coat : coat); } finally { LOOK = null; }
+}
+function drawWholeCat(ctx, p, coat) {
   const eye = EYES[COAT_EYES[coat]];
   const breath = Math.sin(p.time * 2.1) * 1.6;
   const seatX = SEAT.x + p.bodyShiftX.value, seatY = SEAT.y;
@@ -707,6 +878,37 @@ export function drawCat(ctx, p, coat) {
   if (p.floatingKeycaps.length) drawFloatingKeycaps(ctx, p);
   drawSparkles(ctx, p, eye);
   if (p.angerLevel > 0.02) drawAngerMark(ctx, hc.x + 41, hc.y - 39, 15 * (1 + 0.08 * Math.sin(p.time * 9)), p.angerLevel);
+}
+
+// ---- For the look editor's sheet ----
+/** The cat's outline (head and body) as `p` holds it, in canvas points. */
+export function catOutline(p) {
+  return silhouettePath(SEAT.x + p.bodyShiftX.value, SEAT.y, p.headCenter, Math.sin(p.time * 2.1) * 1.6, p);
+}
+/** One layer of the cat as `p` holds it, with `look` on: "ears", "body" (the outline with the coat's marks and the
+ *  tucked hind paws) or "face" (eyes, whiskers, a look's nose and mouth). */
+export function drawCatLayer(ctx, p, coat, look, layer) {
+  LOOK = look;
+  try {
+    if (look) coat = look.coat;
+    const hc = p.headCenter, seatX = SEAT.x + p.bodyShiftX.value, breath = Math.sin(p.time * 2.1) * 1.6;
+    if (layer === "ears") drawEars(ctx, hc, p, coat);
+    else if (layer === "body") drawSilhouette(ctx, seatX, SEAT.y, hc, breath, p, coat);
+    else if (layer === "face") drawHeadFeatures(ctx, hc, p, EYES[COAT_EYES[coat]], coat);
+  } finally { LOOK = null; }
+}
+/** The colors of a cat's body, legs, paws, tail, eyes and whiskers ([r, g, b, a], 0–1), with a look's colors applied. */
+export function legColors(coat, look) {
+  LOOK = look;
+  try {
+    if (look) coat = look.coat;
+    return { coat, patterned: patterned(coat), body: coat === "siamese" ? siameseBody() : bodyColor(coat), limb: limbColor(coat),
+             paw: pawColor(coat), earTail: earTailColor(coat), eyes: lookColor("eyes") || EYES[COAT_EYES[coat]].primary,
+             whiskers: lookColor("whiskers") || (coat === "siamese" ? S_WHISKER : [...(patterned(coat) ? h4(0x8D8170) : WHISKER).slice(0, 3), 0.68]),
+             crease: coat === "siamese" ? siameseLine(0.62) : creaseColor(coat), pad: padColor(coat), padEdge: padEdgeColor(coat),
+             siameseBody: siameseBody(), mocha: S_MOCHA, point: S_POINT,
+             tailRing: coat === "shorthair" ? h4(0x55595A, 0.5) : h4(0xA57543, 0.5) };
+  } finally { LOOK = null; }
 }
 
 /** What's under a canvas point: "head", "tail", "keyboard", "body" or null (same as the app). */

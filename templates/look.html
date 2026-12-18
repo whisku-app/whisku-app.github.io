@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="[[lang]]">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{look.meta.title}}</title>
+  <meta name="description" content="{{look.meta.description}}">
+  <link rel="canonical" href="[[url]]">
+[[hreflang]]
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="[[url]]">
+  <meta property="og:title" content="{{look.meta.title}}">
+  <meta property="og:description" content="{{look.meta.description}}">
+  <meta property="og:image" content="https://whisku.app/media/og-[[media]].png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/style.css?v=[[css_version]]">
+  <link rel="stylesheet" href="/assets/look/look.css?v=[[look_css_version]]">
+[[redirect]]</head>
+<body>
+  <a class="skip" href="#main">{{skip}}</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="[[prefix]]"><img src="/favicon.png" alt="" width="34" height="34">Whisku</a>
+      <nav class="nav" aria-label="{{nav.label}}">
+        <a class="optional" href="[[prefix]]#features">{{nav.features}}</a>
+        <a class="optional" href="[[prefix]]#install">{{nav.install}}</a>
+        <a class="optional" href="[[prefix]]#faq">{{nav.faq}}</a>
+        <a class="optional" href="[[readme]]">GitHub</a>
+[[lang_menu]]
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="look-page">
+    <div class="wrap">
+      <h1>{{look.title}}</h1>
+      <p class="lede">{{look.lede}}</p>
+      <p class="look-needs" id="look-needs">{{look.needsScript}}</p>
+
+      <div class="look-editor" id="look-editor" hidden>
+        <div class="look-top">
+          <label class="look-name"><span>{{look.name}}</span><input id="look-name" type="text" maxlength="40" autocomplete="off" spellcheck="false"></label>
+          <fieldset class="look-base">
+            <legend>{{look.startFrom}}</legend>
+          <label><input type="radio" name="look-base" value="black" checked> {{coat.classicBlack}}</label>
+          <label><input type="radio" name="look-base" value="siamese"> {{coat.siamese}}</label>
+          <label><input type="radio" name="look-base" value="shorthair"> {{coat.shorthair}}</label>
+          <label><input type="radio" name="look-base" value="orangeWhite"> {{coat.orangeWhite}}</label>
+          </fieldset>
+        </div>
+
+        <div class="look-main">
+          <div class="look-sheet card">
+            <canvas id="look-sheet" aria-label="{{look.sheetLabel}}"></canvas>
+          </div>
+          <div class="look-cat card">
+            <canvas id="look-cat" role="img" aria-label="{{look.catLabel}}"></canvas>
+            <div class="look-poses" role="group" aria-label="{{look.posesLabel}}">
+            <button type="button" data-pose="sit" aria-pressed="true">{{look.pose.sit}}</button>
+            <button type="button" data-pose="type" aria-pressed="false">{{look.pose.type}}</button>
+            <button type="button" data-pose="mouse" aria-pressed="false">{{look.pose.mouse}}</button>
+            <button type="button" data-pose="wave" aria-pressed="false">{{look.pose.wave}}</button>
+            <button type="button" data-pose="cover" aria-pressed="false">{{look.pose.cover}}</button>
+            <button type="button" data-pose="grumpy" aria-pressed="false">{{look.pose.grumpy}}</button>
+            <button type="button" data-pose="foot" aria-pressed="false">{{look.pose.foot}}</button>
+            <button type="button" data-pose="sleep" aria-pressed="false">{{look.pose.sleep}}</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="look-tools card">
+          <div class="look-row">
+            <div class="look-seg" role="group" aria-label="{{look.toolsLabel}}">
+              <button type="button" data-tool="brush" aria-pressed="true">{{look.brush}}</button>
+              <button type="button" data-tool="eraser" aria-pressed="false">{{look.eraser}}</button>
+            </div>
+            <label class="look-size"><span>{{look.size}}</span><input id="look-size" type="range" min="1" max="24" step="1" value="6"></label>
+            <label class="look-check"><input id="look-mirror" type="checkbox" checked><span>{{look.mirror}}</span></label>
+            <button type="button" id="look-undo" disabled>{{look.undo}}</button>
+            <button type="button" id="look-redo" disabled>{{look.redo}}</button>
+            <button type="button" id="look-reset" class="look-end">{{look.startOver}}</button>
+          </div>
+          <div class="look-row">
+            <span class="look-label">{{look.paintColor}}</span>
+            <div class="look-swatches" id="look-swatches" role="group" aria-label="{{look.paintColor}}"></div>
+            <label class="look-other"><input id="look-pick" type="color" value="#f4f1ea"><span>{{look.otherColor}}</span></label>
+          </div>
+          <div class="look-row">
+            <span class="look-label">{{look.catColors}}</span>
+            <div class="look-colors" id="look-colors">
+            <span class="look-color" data-key="fur"><label><input type="color"><span>{{look.color.fur}}</span></label><button type="button" class="look-color-reset" hidden aria-label="{{look.colorReset}}" title="{{look.colorReset}}">×</button></span>
+            <span class="look-color" data-key="eyes"><label><input type="color"><span>{{look.color.eyes}}</span></label><button type="button" class="look-color-reset" hidden aria-label="{{look.colorReset}}" title="{{look.colorReset}}">×</button></span>
+            <span class="look-color" data-key="nose"><label><input type="color"><span>{{look.color.nose}}</span></label><button type="button" class="look-color-reset" hidden aria-label="{{look.colorReset}}" title="{{look.colorReset}}">×</button></span>
+            <span class="look-color" data-key="mouth"><label><input type="color"><span>{{look.color.mouth}}</span></label><button type="button" class="look-color-reset" hidden aria-label="{{look.colorReset}}" title="{{look.colorReset}}">×</button></span>
+            <span class="look-color" data-key="whiskers"><label><input type="color"><span>{{look.color.whiskers}}</span></label><button type="button" class="look-color-reset" hidden aria-label="{{look.colorReset}}" title="{{look.colorReset}}">×</button></span>
+            <span class="look-color" data-key="outline"><label><input type="color"><span>{{look.color.outline}}</span></label><button type="button" class="look-color-reset" hidden aria-label="{{look.colorReset}}" title="{{look.colorReset}}">×</button></span>
+            <span class="look-color" data-key="pads"><label><input type="color"><span>{{look.color.pads}}</span></label><button type="button" class="look-color-reset" hidden aria-label="{{look.colorReset}}" title="{{look.colorReset}}">×</button></span>
+            </div>
+          </div>
+          <div class="look-row look-status" id="look-status" aria-live="polite"></div>
+          <div class="look-row">
+            <button type="button" id="look-open">{{look.open}}</button>
+            <input id="look-file" type="file" accept=".whiskulook,application/json" hidden>
+            <button type="button" id="look-download" class="btn btn-primary">{{look.download}}</button>
+            <span class="look-message" id="look-message" aria-live="polite"></span>
+          </div>
+        </div>
+        <p class="look-privacy">{{look.privacy}}</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p>{{footer.license}}</p>
+        <p>{{footer.credits}}</p>
+      </div>
+      <nav aria-label="{{footer.label}}">
+        <a href="[[readme]]">GitHub</a>
+        <a href="https://github.com/whisku-app/whisku/releases">{{footer.releaseNotes}}</a>
+        <a href="https://github.com/whisku-app/whisku/issues">{{footer.report}}</a>
+        <a href="[[prefix]]privacy/">{{nav.privacy}}</a>
+        <a href="[[prefix]]donate/">{{footer.donate}}</a>
+      </nav>
+[[footer_langs]]
+    </div>
+  </footer>
+[[look_text]]
+  <script type="module" src="/assets/look/editor.js"></script>
+[[page_script]]</body>
+</html>

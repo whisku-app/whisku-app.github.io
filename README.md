@@ -3,7 +3,7 @@
 The website for [Whisku](https://github.com/whisku-app/whisku), a tiny desktop cat that types along with you.
 
 - Seven languages: English at `/`, and `/zh/` (Simplified Chinese), `/zh-hant/` (Traditional Chinese), `/ja/`, `/ko/`,
-  `/fr/`, `/es/`. Each has the home page, `donate/` and `privacy/`. A first visit to an English page goes on to the browser's
+  `/fr/`, `/es/`. Each has the home page, `donate/`, `privacy/` and `look/`. A first visit to an English page goes on to the browser's
   language; a choice in the language menu is remembered (localStorage `whisku-lang`).
 - **The pages are generated: edit `templates/` and `l10n/`, then run `python3 build.py`** and commit the written
   pages too. `l10n/en.json` is the source text; `python3 build.py --check` reports missing texts and broken markup.
@@ -22,4 +22,10 @@ The website for [Whisku](https://github.com/whisku-app/whisku), a tiny desktop c
   grumpy tail, the ball of yarn, and demo buttons for the Claude Code bubbles, the break reminder and a pretend
   friend. It sends nothing anywhere. Add `?catTest` to the address to get `window.__catTest(seconds, each)`, which
   fast-forwards it for automated screenshots.
+- `look/`: "Make your own cat", the look editor (`assets/look/`). People paint on a flat sheet of the cat's parts, the
+  live cat wears the paint, and Download writes a `.whiskulook` file for Whisku's Settings › Cat › Import…. The paint
+  is traced into outline shapes (`trace.js`) within each part's limits; `assets/cat/lookfile.js` reads and checks look
+  files exactly as the app does and `assets/cat/lookpaint.js` draws them like the app. The work in progress stays in
+  the browser (localStorage `whisku-look`). The format: the app repo's `docs/look-format.md`.
+  `node tests/look-check.mjs --fixtures ../Whisku/tests/looks` checks the reader against the app's test files.
 - Download buttons use GitHub's `releases/latest/download/…` links, so the site never needs a change when Whisku is released.

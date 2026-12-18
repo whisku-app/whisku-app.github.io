@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Make your own cat — Whisku</title>
+  <meta name="description" content="Paint your own look for Whisku, the cat that types along with you: patches, spots, socks and stripes. Download it and add it in Whisku. Everything stays in your browser.">
+  <link rel="canonical" href="https://whisku.app/look/">
+  <link rel="alternate" hreflang="en" href="https://whisku.app/look/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://whisku.app/zh/look/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://whisku.app/zh-hant/look/">
+  <link rel="alternate" hreflang="ja" href="https://whisku.app/ja/look/">
+  <link rel="alternate" hreflang="ko" href="https://whisku.app/ko/look/">
+  <link rel="alternate" hreflang="fr" href="https://whisku.app/fr/look/">
+  <link rel="alternate" hreflang="es" href="https://whisku.app/es/look/">
+  <link rel="alternate" hreflang="x-default" href="https://whisku.app/look/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://whisku.app/look/">
+  <meta property="og:title" content="Make your own cat — Whisku">
+  <meta property="og:description" content="Paint your own look for Whisku, the cat that types along with you: patches, spots, socks and stripes. Download it and add it in Whisku. Everything stays in your browser.">
+  <meta property="og:image" content="https://whisku.app/media/og-en.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
+  <link rel="stylesheet" href="/assets/look/look.css?v=967e64297b">
+  <script>
+    // Send a visitor to the page in their language: the one they picked before, or else their browser's.
+    (function () {
+      var pages = { "zh": "/zh/", "zh-hant": "/zh-hant/", "ja": "/ja/", "ko": "/ko/", "fr": "/fr/", "es": "/es/" };
+      try {
+        var choice = localStorage.getItem("whisku-lang");
+        var langs = choice ? [] : (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""]);
+        for (var i = 0; i < langs.length && !choice; i++) {
+          var l = String(langs[i]).toLowerCase();
+          if (/^zh-(hant|tw|hk|mo)/.test(l)) choice = "zh-hant";
+          else if (/^zh/.test(l)) choice = "zh";
+          else if (/^(en|ja|ko|fr|es)\b/.test(l)) choice = l.slice(0, 2);
+        }
+        if (pages[choice]) location.replace(pages[choice] + location.pathname.slice(1) + location.hash);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/favicon.png" alt="" width="34" height="34">Whisku</a>
+      <nav class="nav" aria-label="Main">
+        <a class="optional" href="/#features">Features</a>
+        <a class="optional" href="/#install">Install</a>
+        <a class="optional" href="/#faq">FAQ</a>
+        <a class="optional" href="https://github.com/whisku-app/whisku">GitHub</a>
+        <details class="lang-menu">
+          <summary aria-label="Language: English"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.6 3.6 5.6 3.6 9s-1.2 6.4-3.6 9M12 3c-2.4 2.6-3.6 5.6-3.6 9s1.2 6.4 3.6 9"/></svg><span lang="en">English</span></summary>
+          <ul>
+            <li><a href="/look/" lang="en" hreflang="en" data-lang="en" aria-current="true">English</a></li>
+            <li><a href="/zh/look/" lang="zh-Hans" hreflang="zh-Hans" data-lang="zh">简体中文</a></li>
+            <li><a href="/zh-hant/look/" lang="zh-Hant" hreflang="zh-Hant" data-lang="zh-hant">繁體中文</a></li>
+            <li><a href="/ja/look/" lang="ja" hreflang="ja" data-lang="ja">日本語</a></li>
+            <li><a href="/ko/look/" lang="ko" hreflang="ko" data-lang="ko">한국어</a></li>
+            <li><a href="/fr/look/" lang="fr" hreflang="fr" data-lang="fr">Français</a></li>
+            <li><a href="/es/look/" lang="es" hreflang="es" data-lang="es">Español</a></li>
+          </ul>
+        </details>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="look-page">
+    <div class="wrap">
+      <h1>Make your own cat</h1>
+      <p class="lede">Paint on the parts below. The cat on the right wears your paint as you go. Then download the look and add it in Whisku: <span class="ui">Settings › Cat › Import…</span> (Whisku 1.6.0 or later).</p>
+      <p class="look-needs" id="look-needs">The editor needs JavaScript and a recent browser.</p>
+
+      <div class="look-editor" id="look-editor" hidden>
+        <div class="look-top">
+          <label class="look-name"><span>Name</span><input id="look-name" type="text" maxlength="40" autocomplete="off" spellcheck="false"></label>
+          <fieldset class="look-base">
+            <legend>Start from</legend>
+          <label><input type="radio" name="look-base" value="black" checked> Classic black</label>
+          <label><input type="radio" name="look-base" value="siamese"> Siamese</label>
+          <label><input type="radio" name="look-base" value="shorthair"> American Shorthair</label>
+          <label><input type="radio" name="look-base" value="orangeWhite"> Orange &amp; white</label>
+          </fieldset>
+        </div>
+
+        <div class="look-main">
+          <div class="look-sheet card">
+            <canvas id="look-sheet" aria-label="Paint here: every part of the cat, laid flat"></canvas>
+          </div>
+          <div class="look-cat card">
+            <canvas id="look-cat" role="img" aria-label="Your cat, wearing the look"></canvas>
+            <div class="look-poses" role="group" aria-label="Pose">
+            <button type="button" data-pose="sit" aria-pressed="true">Sitting</button>
+            <button type="button" data-pose="type" aria-pressed="false">Typing</button>
+            <button type="button" data-pose="mouse" aria-pressed="false">Mouse</button>
+            <button type="button" data-pose="wave" aria-pressed="false">Waving</button>
+            <button type="button" data-pose="cover" aria-pressed="false">Covers its eyes</button>
+            <button type="button" data-pose="grumpy" aria-pressed="false">Grumpy</button>
+            <button type="button" data-pose="foot" aria-pressed="false">Hind foot</button>
+            <button type="button" data-pose="sleep" aria-pressed="false">Asleep</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="look-tools card">
+          <div class="look-row">
+            <div class="look-seg" role="group" aria-label="Tool">
+              <button type="button" data-tool="brush" aria-pressed="true">Brush</button>
+              <button type="button" data-tool="eraser" aria-pressed="false">Eraser</button>
+            </div>
+            <label class="look-size"><span>Size</span><input id="look-size" type="range" min="1" max="24" step="1" value="6"></label>
+            <label class="look-check"><input id="look-mirror" type="checkbox" checked><span>Mirror</span></label>
+            <button type="button" id="look-undo" disabled>Undo</button>
+            <button type="button" id="look-redo" disabled>Redo</button>
+            <button type="button" id="look-reset" class="look-end">Start over</button>
+          </div>
+          <div class="look-row">
+            <span class="look-label">Paint color</span>
+            <div class="look-swatches" id="look-swatches" role="group" aria-label="Paint color"></div>
+            <label class="look-other"><input id="look-pick" type="color" value="#f4f1ea"><span>Other…</span></label>
+          </div>
+          <div class="look-row">
+            <span class="look-label">Cat colors</span>
+            <div class="look-colors" id="look-colors">
+            <span class="look-color" data-key="fur"><label><input type="color"><span>Fur</span></label><button type="button" class="look-color-reset" hidden aria-label="Back to the cat's own color" title="Back to the cat's own color">×</button></span>
+            <span class="look-color" data-key="eyes"><label><input type="color"><span>Eyes</span></label><button type="button" class="look-color-reset" hidden aria-label="Back to the cat's own color" title="Back to the cat's own color">×</button></span>
+            <span class="look-color" data-key="nose"><label><input type="color"><span>Nose</span></label><button type="button" class="look-color-reset" hidden aria-label="Back to the cat's own color" title="Back to the cat's own color">×</button></span>
+            <span class="look-color" data-key="mouth"><label><input type="color"><span>Mouth</span></label><button type="button" class="look-color-reset" hidden aria-label="Back to the cat's own color" title="Back to the cat's own color">×</button></span>
+            <span class="look-color" data-key="whiskers"><label><input type="color"><span>Whiskers</span></label><button type="button" class="look-color-reset" hidden aria-label="Back to the cat's own color" title="Back to the cat's own color">×</button></span>
+            <span class="look-color" data-key="outline"><label><input type="color"><span>Outline</span></label><button type="button" class="look-color-reset" hidden aria-label="Back to the cat's own color" title="Back to the cat's own color">×</button></span>
+            <span class="look-color" data-key="pads"><label><input type="color"><span>Pads</span></label><button type="button" class="look-color-reset" hidden aria-label="Back to the cat's own color" title="Back to the cat's own color">×</button></span>
+            </div>
+          </div>
+          <div class="look-row look-status" id="look-status" aria-live="polite"></div>
+          <div class="look-row">
+            <button type="button" id="look-open">Open file…</button>
+            <input id="look-file" type="file" accept=".whiskulook,application/json" hidden>
+            <button type="button" id="look-download" class="btn btn-primary">Download</button>
+            <span class="look-message" id="look-message" aria-live="polite"></span>
+          </div>
+        </div>
+        <p class="look-privacy">Everything stays in your browser: nothing is uploaded.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p>Whisku is free and open source (GPL-3.0). © 2026 mmccqq.</p>
+        <p>It started from <a href="https://github.com/chanke17/KuroCat">KuroCat</a> by chanke17 (MIT), with the Shorthair and Orange &amp; white coats by andyforfun168.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="https://github.com/whisku-app/whisku">GitHub</a>
+        <a href="https://github.com/whisku-app/whisku/releases">Release notes</a>
+        <a href="https://github.com/whisku-app/whisku/issues">Report a problem</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="/donate/">Donate</a>
+      </nav>
+      <nav class="footer-langs" aria-label="Languages">
+        <a href="/look/" lang="en" hreflang="en" data-lang="en" aria-current="true">English</a>
+        <a href="/zh/look/" lang="zh-Hans" hreflang="zh-Hans" data-lang="zh">简体中文</a>
+        <a href="/zh-hant/look/" lang="zh-Hant" hreflang="zh-Hant" data-lang="zh-hant">繁體中文</a>
+        <a href="/ja/look/" lang="ja" hreflang="ja" data-lang="ja">日本語</a>
+        <a href="/ko/look/" lang="ko" hreflang="ko" data-lang="ko">한국어</a>
+        <a href="/fr/look/" lang="fr" hreflang="fr" data-lang="fr">Français</a>
+        <a href="/es/look/" lang="es" hreflang="es" data-lang="es">Español</a>
+      </nav>
+    </div>
+  </footer>
+  <script type="application/json" id="look-text">{"defaultName":"My cat","part.head":"the head","part.belly":"the belly","part.leftEar":"the left ear","part.rightEar":"the right ear","part.leftArmFront":"the left arm","part.leftArmBack":"the left arm's pad side","part.rightArmFront":"the right arm","part.rightArmBack":"the right arm's pad side","part.leftHindFront":"the left hind leg","part.rightHindFront":"the right hind leg","part.tail":"the tail","label.arm":"Arm","label.pads":"Pads","label.hind":"Hind leg","label.tail":"Tail","status":"Colors on {part}: {colors} of {max} · detail","full":"No more colors fit on {part} (at most {max}).","tooMuch":"Too much detail on {part}: use fewer separate spots.","fixFirst":"To download, first fix: {parts}","saved":"Downloaded {file}. Now add it in Whisku: Settings › Cat › Import…","openFailed":"This file can't be opened:","openReplace":"Open this file? Your paint will be replaced.","startOverQuestion":"Start over? Your paint will be cleared.","asCat":"As the cat","none":"None"}</script>
+  <script type="module" src="/assets/look/editor.js"></script>
+  <script>
+    // Remember a language picked from a menu; close the language menu on a click elsewhere or Escape.
+    (function () {
+      document.addEventListener("click", function (e) {
+        var link = e.target.closest ? e.target.closest("[data-lang]") : null;
+        if (link) { try { localStorage.setItem("whisku-lang", link.getAttribute("data-lang")); } catch (x) {} }
+        var menu = document.querySelector(".lang-menu[open]");
+        if (menu && !menu.contains(e.target)) menu.removeAttribute("open");
+      });
+      document.addEventListener("keydown", function (e) {
+        var menu = document.querySelector(".lang-menu[open]");
+        if (e.key === "Escape" && menu) { menu.removeAttribute("open"); menu.querySelector("summary").focus(); }
+      });
+    })();
+  </script>
+</body>
+</html>

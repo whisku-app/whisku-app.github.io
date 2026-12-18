@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes whisku.app's pages in every language from templates/ and l10n/ (standard library only).
 
-    python3 build.py           write index.html, donate/ and privacy/ for every language, and 404.html
+    python3 build.py           write index.html, donate/, privacy/ and look/ for every language, and 404.html
     python3 build.py --check   only check the texts (missing, extra, changed markup); write nothing
     python3 build.py --sync-app ../Whisku/l10n
                                copy the live cat's bubble texts (cat.*) from the app's translations
@@ -41,7 +41,7 @@ for _l in LANGUAGES:
 ENGLISH = LANGUAGES[0]
 
 # Pages: template, and the path under each language's folder.
-PAGES = [("index.html", ""), ("donate.html", "donate/"), ("privacy.html", "privacy/")]
+PAGES = [("index.html", ""), ("donate.html", "donate/"), ("privacy.html", "privacy/"), ("look.html", "look/")]
 
 TEXT = re.compile(r"\{\{([\w.]+)\}\}")
 CONF = re.compile(r"\[\[(\w+)\]\]")
@@ -77,7 +77,7 @@ def asset_version(path):
 
 
 def render(template, conf, texts):
-    conf = {"css_version": asset_version("assets/style.css"), **conf}
+    conf = {"css_version": asset_version("assets/style.css"), "look_css_version": asset_version("assets/look/look.css"), **conf}
     page = fill_conf(template, conf)          # first: some filled-in parts contain {{texts}}
     page = TEXT.sub(lambda m: texts[m.group(1)], page)
     return fill_conf(page, conf)              # then: texts may contain [[prefix]]
@@ -252,6 +252,7 @@ def conf_for(lang, path):
     links = "\n".join(lang_link(l, lang, path, "        ") for l in LANGUAGES)
     conf["footer_langs"] = f'      <nav class="footer-langs" aria-label="{{{{footer.languages}}}}">\n{links}\n      </nav>'
     conf["cat_text"] = ""
+    conf["look_text"] = ""
     conf["page_script"] = PAGE_SCRIPT
     return conf
 
@@ -263,13 +264,20 @@ def cat_text(texts):
     return f'  <script type="application/json" id="cat-text">{data}</script>'
 
 
+def look_text(texts):
+    """The look editor's words for this page (shown by its script), read by assets/look/editor.js."""
+    words = {k[7:]: v for k, v in texts.items() if k.startswith("lookjs.")}
+    data = json.dumps(words, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    return f'  <script type="application/json" id="look-text">{data}</script>'
+
+
 def load(code):
     file = ROOT / "l10n" / f"{code}.json"
     return json.loads(file.read_text()) if file.exists() else {}
 
 
 # Texts used outside the page templates.
-OTHER_KEYS = re.compile(r"^(cat|notFound|ogImage)\.")
+OTHER_KEYS = re.compile(r"^(cat|lookjs|notFound|ogImage)\.")
 TAG = re.compile(r"<[^>]+>")
 PLACEHOLDER = re.compile(r"\{\w+\}|\[\[\w+\]\]")
 
@@ -341,6 +349,8 @@ def build(write=True):
             conf = conf_for(lang, path)
             if template_name == "index.html":
                 conf["cat_text"] = cat_text(merged)
+            if template_name == "look.html":
+                conf["look_text"] = look_text(merged)
             page = render(template, conf, merged)
             file = ROOT / lang["folder"] / path / "index.html"
             if write and (not file.exists() or file.read_text() != page):

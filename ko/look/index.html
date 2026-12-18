@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>나만의 고양이 만들기 — Whisku</title>
+  <meta name="description" content="함께 타이핑하는 고양이 Whisku의 외형을 직접 칠해 보세요: 얼룩, 점, 양말, 줄무늬. 다운로드해서 Whisku에 추가하면 됩니다. 모든 작업은 브라우저 안에서만 이루어집니다.">
+  <link rel="canonical" href="https://whisku.app/ko/look/">
+  <link rel="alternate" hreflang="en" href="https://whisku.app/look/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://whisku.app/zh/look/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://whisku.app/zh-hant/look/">
+  <link rel="alternate" hreflang="ja" href="https://whisku.app/ja/look/">
+  <link rel="alternate" hreflang="ko" href="https://whisku.app/ko/look/">
+  <link rel="alternate" hreflang="fr" href="https://whisku.app/fr/look/">
+  <link rel="alternate" hreflang="es" href="https://whisku.app/es/look/">
+  <link rel="alternate" hreflang="x-default" href="https://whisku.app/look/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://whisku.app/ko/look/">
+  <meta property="og:title" content="나만의 고양이 만들기 — Whisku">
+  <meta property="og:description" content="함께 타이핑하는 고양이 Whisku의 외형을 직접 칠해 보세요: 얼룩, 점, 양말, 줄무늬. 다운로드해서 Whisku에 추가하면 됩니다. 모든 작업은 브라우저 안에서만 이루어집니다.">
+  <meta property="og:image" content="https://whisku.app/media/og-ko.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
+  <link rel="stylesheet" href="/assets/look/look.css?v=967e64297b">
+</head>
+<body>
+  <a class="skip" href="#main">본문으로 건너뛰기</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/ko/"><img src="/favicon.png" alt="" width="34" height="34">Whisku</a>
+      <nav class="nav" aria-label="주 메뉴">
+        <a class="optional" href="/ko/#features">기능</a>
+        <a class="optional" href="/ko/#install">설치</a>
+        <a class="optional" href="/ko/#faq">FAQ</a>
+        <a class="optional" href="https://github.com/whisku-app/whisku">GitHub</a>
+        <details class="lang-menu">
+          <summary aria-label="언어: 한국어"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.6 3.6 5.6 3.6 9s-1.2 6.4-3.6 9M12 3c-2.4 2.6-3.6 5.6-3.6 9s1.2 6.4 3.6 9"/></svg><span lang="ko">한국어</span></summary>
+          <ul>
+            <li><a href="/look/" lang="en" hreflang="en" data-lang="en">English</a></li>
+            <li><a href="/zh/look/" lang="zh-Hans" hreflang="zh-Hans" data-lang="zh">简体中文</a></li>
+            <li><a href="/zh-hant/look/" lang="zh-Hant" hreflang="zh-Hant" data-lang="zh-hant">繁體中文</a></li>
+            <li><a href="/ja/look/" lang="ja" hreflang="ja" data-lang="ja">日本語</a></li>
+            <li><a href="/ko/look/" lang="ko" hreflang="ko" data-lang="ko" aria-current="true">한국어</a></li>
+            <li><a href="/fr/look/" lang="fr" hreflang="fr" data-lang="fr">Français</a></li>
+            <li><a href="/es/look/" lang="es" hreflang="es" data-lang="es">Español</a></li>
+          </ul>
+        </details>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="look-page">
+    <div class="wrap">
+      <h1>나만의 고양이 만들기</h1>
+      <p class="lede">아래 부위에 색을 칠하면 오른쪽 고양이가 바로 그 외형으로 바뀝니다. 다 칠했으면 다운로드해서 Whisku에 추가하세요: <span class="ui">설정 › 고양이 › 가져오기…</span> (Whisku 1.6.0 이상).</p>
+      <p class="look-needs" id="look-needs">이 편집기는 JavaScript와 최신 브라우저가 필요합니다.</p>
+
+      <div class="look-editor" id="look-editor" hidden>
+        <div class="look-top">
+          <label class="look-name"><span>이름</span><input id="look-name" type="text" maxlength="40" autocomplete="off" spellcheck="false"></label>
+          <fieldset class="look-base">
+            <legend>시작할 고양이</legend>
+          <label><input type="radio" name="look-base" value="black" checked> 클래식 검은 고양이</label>
+          <label><input type="radio" name="look-base" value="siamese"> 샴</label>
+          <label><input type="radio" name="look-base" value="shorthair"> 아메리칸 쇼트헤어</label>
+          <label><input type="radio" name="look-base" value="orangeWhite"> 치즈 &amp; 화이트</label>
+          </fieldset>
+        </div>
+
+        <div class="look-main">
+          <div class="look-sheet card">
+            <canvas id="look-sheet" aria-label="여기에 칠하세요: 고양이의 모든 부위를 펼쳐 놓았습니다"></canvas>
+          </div>
+          <div class="look-cat card">
+            <canvas id="look-cat" role="img" aria-label="이 외형을 입은 고양이"></canvas>
+            <div class="look-poses" role="group" aria-label="자세">
+            <button type="button" data-pose="sit" aria-pressed="true">앉기</button>
+            <button type="button" data-pose="type" aria-pressed="false">타이핑</button>
+            <button type="button" data-pose="mouse" aria-pressed="false">마우스</button>
+            <button type="button" data-pose="wave" aria-pressed="false">손 흔들기</button>
+            <button type="button" data-pose="cover" aria-pressed="false">눈 가리기</button>
+            <button type="button" data-pose="grumpy" aria-pressed="false">심술</button>
+            <button type="button" data-pose="foot" aria-pressed="false">뒷발</button>
+            <button type="button" data-pose="sleep" aria-pressed="false">잠</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="look-tools card">
+          <div class="look-row">
+            <div class="look-seg" role="group" aria-label="도구">
+              <button type="button" data-tool="brush" aria-pressed="true">붓</button>
+              <button type="button" data-tool="eraser" aria-pressed="false">지우개</button>
+            </div>
+            <label class="look-size"><span>크기</span><input id="look-size" type="range" min="1" max="24" step="1" value="6"></label>
+            <label class="look-check"><input id="look-mirror" type="checkbox" checked><span>좌우 대칭</span></label>
+            <button type="button" id="look-undo" disabled>실행 취소</button>
+            <button type="button" id="look-redo" disabled>다시 실행</button>
+            <button type="button" id="look-reset" class="look-end">처음부터</button>
+          </div>
+          <div class="look-row">
+            <span class="look-label">칠할 색</span>
+            <div class="look-swatches" id="look-swatches" role="group" aria-label="칠할 색"></div>
+            <label class="look-other"><input id="look-pick" type="color" value="#f4f1ea"><span>다른 색…</span></label>
+          </div>
+          <div class="look-row">
+            <span class="look-label">고양이 색</span>
+            <div class="look-colors" id="look-colors">
+            <span class="look-color" data-key="fur"><label><input type="color"><span>털</span></label><button type="button" class="look-color-reset" hidden aria-label="고양이 원래 색으로 되돌리기" title="고양이 원래 색으로 되돌리기">×</button></span>
+            <span class="look-color" data-key="eyes"><label><input type="color"><span>눈</span></label><button type="button" class="look-color-reset" hidden aria-label="고양이 원래 색으로 되돌리기" title="고양이 원래 색으로 되돌리기">×</button></span>
+            <span class="look-color" data-key="nose"><label><input type="color"><span>코</span></label><button type="button" class="look-color-reset" hidden aria-label="고양이 원래 색으로 되돌리기" title="고양이 원래 색으로 되돌리기">×</button></span>
+            <span class="look-color" data-key="mouth"><label><input type="color"><span>입</span></label><button type="button" class="look-color-reset" hidden aria-label="고양이 원래 색으로 되돌리기" title="고양이 원래 색으로 되돌리기">×</button></span>
+            <span class="look-color" data-key="whiskers"><label><input type="color"><span>수염</span></label><button type="button" class="look-color-reset" hidden aria-label="고양이 원래 색으로 되돌리기" title="고양이 원래 색으로 되돌리기">×</button></span>
+            <span class="look-color" data-key="outline"><label><input type="color"><span>윤곽선</span></label><button type="button" class="look-color-reset" hidden aria-label="고양이 원래 색으로 되돌리기" title="고양이 원래 색으로 되돌리기">×</button></span>
+            <span class="look-color" data-key="pads"><label><input type="color"><span>발바닥</span></label><button type="button" class="look-color-reset" hidden aria-label="고양이 원래 색으로 되돌리기" title="고양이 원래 색으로 되돌리기">×</button></span>
+            </div>
+          </div>
+          <div class="look-row look-status" id="look-status" aria-live="polite"></div>
+          <div class="look-row">
+            <button type="button" id="look-open">파일 열기…</button>
+            <input id="look-file" type="file" accept=".whiskulook,application/json" hidden>
+            <button type="button" id="look-download" class="btn btn-primary">다운로드</button>
+            <span class="look-message" id="look-message" aria-live="polite"></span>
+          </div>
+        </div>
+        <p class="look-privacy">모든 작업은 브라우저 안에서만 이루어지며, 아무것도 업로드되지 않습니다.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p>Whisku는 무료 오픈 소스예요(GPL-3.0). © 2026 mmccqq.</p>
+        <p>Whisku는 chanke17 님의 <a href="https://github.com/chanke17/KuroCat">KuroCat</a>(MIT)에서 시작했어요. 쇼트헤어와 치즈 &amp; 화이트 털색은 andyforfun168 님이 만들었어요.</p>
+      </div>
+      <nav aria-label="바닥글">
+        <a href="https://github.com/whisku-app/whisku">GitHub</a>
+        <a href="https://github.com/whisku-app/whisku/releases">릴리스 노트</a>
+        <a href="https://github.com/whisku-app/whisku/issues">문제 신고</a>
+        <a href="/ko/privacy/">개인정보</a>
+        <a href="/ko/donate/">후원</a>
+      </nav>
+      <nav class="footer-langs" aria-label="언어">
+        <a href="/look/" lang="en" hreflang="en" data-lang="en">English</a>
+        <a href="/zh/look/" lang="zh-Hans" hreflang="zh-Hans" data-lang="zh">简体中文</a>
+        <a href="/zh-hant/look/" lang="zh-Hant" hreflang="zh-Hant" data-lang="zh-hant">繁體中文</a>
+        <a href="/ja/look/" lang="ja" hreflang="ja" data-lang="ja">日本語</a>
+        <a href="/ko/look/" lang="ko" hreflang="ko" data-lang="ko" aria-current="true">한국어</a>
+        <a href="/fr/look/" lang="fr" hreflang="fr" data-lang="fr">Français</a>
+        <a href="/es/look/" lang="es" hreflang="es" data-lang="es">Español</a>
+      </nav>
+    </div>
+  </footer>
+  <script type="application/json" id="look-text">{"defaultName":"내 고양이","part.head":"머리","part.belly":"배","part.leftEar":"왼쪽 귀","part.rightEar":"오른쪽 귀","part.leftArmFront":"왼쪽 앞다리","part.leftArmBack":"왼쪽 앞다리 발바닥 쪽","part.rightArmFront":"오른쪽 앞다리","part.rightArmBack":"오른쪽 앞다리 발바닥 쪽","part.leftHindFront":"왼쪽 뒷다리","part.rightHindFront":"오른쪽 뒷다리","part.tail":"꼬리","label.arm":"앞다리","label.pads":"발바닥","label.hind":"뒷다리","label.tail":"꼬리","status":"{part}의 색: {colors}/{max} · 세밀함","full":"{part}에는 색을 더 넣을 수 없습니다 (최대 {max}가지).","tooMuch":"너무 세밀한 부위: {part}. 떨어진 작은 점을 줄여 주세요.","fixFirst":"다운로드하려면 먼저 고쳐 주세요: {parts}","saved":"다운로드했습니다: {file}. 이제 Whisku에서 추가하세요: 설정 › 고양이 › 가져오기…","openFailed":"이 파일을 열 수 없습니다:","openReplace":"이 파일을 열까요? 지금 칠한 내용이 바뀝니다.","startOverQuestion":"처음부터 다시 할까요? 칠한 내용이 지워집니다.","asCat":"고양이와 같게","none":"없음"}</script>
+  <script type="module" src="/assets/look/editor.js"></script>
+  <script>
+    // Remember a language picked from a menu; close the language menu on a click elsewhere or Escape.
+    (function () {
+      document.addEventListener("click", function (e) {
+        var link = e.target.closest ? e.target.closest("[data-lang]") : null;
+        if (link) { try { localStorage.setItem("whisku-lang", link.getAttribute("data-lang")); } catch (x) {} }
+        var menu = document.querySelector(".lang-menu[open]");
+        if (menu && !menu.contains(e.target)) menu.removeAttribute("open");
+      });
+      document.addEventListener("keydown", function (e) {
+        var menu = document.querySelector(".lang-menu[open]");
+        if (e.key === "Escape" && menu) { menu.removeAttribute("open"); menu.querySelector("summary").focus(); }
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crea tu propio gato — Whisku</title>
+  <meta name="description" content="Pinta tu propio estilo para Whisku, el gato que escribe contigo: manchas, puntos, calcetines y rayas. Descárgalo y añádelo en Whisku. Todo se queda en tu navegador.">
+  <link rel="canonical" href="https://whisku.app/es/look/">
+  <link rel="alternate" hreflang="en" href="https://whisku.app/look/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://whisku.app/zh/look/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://whisku.app/zh-hant/look/">
+  <link rel="alternate" hreflang="ja" href="https://whisku.app/ja/look/">
+  <link rel="alternate" hreflang="ko" href="https://whisku.app/ko/look/">
+  <link rel="alternate" hreflang="fr" href="https://whisku.app/fr/look/">
+  <link rel="alternate" hreflang="es" href="https://whisku.app/es/look/">
+  <link rel="alternate" hreflang="x-default" href="https://whisku.app/look/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://whisku.app/es/look/">
+  <meta property="og:title" content="Crea tu propio gato — Whisku">
+  <meta property="og:description" content="Pinta tu propio estilo para Whisku, el gato que escribe contigo: manchas, puntos, calcetines y rayas. Descárgalo y añádelo en Whisku. Todo se queda en tu navegador.">
+  <meta property="og:image" content="https://whisku.app/media/og-es.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
+  <link rel="stylesheet" href="/assets/look/look.css?v=967e64297b">
+</head>
+<body>
+  <a class="skip" href="#main">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/es/"><img src="/favicon.png" alt="" width="34" height="34">Whisku</a>
+      <nav class="nav" aria-label="Principal">
+        <a class="optional" href="/es/#features">Funciones</a>
+        <a class="optional" href="/es/#install">Instalar</a>
+        <a class="optional" href="/es/#faq">Preguntas</a>
+        <a class="optional" href="https://github.com/whisku-app/whisku">GitHub</a>
+        <details class="lang-menu">
+          <summary aria-label="Idioma: Español"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.6 3.6 5.6 3.6 9s-1.2 6.4-3.6 9M12 3c-2.4 2.6-3.6 5.6-3.6 9s1.2 6.4 3.6 9"/></svg><span lang="es">Español</span></summary>
+          <ul>
+            <li><a href="/look/" lang="en" hreflang="en" data-lang="en">English</a></li>
+            <li><a href="/zh/look/" lang="zh-Hans" hreflang="zh-Hans" data-lang="zh">简体中文</a></li>
+            <li><a href="/zh-hant/look/" lang="zh-Hant" hreflang="zh-Hant" data-lang="zh-hant">繁體中文</a></li>
+            <li><a href="/ja/look/" lang="ja" hreflang="ja" data-lang="ja">日本語</a></li>
+            <li><a href="/ko/look/" lang="ko" hreflang="ko" data-lang="ko">한국어</a></li>
+            <li><a href="/fr/look/" lang="fr" hreflang="fr" data-lang="fr">Français</a></li>
+            <li><a href="/es/look/" lang="es" hreflang="es" data-lang="es" aria-current="true">Español</a></li>
+          </ul>
+        </details>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="look-page">
+    <div class="wrap">
+      <h1>Crea tu propio gato</h1>
+      <p class="lede">Pinta sobre las partes de abajo. El gato de la derecha lleva tu pintura al momento. Luego descarga el estilo y añádelo en Whisku: <span class="ui">Ajustes › Gato › Importar…</span> (Whisku 1.6.0 o posterior).</p>
+      <p class="look-needs" id="look-needs">El editor necesita JavaScript y un navegador reciente.</p>
+
+      <div class="look-editor" id="look-editor" hidden>
+        <div class="look-top">
+          <label class="look-name"><span>Nombre</span><input id="look-name" type="text" maxlength="40" autocomplete="off" spellcheck="false"></label>
+          <fieldset class="look-base">
+            <legend>Empezar con</legend>
+          <label><input type="radio" name="look-base" value="black" checked> Negro clásico</label>
+          <label><input type="radio" name="look-base" value="siamese"> Siamés</label>
+          <label><input type="radio" name="look-base" value="shorthair"> American Shorthair</label>
+          <label><input type="radio" name="look-base" value="orangeWhite"> Naranja y blanco</label>
+          </fieldset>
+        </div>
+
+        <div class="look-main">
+          <div class="look-sheet card">
+            <canvas id="look-sheet" aria-label="Pinta aquí: cada parte del gato, extendida"></canvas>
+          </div>
+          <div class="look-cat card">
+            <canvas id="look-cat" role="img" aria-label="Tu gato, con el estilo"></canvas>
+            <div class="look-poses" role="group" aria-label="Postura">
+            <button type="button" data-pose="sit" aria-pressed="true">Sentado</button>
+            <button type="button" data-pose="type" aria-pressed="false">Escribiendo</button>
+            <button type="button" data-pose="mouse" aria-pressed="false">Ratón</button>
+            <button type="button" data-pose="wave" aria-pressed="false">Saludando</button>
+            <button type="button" data-pose="cover" aria-pressed="false">Se tapa los ojos</button>
+            <button type="button" data-pose="grumpy" aria-pressed="false">Gruñón</button>
+            <button type="button" data-pose="foot" aria-pressed="false">Pata trasera</button>
+            <button type="button" data-pose="sleep" aria-pressed="false">Dormido</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="look-tools card">
+          <div class="look-row">
+            <div class="look-seg" role="group" aria-label="Herramienta">
+              <button type="button" data-tool="brush" aria-pressed="true">Pincel</button>
+              <button type="button" data-tool="eraser" aria-pressed="false">Goma</button>
+            </div>
+            <label class="look-size"><span>Tamaño</span><input id="look-size" type="range" min="1" max="24" step="1" value="6"></label>
+            <label class="look-check"><input id="look-mirror" type="checkbox" checked><span>Espejo</span></label>
+            <button type="button" id="look-undo" disabled>Deshacer</button>
+            <button type="button" id="look-redo" disabled>Rehacer</button>
+            <button type="button" id="look-reset" class="look-end">Empezar de nuevo</button>
+          </div>
+          <div class="look-row">
+            <span class="look-label">Color</span>
+            <div class="look-swatches" id="look-swatches" role="group" aria-label="Color"></div>
+            <label class="look-other"><input id="look-pick" type="color" value="#f4f1ea"><span>Otro…</span></label>
+          </div>
+          <div class="look-row">
+            <span class="look-label">Colores del gato</span>
+            <div class="look-colors" id="look-colors">
+            <span class="look-color" data-key="fur"><label><input type="color"><span>Pelaje</span></label><button type="button" class="look-color-reset" hidden aria-label="Volver al color del gato" title="Volver al color del gato">×</button></span>
+            <span class="look-color" data-key="eyes"><label><input type="color"><span>Ojos</span></label><button type="button" class="look-color-reset" hidden aria-label="Volver al color del gato" title="Volver al color del gato">×</button></span>
+            <span class="look-color" data-key="nose"><label><input type="color"><span>Nariz</span></label><button type="button" class="look-color-reset" hidden aria-label="Volver al color del gato" title="Volver al color del gato">×</button></span>
+            <span class="look-color" data-key="mouth"><label><input type="color"><span>Boca</span></label><button type="button" class="look-color-reset" hidden aria-label="Volver al color del gato" title="Volver al color del gato">×</button></span>
+            <span class="look-color" data-key="whiskers"><label><input type="color"><span>Bigotes</span></label><button type="button" class="look-color-reset" hidden aria-label="Volver al color del gato" title="Volver al color del gato">×</button></span>
+            <span class="look-color" data-key="outline"><label><input type="color"><span>Contorno</span></label><button type="button" class="look-color-reset" hidden aria-label="Volver al color del gato" title="Volver al color del gato">×</button></span>
+            <span class="look-color" data-key="pads"><label><input type="color"><span>Almohadillas</span></label><button type="button" class="look-color-reset" hidden aria-label="Volver al color del gato" title="Volver al color del gato">×</button></span>
+            </div>
+          </div>
+          <div class="look-row look-status" id="look-status" aria-live="polite"></div>
+          <div class="look-row">
+            <button type="button" id="look-open">Abrir archivo…</button>
+            <input id="look-file" type="file" accept=".whiskulook,application/json" hidden>
+            <button type="button" id="look-download" class="btn btn-primary">Descargar</button>
+            <span class="look-message" id="look-message" aria-live="polite"></span>
+          </div>
+        </div>
+        <p class="look-privacy">Todo se queda en tu navegador: no se sube nada.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p>Whisku es gratis y de código abierto (GPL-3.0). © 2026 mmccqq.</p>
+        <p>Nació de <a href="https://github.com/chanke17/KuroCat">KuroCat</a>, de chanke17 (MIT), con los pelajes “American Shorthair” y “Naranja y blanco” de andyforfun168.</p>
+      </div>
+      <nav aria-label="Pie de página">
+        <a href="https://github.com/whisku-app/whisku">GitHub</a>
+        <a href="https://github.com/whisku-app/whisku/releases">Notas de la versión</a>
+        <a href="https://github.com/whisku-app/whisku/issues">Reportar un problema</a>
+        <a href="/es/privacy/">Privacidad</a>
+        <a href="/es/donate/">Donar</a>
+      </nav>
+      <nav class="footer-langs" aria-label="Idiomas">
+        <a href="/look/" lang="en" hreflang="en" data-lang="en">English</a>
+        <a href="/zh/look/" lang="zh-Hans" hreflang="zh-Hans" data-lang="zh">简体中文</a>
+        <a href="/zh-hant/look/" lang="zh-Hant" hreflang="zh-Hant" data-lang="zh-hant">繁體中文</a>
+        <a href="/ja/look/" lang="ja" hreflang="ja" data-lang="ja">日本語</a>
+        <a href="/ko/look/" lang="ko" hreflang="ko" data-lang="ko">한국어</a>
+        <a href="/fr/look/" lang="fr" hreflang="fr" data-lang="fr">Français</a>
+        <a href="/es/look/" lang="es" hreflang="es" data-lang="es" aria-current="true">Español</a>
+      </nav>
+    </div>
+  </footer>
+  <script type="application/json" id="look-text">{"defaultName":"Mi gato","part.head":"la cabeza","part.belly":"la barriga","part.leftEar":"la oreja izquierda","part.rightEar":"la oreja derecha","part.leftArmFront":"la pata delantera izquierda","part.leftArmBack":"la palma de la pata delantera izquierda","part.rightArmFront":"la pata delantera derecha","part.rightArmBack":"la palma de la pata delantera derecha","part.leftHindFront":"la pata trasera izquierda","part.rightHindFront":"la pata trasera derecha","part.tail":"la cola","label.arm":"Pata","label.pads":"Almohadillas","label.hind":"Pata trasera","label.tail":"Cola","status":"Colores en {part}: {colors} de {max} · detalle","full":"No caben más colores en {part} (como mucho {max}).","tooMuch":"Demasiado detalle en {part}: pinta menos manchas sueltas.","fixFirst":"Para descargar, corrige antes: {parts}","saved":"Descargado {file}. Ahora añádelo en Whisku: Ajustes › Gato › Importar…","openFailed":"Este archivo no se puede abrir:","openReplace":"¿Abrir este archivo? Tu pintura se reemplazará.","startOverQuestion":"¿Empezar de nuevo? Tu pintura se borrará.","asCat":"Como el gato","none":"Ninguno"}</script>
+  <script type="module" src="/assets/look/editor.js"></script>
+  <script>
+    // Remember a language picked from a menu; close the language menu on a click elsewhere or Escape.
+    (function () {
+      document.addEventListener("click", function (e) {
+        var link = e.target.closest ? e.target.closest("[data-lang]") : null;
+        if (link) { try { localStorage.setItem("whisku-lang", link.getAttribute("data-lang")); } catch (x) {} }
+        var menu = document.querySelector(".lang-menu[open]");
+        if (menu && !menu.contains(e.target)) menu.removeAttribute("open");
+      });
+      document.addEventListener("keydown", function (e) {
+        var menu = document.querySelector(".lang-menu[open]");
+        if (e.key === "Escape" && menu) { menu.removeAttribute("open"); menu.querySelector("summary").focus(); }
+      });
+    })();
+  </script>
+</body>
+</html>
