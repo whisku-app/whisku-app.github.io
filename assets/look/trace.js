@@ -97,19 +97,30 @@ export function simplify(ring, tolerance) {
 }
 
 /**
- * The masks to trace for one part, one per color, in drawing order (the color with the most paint first).
+ * The masks to trace for one part, one per color, in drawing order: `order` "spread" puts the color that spreads
+ * widest first (so a color around a patch of another is drawn under it), "amount" the color with the most paint.
  * `paint` holds a color number per pixel (0: no paint), `inside` is 1 where the part is. A hole in a color that holds
  * only colors drawn later is filled in (they cover it anyway, and the ring would cost points and area); paint is then
  * grown `grow` pixels into `growInto` (outside the cat), so straightened edges along the part's outline don't leave a
  * sliver of the base cat (the app cuts the paint off at the outline).
  */
-export function colorMasks(paint, inside, growInto, w, h, grow) {
-  const counts = new Map();
-  for (let i = 0; i < paint.length; i++) if (paint[i] && inside[i]) counts.set(paint[i], (counts.get(paint[i]) || 0) + 1);
-  const order = [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a) || a - b);
-  const rank = new Map(order.map((c, i) => [c, i]));
+export function colorMasks(paint, inside, growInto, w, h, grow, order = "spread") {
+  const counts = new Map(), box = new Map();
+  for (let i = 0; i < paint.length; i++) {
+    const c = paint[i];
+    if (!c || !inside[i]) continue;
+    counts.set(c, (counts.get(c) || 0) + 1);
+    const x = i % w, y = (i / w) | 0, b = box.get(c);
+    if (b) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); }
+    else box.set(c, [x, y, x, y]);
+  }
+  const spread = (c) => { const b = box.get(c); return (b[2] - b[0] + 1) * (b[3] - b[1] + 1); };
+  const colors = [...counts.keys()].sort(order === "spread"
+    ? (a, b) => spread(b) - spread(a) || counts.get(b) - counts.get(a) || a - b
+    : (a, b) => counts.get(b) - counts.get(a) || a - b);
+  const rank = new Map(colors.map((c, i) => [c, i]));
   const result = [];
-  for (const color of order) {
+  for (const color of colors) {
     const r = rank.get(color);
     const mask = new Uint8Array(w * h);
     for (let i = 0; i < mask.length; i++) if (inside[i] && paint[i] === color) mask[i] = 1;

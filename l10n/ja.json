@@ -269,6 +269,7 @@
   "lookjs.status": "{part}の色：{colors} / {max} · 細かさ",
   "lookjs.full": "{part}にはこれ以上色を増やせません（最大 {max} 色）。",
   "lookjs.tooMuch": "{part}が細かすぎます：離れた小さな点を減らしてください。",
+  "lookjs.tooMuchArea": "{part}に、模様の中の模様が多すぎます。",
   "lookjs.fixFirst": "ダウンロードの前に直してください：{parts}",
   "lookjs.saved": "{file} をダウンロードしました。次は Whisku で追加します：設定 › 猫 › 読み込む…",
   "lookjs.openFailed": "このファイルは開けません：",

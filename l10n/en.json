@@ -269,6 +269,7 @@
   "lookjs.status": "Colors on {part}: {colors} of {max} · detail",
   "lookjs.full": "No more colors fit on {part} (at most {max}).",
   "lookjs.tooMuch": "Too much detail on {part}: use fewer separate spots.",
+  "lookjs.tooMuchArea": "Too many patches inside other patches on {part}.",
   "lookjs.fixFirst": "To download, first fix: {parts}",
   "lookjs.saved": "Downloaded {file}. Now add it in Whisku: Settings › Cat › Import…",
   "lookjs.openFailed": "This file can't be opened:",

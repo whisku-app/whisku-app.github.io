@@ -52,8 +52,9 @@ export class LiveCat {
 
   kick() {
     const should = this.visible !== false && !document.hidden;
-    if (should && !this.running) { this.running = true; this.last = performance.now() / 1000; requestAnimationFrame(() => this.frame()); }
-    else if (!should) this.running = false;
+    // Stopping cancels the frame already asked for, so coming back starts one loop, not a second one beside it.
+    if (should && !this.running) { this.running = true; this.last = performance.now() / 1000; this.raf = requestAnimationFrame(() => this.frame()); }
+    else if (!should && this.running) { this.running = false; cancelAnimationFrame(this.raf); this.raf = 0; }
   }
 
   frame() {
@@ -62,7 +63,7 @@ export class LiveCat {
     this.step(t, Math.min(0.1, t - this.last));
     this.last = t;
     this.draw();
-    requestAnimationFrame(() => this.frame());
+    this.raf = requestAnimationFrame(() => this.frame());
   }
 
   step(t, dt) {

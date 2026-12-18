@@ -5,7 +5,7 @@
 import { CatPhysics } from "../cat/physics.js";
 import { catOutline, drawCatLayer, legColors } from "../cat/renderer.js";
 import { LookPaint } from "../cat/lookpaint.js";
-import { PART_INFO, LIMITS, centi, doubleArea, partSummary, readLook, serializeLook, problemLines } from "../cat/lookfile.js";
+import { PART_INFO, LIMITS, centi, cleanName, doubleArea, partSummary, readLook, serializeLook, problemLines } from "../cat/lookfile.js";
 import { FONT } from "../cat/text.js";
 import { RES, MID, BOUNDS, SHEET_PARTS, GROW, makeParts, partAt, dab, recount, refreshLayer, rasterizeShapes } from "./sheet.js";
 import { rings, simplify, colorMasks } from "./trace.js";
@@ -56,8 +56,9 @@ function start() {
     return i;
   }
   function compactPalette() {
-    const used = new Set([state.color]);
+    const used = new Set([state.color]);   // colors on the sheet, and in undo and redo, keep their numbers' colors
     for (const p of Object.values(parts)) for (const c of p.counts.keys()) used.add(c);
+    for (const entry of [...undo, ...redo]) for (const side of [entry.before, entry.after]) for (const arr of side.values()) for (const c of arr) used.add(c);
     const map = new Map(), next = [null];
     for (let i = 1; i < palette.length; i++) if (used.has(i)) { map.set(i, next.length); next.push(palette[i]); }
     for (const p of Object.values(parts)) { for (let i = 0; i < p.paint.length; i++) if (p.paint[i]) p.paint[i] = map.get(p.paint[i]) || 0; recount(p); }
@@ -67,7 +68,7 @@ function start() {
   }
 
   // ---- The look as it stands ----
-  const lookName = () => state.name.trim() || T.defaultName || "My cat";
+  const lookName = () => cleanName(state.name) || T.defaultName || "My cat";
   function currentLook() {
     const look = { name: lookName(), base: state.base, colors: { ...state.colors }, parts: {} };
     for (const name of SHEET_PARTS) {
@@ -86,27 +87,34 @@ function start() {
   }
 
   // ---- Paint → shapes ----
+  // Tried in turn until the part fits: the widest-spread color drawn first (a patch inside another color then needs no
+  // hole), or the color with the most paint first; each with straighter and straighter edges.
   function tracePart(p) {
     if (!p.counts.size) return { shapes: [], summary: partSummary(p.name, []), over: false };
-    const masks = colorMasks(p.paint, p.inside, p.growInto, p.w, p.h, GROW);
     const bending = p.kind === "bending";
     let best = null;
-    for (const tolerance of TOLERANCES) {
-      const shapes = [];
-      for (const { color, mask } of masks) {
-        const list = [];
-        for (const ring of rings(mask, p.w, p.h)) {
-          const points = toGrid(p, simplify(ring, tolerance), bending);
-          if (points) list.push(points);
+    for (const order of ["spread", "amount"]) {
+      const masks = colorMasks(p.paint, p.inside, p.growInto, p.w, p.h, GROW, order);
+      for (const tolerance of TOLERANCES) {
+        const shapes = [];
+        for (const { color, mask } of masks) {
+          const list = [];
+          for (const ring of rings(mask, p.w, p.h)) {
+            const points = toGrid(p, simplify(ring, tolerance), bending);
+            if (points) list.push(points);
+          }
+          if (list.length) shapes.push({ fill: toColor(palette[color]), smooth: false, points: list[0], holes: list.slice(1) });
         }
-        if (list.length) shapes.push({ fill: toColor(palette[color]), smooth: false, points: list[0], holes: list.slice(1) });
+        const summary = partSummary(p.name, shapes);
+        const result = { shapes, summary, over: !summary.fits,
+                         reason: summary.drawnPoints > summary.maxDrawnPoints ? "detail" : "area" };
+        if (summary.fits) return result;
+        if (!best || overBy(result.summary) < overBy(best.summary)) best = result;
       }
-      const summary = partSummary(p.name, shapes);
-      best = { shapes, summary, over: !summary.fits };
-      if (summary.fits) break;
     }
     return best;
   }
+  const overBy = (s) => Math.max(0, s.drawnPoints / s.maxDrawnPoints - 1) + Math.max(0, s.doubleArea / (s.maxArea * 20000) - 1);
   // Paint pixels → the part's grid, in hundredths. Legs and the tail stay on their grid (0–100), so paint that
   // stays clear of the paw or the tip needs no clipping in the app.
   function toGrid(p, ring, clamp) {
@@ -120,6 +128,16 @@ function start() {
       if (!last || last[0] !== u || last[1] !== v) out.push([u, v]);
     }
     while (out.length > 1 && out[0][0] === out[out.length - 1][0] && out[0][1] === out[out.length - 1][1]) out.pop();
+    // Points in a straight line with both neighbors (often left where paint was clamped onto a leg's edge) add
+    // nothing to the shape but still count: leave them out. Whole hundredths, so the test is exact.
+    for (let again = true; again && out.length > 3;) {
+      again = false;
+      for (let i = 0; i < out.length && out.length > 3; i++) {
+        const a = out[(i + out.length - 1) % out.length], b = out[i], c = out[(i + 1) % out.length];
+        const cross = (centi(b[0]) - centi(a[0])) * (centi(c[1]) - centi(b[1])) - (centi(b[1]) - centi(a[1])) * (centi(c[0]) - centi(b[0]));
+        if (cross === 0) { out.splice(i, 1); i--; again = true; }
+      }
+    }
     return out.length >= 3 && doubleArea(out) > 0 ? out : null;
   }
   let traceTimer = 0;
@@ -297,11 +315,12 @@ function start() {
     for (const n of touched) { dirty.add(n); stroke.changed.add(n); refreshLayer(parts[n], palette); }
     if (touched.size) { traceSoon(touched); drawSoon(); }
   }
+  // One finger (or pen, or mouse) paints at a time: others are ignored until it lifts.
   sheet.addEventListener("pointerdown", (e) => {
-    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (stroke || (e.pointerType === "mouse" && e.button !== 0)) return;
     e.preventDefault();
     sheet.setPointerCapture(e.pointerId);
-    stroke = { before: new Map(), changed: new Set(), full: new Set(), wasDirty: new Set(dirty), last: toSheet(e) };
+    stroke = { id: e.pointerId, before: new Map(), changed: new Set(), full: new Set(), wasDirty: new Set(dirty), last: toSheet(e) };
     message("");
     paintAt(stroke.last.x, stroke.last.y);
   });
@@ -310,7 +329,7 @@ function start() {
     pointer = pt;
     const under = partAt(parts, pt.x, pt.y);
     if (under && under.name !== focus) { focus = under.name; updateStatus(); }
-    if (stroke) {
+    if (stroke && e.pointerId === stroke.id) {
       const d = Math.hypot(pt.x - stroke.last.x, pt.y - stroke.last.y), step = Math.max(0.5, state.size / 4);
       for (let s = step; s < d; s += step) paintAt(stroke.last.x + ((pt.x - stroke.last.x) * s) / d, stroke.last.y + ((pt.y - stroke.last.y) * s) / d);
       paintAt(pt.x, pt.y);
@@ -318,8 +337,8 @@ function start() {
     }
     drawSoon();
   });
-  const endStroke = () => {
-    if (!stroke) return;
+  const endStroke = (e) => {
+    if (!stroke || (e && e.pointerId !== stroke.id)) return;
     const s = stroke;
     stroke = null;
     if (s.changed.size) {
@@ -367,8 +386,8 @@ function start() {
     if (over) fillBar.style.background = "#d0342c";
     bar.append(fillBar); el.append(bar);
     if (over && dirty.has(focus)) {
-      const o = document.createElement("span");
-      o.className = "over"; o.textContent = " " + fill(T.tooMuch, { part: partName(focus) });
+      const o = document.createElement("span"), reason = (traced[focus] || {}).reason;
+      o.className = "over"; o.textContent = " " + fill(reason === "area" ? T.tooMuchArea : T.tooMuch, { part: partName(focus) });
       el.append(o);
     }
   }
@@ -452,7 +471,8 @@ function start() {
   });
 
   // ---- Files ----
-  const hasPaint = () => SHEET_PARTS.some((n) => parts[n].counts.size) || Object.keys(hidden).length > 0;
+  const hasPaint = () => SHEET_PARTS.some((n) => parts[n].counts.size) || Object.keys(hidden).length > 0
+    || !!state.name.trim() || Object.keys(state.colors).length > 0;
   const fileInput = $("look-file");
   $("look-open").addEventListener("click", () => fileInput.click());
   fileInput.addEventListener("change", async () => {
@@ -513,7 +533,7 @@ function start() {
     try { data = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
     if (!data || data.v !== 1) return false;
     try {
-      state.name = typeof data.name === "string" ? data.name.slice(0, 40) : "";
+      state.name = typeof data.name === "string" ? [...data.name].slice(0, 40).join("") : "";
       state.base = COATS[data.base] ? data.base : "black";
       state.colors = data.colors && typeof data.colors === "object" ? data.colors : {};
       palette = [null, ...(data.palette || [])];
@@ -524,6 +544,10 @@ function start() {
         unruns(text, p.paint); recount(p); refreshLayer(p, palette);
       }
       original = data.original || {}; hidden = data.hidden || {}; dirty = new Set(data.dirty || []);
+      // Saved work goes through the reader before it's used, so a damaged save can't stop the page.
+      const kept = readLook(new TextEncoder().encode(serializeLook({ name: "x", base: state.base, colors: state.colors,
+                                                                      parts: { ...original, ...hidden } })));
+      if (!kept.look) throw new Error("saved look");
       for (const n of dirty) if (parts[n]) traced[n] = tracePart(parts[n]);
       return true;
     } catch (e) { reset(); return false; }
@@ -532,6 +556,9 @@ function start() {
   const unruns = (text, arr) => { const v = text.split(",").map(Number); let i = 0; for (let k2 = 0; k2 + 1 < v.length; k2 += 2) { arr.fill(v[k2], i, Math.min(arr.length, i + v[k2 + 1])); i += v[k2 + 1]; } };
 
   function reset() {
+    const hand = palette[state.color];
+    palette = [null]; paletteIndex = new Map();
+    state.color = hand ? colorNumber(hand) : 0;
     for (const p of Object.values(parts)) { p.paint.fill(0); recount(p); refreshLayer(p, palette); }
     state.name = ""; state.colors = {};
     original = {}; hidden = {}; dirty = new Set(); traced = {}; undo = []; redo = [];

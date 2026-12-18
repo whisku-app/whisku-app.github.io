@@ -269,6 +269,7 @@
   "lookjs.status": "Colores en {part}: {colors} de {max} · detalle",
   "lookjs.full": "No caben más colores en {part} (como mucho {max}).",
   "lookjs.tooMuch": "Demasiado detalle en {part}: pinta menos manchas sueltas.",
+  "lookjs.tooMuchArea": "Demasiadas manchas dentro de otras manchas en {part}.",
   "lookjs.fixFirst": "Para descargar, corrige antes: {parts}",
   "lookjs.saved": "Descargado {file}. Ahora añádelo en Whisku: Ajustes › Gato › Importar…",
   "lookjs.openFailed": "Este archivo no se puede abrir:",
