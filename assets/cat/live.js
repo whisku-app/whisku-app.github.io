@@ -234,13 +234,14 @@ function start() {
   setCoat(coat);
 
   // ---- The loop: only while the cat is on screen and the tab is visible ----
-  let visible = true, running = false, last = now();
+  let visible = true, running = false, last = now(), rafId = 0;
   new IntersectionObserver((entries) => { visible = entries[0].isIntersecting; kick(); }).observe(stage);
   document.addEventListener("visibilitychange", kick);
   function kick() {
     const should = visible && !document.hidden;
-    if (should && !running) { running = true; last = now(); requestAnimationFrame(frame); }
-    else if (!should) running = false;
+    // Stopping cancels the frame already asked for, so coming back starts one loop, not a second one beside it.
+    if (should && !running) { running = true; last = now(); rafId = requestAnimationFrame(frame); }
+    else if (!should && running) { running = false; cancelAnimationFrame(rafId); rafId = 0; }
   }
 
   function frame() {
@@ -248,7 +249,7 @@ function start() {
     const t = now();
     tick(t, Math.min(0.1, t - last));
     last = t;
-    requestAnimationFrame(frame);
+    rafId = requestAnimationFrame(frame);
   }
 
   function tick(t, dt) {
