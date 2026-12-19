@@ -182,7 +182,8 @@ function start() {
 
   // The base cat under the paint, as the sheet shows it (head turned): its ears behind, its body (with the head), and
   // the legs and tail in their own colors. With the parts apart: the head LIFT higher, the ears higher again, and the body below cut
-  // straight across where its paint stops, showing behind the head the body without the head's own marks.
+  // straight across where its paint stops, showing behind the head the body without the head's own marks; the body stays
+  // at rest however the head turns (view.bodyCat), so it always lines up with its paint.
   function renderBase() {
     for (const c of [baseBack, baseFront, baseHead]) { c.width = sheet.width; c.height = sheet.height; }
     const look = colorsLook(), coat = COATS[state.base], back = baseBack.getContext("2d"), ctx = baseFront.getContext("2d");
@@ -191,8 +192,8 @@ function start() {
     if (!state.apart) drawCatLayer(ctx, view.cat, coat, look, "body");
     else {
       ctx.save(); ctx.beginPath(); ctx.rect(0, BODY_TOP, 400, 400); ctx.clip();
-      drawCatLayer(ctx, view.cat, coat, look, "body");
-      ctx.clip(view.coverOnBody); drawCatLayer(ctx, view.cat, coat, look, "bodyNoHead");
+      drawCatLayer(ctx, view.bodyCat, coat, look, "body");
+      ctx.clip(view.bodyCover); drawCatLayer(ctx, view.bodyCat, coat, look, "bodyNoHead");
       ctx.restore();
       // The head: the cat where the head covers it, and everything above the body's top.
       const h = baseHead.getContext("2d");
@@ -281,11 +282,11 @@ function start() {
       ctx.drawImage(parts.belly.layer, parts.belly.box.x, parts.belly.box.y, parts.belly.w / RES, parts.belly.h / RES); ctx.restore();
     }
     if (state.apart) {
-      ctx.save(); bodyClip(ctx); ctx.clip(view.coverOnBody);
+      ctx.save(); bodyClip(ctx); ctx.clip(view.bodyCover);
       ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.fillRect(100, BODY_TOP, 170, 60);
       ctx.restore();
       ctx.save(); bodyClip(ctx);
-      ctx.setLineDash([2, 1.6]); ctx.lineWidth = 0.6; ctx.strokeStyle = "rgba(22,22,24,0.45)"; ctx.stroke(view.coverOnBody);
+      ctx.setLineDash([2, 1.6]); ctx.lineWidth = 0.6; ctx.strokeStyle = "rgba(22,22,24,0.45)"; ctx.stroke(view.bodyCover);
       ctx.restore();
     }
     for (const name of SHEET_PARTS) {
@@ -313,8 +314,8 @@ function start() {
       ctx.save(); ctx.clip(below); ctx.clip(view.cover); ctx.stroke(view.outline); ctx.restore();
       ctx.save(); ctx.clip(below); ctx.clip(view.outline); ctx.stroke(view.cover); ctx.restore();
       // The body's: its outline from its top down, and the straight top.
-      ctx.save(); ctx.beginPath(); ctx.rect(0, BODY_TOP, 400, 400); ctx.clip(); ctx.stroke(view.restOutline); ctx.restore();
-      ctx.save(); ctx.clip(view.restOutline); ctx.beginPath(); ctx.moveTo(0, BODY_TOP); ctx.lineTo(400, BODY_TOP); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.beginPath(); ctx.rect(0, BODY_TOP, 400, 400); ctx.clip(); ctx.stroke(view.bodyEdge); ctx.restore();
+      ctx.save(); ctx.clip(view.bodyEdge); ctx.beginPath(); ctx.moveTo(0, BODY_TOP); ctx.lineTo(400, BODY_TOP); ctx.stroke(); ctx.restore();
     }
     ctx.fillStyle = "#5c5f66"; ctx.font = `600 5.4px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
     for (const name of SHEET_PARTS) {
