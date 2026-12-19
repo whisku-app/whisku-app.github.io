@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
-  <link rel="stylesheet" href="/assets/look/look.css?v=c5cbb8b25d">
+  <link rel="stylesheet" href="/assets/look/look.css?v=f2b19082d9">
 </head>
 <body>
   <a class="skip" href="#main">Saltar al contenido</a>
@@ -76,6 +76,14 @@
         <div class="look-main">
           <div class="look-sheet card">
             <canvas id="look-sheet" aria-label="Pinta aquí: cada parte del gato, extendida"></canvas>
+            <div class="look-turn" role="group" aria-label="Girar la cabeza">
+              <span>Girar la cabeza</span>
+              <button type="button" data-turn="left" aria-label="A la izquierda" title="A la izquierda">◀</button>
+              <button type="button" data-turn="up" aria-label="Hacia arriba" title="Hacia arriba">▲</button>
+              <button type="button" data-turn="front" aria-label="De frente" title="De frente">●</button>
+              <button type="button" data-turn="down" aria-label="Hacia abajo" title="Hacia abajo">▼</button>
+              <button type="button" data-turn="right" aria-label="A la derecha" title="A la derecha">▶</button>
+            </div>
           </div>
           <div class="look-cat card">
             <canvas id="look-cat" role="img" aria-label="Tu gato, con el estilo"></canvas>

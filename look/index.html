@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
-  <link rel="stylesheet" href="/assets/look/look.css?v=c5cbb8b25d">
+  <link rel="stylesheet" href="/assets/look/look.css?v=f2b19082d9">
   <script>
     // Send a visitor to the page in their language: the one they picked before, or else their browser's.
     (function () {
@@ -93,6 +93,14 @@
         <div class="look-main">
           <div class="look-sheet card">
             <canvas id="look-sheet" aria-label="Paint here: every part of the cat, laid flat"></canvas>
+            <div class="look-turn" role="group" aria-label="Turn the head">
+              <span>Turn the head</span>
+              <button type="button" data-turn="left" aria-label="Turn left" title="Turn left">◀</button>
+              <button type="button" data-turn="up" aria-label="Look up" title="Look up">▲</button>
+              <button type="button" data-turn="front" aria-label="Face front" title="Face front">●</button>
+              <button type="button" data-turn="down" aria-label="Look down" title="Look down">▼</button>
+              <button type="button" data-turn="right" aria-label="Turn right" title="Turn right">▶</button>
+            </div>
           </div>
           <div class="look-cat card">
             <canvas id="look-cat" role="img" aria-label="Your cat, wearing the look"></canvas>

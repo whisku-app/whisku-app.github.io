@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
-  <link rel="stylesheet" href="/assets/look/look.css?v=c5cbb8b25d">
+  <link rel="stylesheet" href="/assets/look/look.css?v=f2b19082d9">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -76,6 +76,14 @@
         <div class="look-main">
           <div class="look-sheet card">
             <canvas id="look-sheet" aria-label="在这里涂色：小猫的每个部位都平铺开了"></canvas>
+            <div class="look-turn" role="group" aria-label="转动头部">
+              <span>转动头部</span>
+              <button type="button" data-turn="left" aria-label="向左转" title="向左转">◀</button>
+              <button type="button" data-turn="up" aria-label="抬头" title="抬头">▲</button>
+              <button type="button" data-turn="front" aria-label="看正前方" title="看正前方">●</button>
+              <button type="button" data-turn="down" aria-label="低头" title="低头">▼</button>
+              <button type="button" data-turn="right" aria-label="向右转" title="向右转">▶</button>
+            </div>
           </div>
           <div class="look-cat card">
             <canvas id="look-cat" role="img" aria-label="穿上这套造型的小猫"></canvas>

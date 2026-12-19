@@ -4,11 +4,11 @@
 
 import { CatPhysics } from "../cat/physics.js";
 import { catOutline, drawCatLayer, legColors } from "../cat/renderer.js";
-import { LookPaint, headBallPoint } from "../cat/lookpaint.js";
+import { LookPaint } from "../cat/lookpaint.js";
 import { PART_INFO, LIMITS, centi, cleanName, doubleArea, partSummary, readLook, serializeLook, problemLines } from "../cat/lookfile.js";
 import { FONT } from "../cat/text.js";
-import { RES, MID, BOUNDS, SHEET_PARTS, GROW, HC, HEAD_MAP, BODY_DROP, EAR_LIFT, makeParts, partAt, dab, recount, refreshLayer,
-  rasterizeShapes } from "./sheet.js";
+import { RES, MID, BOUNDS, SHEET_PARTS, GROW, makeParts, partAt, dab, recount, refreshLayer, rasterizeShapes } from "./sheet.js";
+import { CatView } from "./view.js";
 import { rings, simplify, colorMasks } from "./trace.js";
 import { LiveCat } from "./livecat.js";
 
@@ -30,11 +30,11 @@ function start() {
   const TOLERANCES = [0.7, 1, 1.4, 2, 2.8, 4];   // how far (in paint pixels) straightened edges may stray, tried in turn
 
   const rest = new CatPhysics();   // the cat at rest, as the sheet shows it
-  const restOutline = catOutline(rest);
-  const parts = makeParts(restOutline);
-  let headBase = null, headOver = null;   // the head map's pictures (renderHeadMap)
+  const parts = makeParts(catOutline(rest));
+  const view = new CatView(parts);   // the cat as the sheet shows it, its head turned by ◀ ▶ ▲ ▼
+  let headDirty = true;               // the head's paint picture needs drawing again
   const sheet = $("look-sheet"), sctx = sheet.getContext("2d");
-  const base = document.createElement("canvas");
+  const baseBack = document.createElement("canvas"), baseFront = document.createElement("canvas");   // ears; body and strips
   const live = new LiveCat($("look-cat"));
 
   // ---- State ----
@@ -84,6 +84,7 @@ function start() {
   const colorsLook = () => new LookPaint({ base: state.base, colors: state.colors, parts: {} });
 
   function changed({ base: baseToo = false } = {}) {
+    headDirty = true;
     if (baseToo) renderBase();
     live.look = new LookPaint(currentLook());
     updateStatus(); drawSoon(); saveSoon();
@@ -162,29 +163,14 @@ function start() {
   const place = (ctx) => ctx.setTransform(k, 0, 0, k, -BOUNDS.x * k, -BOUNDS.y * k);
   const css = (c, a) => `rgba(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)},${a === undefined ? c[3] : a})`;
 
-  // The base cat under the paint: the resting cat's ears and body, and the legs and tail in their own colors.
+  // The base cat under the paint, as the sheet shows it (head turned): its ears behind, its body (with the head), and
+  // the legs and tail in their own colors.
   function renderBase() {
-    base.width = sheet.width; base.height = sheet.height;
-    const ctx = base.getContext("2d"), look = colorsLook(), coat = COATS[state.base];
-    place(ctx);
-    for (const sign of [-1, 1]) {
-      ctx.save();
-      ctx.beginPath(); ctx.rect(sign < 0 ? 0 : MID, 0, MID, 400); ctx.clip();
-      ctx.translate(sign * EAR_LIFT.x, EAR_LIFT.y);
-      drawCatLayer(ctx, rest, coat, look, "ears");
-      ctx.restore();
-    }
-    // The body: the resting cat moved down, from the middle of its head down; plain fur where the head covers it.
-    const lc = legColors(coat, look), fur = lc.coat === "orangeWhite" ? lc.limb : lc.body;
-    ctx.save(); ctx.beginPath(); ctx.rect(0, HC.y + BODY_DROP, 400, 300); ctx.clip(); ctx.translate(0, BODY_DROP);
-    drawCatLayer(ctx, rest, coat, look, "body"); ctx.restore();
-    const cover = parts.belly.headCover;
-    ctx.save(); parts.belly.clip(ctx);
-    ctx.beginPath(); ctx.ellipse(cover.x, cover.y, cover.rx, cover.ry, 0, 0, Math.PI); ctx.fillStyle = css(fur); ctx.fill();
-    ctx.restore();
-    // The head: its ball laid out flat.
-    renderHeadMap(look, coat, fur);
-    ctx.drawImage(headBase, HEAD_MAP.x, HEAD_MAP.y, HEAD_MAP.w, HEAD_MAP.h);
+    for (const c of [baseBack, baseFront]) { c.width = sheet.width; c.height = sheet.height; }
+    const look = colorsLook(), coat = COATS[state.base], back = baseBack.getContext("2d"), ctx = baseFront.getContext("2d");
+    place(back); drawCatLayer(back, view.cat, coat, look, "ears");
+    place(ctx); drawCatLayer(ctx, view.cat, coat, look, "body");
+    const lc = legColors(coat, look);
     for (const name of SHEET_PARTS) {
       const p = parts[name];
       if (p.kind !== "bending") continue;
@@ -205,42 +191,6 @@ function start() {
       }
       ctx.restore();
     }
-  }
-
-  // The head map's pictures: the resting cat's head (fur and marks) and its face (eyes, whiskers, nose, mouth) laid onto
-  // the head ball's map, and a shade where the map doesn't show while the cat looks straight ahead.
-  function renderHeadMap(look, coat, fur) {
-    const S = 4, R = { x: HC.x - 60, y: HC.y - 50, w: 120, h: 100 };   // the head, drawn at S pixels a point
-    const src = document.createElement("canvas");
-    src.width = R.w * S; src.height = R.h * S;
-    const c = src.getContext("2d", { willReadFrequently: true });
-    const layer = (name) => {
-      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, src.width, src.height);
-      c.setTransform(S, 0, 0, S, -R.x * S, -R.y * S);
-      drawCatLayer(c, rest, coat, look, name);
-      return c.getImageData(0, 0, src.width, src.height).data;
-    };
-    const body = layer("body"), face = layer("face");
-    const w = Math.max(1, Math.round(HEAD_MAP.w * k)), h = Math.max(1, Math.round(HEAD_MAP.h * k));
-    const baseImg = new ImageData(w, h), overImg = new ImageData(w, h);
-    const furRGB = fur.slice(0, 3).map((v) => Math.round(v * 255));
-    for (let py = 0; py < h; py++) {
-      for (let px = 0; px < w; px++) {
-        const [x, y, z] = headBallPoint(((px + 0.5) / w) * 100, ((py + 0.5) / h) * 100), i = (py * w + px) * 4;
-        let shown = false;
-        if (z > 0) {
-          const sx = Math.floor((HC.x + x - R.x) * S), sy = Math.floor((HC.y + y - R.y) * S);
-          if (sx >= 0 && sy >= 0 && sx < src.width && sy < src.height) {
-            const j = (sy * src.width + sx) * 4;
-            if (body[j + 3] >= 128) { shown = true; baseImg.data.set([body[j], body[j + 1], body[j + 2], 255], i); }
-            if (face[j + 3]) overImg.data.set([face[j], face[j + 1], face[j + 2], face[j + 3]], i);
-          }
-        }
-        if (!shown) { baseImg.data.set([...furRGB, 255], i); overImg.data.set([228, 242, 252, 150], i); }
-      }
-    }
-    const toCanvas = (img) => { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; cv.getContext("2d").putImageData(img, 0, 0); return cv; };
-    headBase = toCanvas(baseImg); headOver = toCanvas(overImg);
   }
 
   function drawLegMarks(ctx, lc) {
@@ -267,39 +217,43 @@ function start() {
   function drawSoon() { if (!drawQueued) { drawQueued = true; requestAnimationFrame(() => { drawQueued = false; draw(); }); } }
   function draw() {
     const ctx = sctx, coat = COATS[state.base], look = colorsLook();
+    if (headDirty) { view.renderHead(palette); headDirty = false; }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, sheet.width, sheet.height);
-    ctx.drawImage(base, 0, 0);
+    ctx.drawImage(baseBack, 0, 0);
     place(ctx);
     ctx.imageSmoothingEnabled = false;
+    // The ears' paint, moved with the head (behind the head, like the ears).
+    for (const name of ["leftEar", "rightEar"]) {
+      const p = parts[name], e = view.ears[name].toView;
+      if (!p.counts.size) continue;
+      ctx.save(); ctx.clip(view.ears[name].outline); ctx.transform(e.a, e.b, e.c, e.d, e.e, e.f);
+      ctx.drawImage(p.layer, p.box.x, p.box.y, p.w / RES, p.h / RES); ctx.restore();
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(baseFront, 0, 0); place(ctx);
+    // The body's paint, round the head (as in the app), and the legs' and tail's.
+    if (parts.belly.counts.size) {
+      const round = new Path2D(); round.rect(0, 0, 400, 400); round.addPath(view.cover);
+      ctx.save(); parts.belly.clip(ctx); ctx.clip(round, "evenodd");
+      ctx.drawImage(parts.belly.layer, parts.belly.box.x, parts.belly.box.y, parts.belly.w / RES, parts.belly.h / RES); ctx.restore();
+    }
     for (const name of SHEET_PARTS) {
       const p = parts[name];
-      if (!p.counts.size) continue;
+      if (p.kind !== "bending" || !p.counts.size) continue;
       ctx.save(); p.clip(ctx); ctx.drawImage(p.layer, p.box.x, p.box.y, p.w / RES, p.h / RES); ctx.restore();
     }
-    ctx.imageSmoothingEnabled = true;
-    // The face over the head map's paint (as on the cat), and a shade where the head doesn't show at rest.
-    if (headOver) ctx.drawImage(headOver, HEAD_MAP.x, HEAD_MAP.y, HEAD_MAP.w, HEAD_MAP.h);
-    drawLegMarks(ctx, legColors(coat, look));
-    // Outlines (the body's straight top too) and labels.
-    ctx.lineWidth = 0.6; ctx.strokeStyle = "rgba(22,22,24,0.35)";
-    for (const name of SHEET_PARTS) if (name !== "belly") ctx.stroke(parts[name].outline);
-    const top = HC.y + BODY_DROP;
-    ctx.save(); parts.belly.clip(ctx); ctx.lineWidth = 1.2;
-    ctx.stroke(parts.belly.outline); ctx.beginPath(); ctx.moveTo(120, top); ctx.lineTo(248, top); ctx.stroke();
-    // The top of the body is behind the head: paint there shows only round it.
-    const cover = parts.belly.headCover;
-    ctx.beginPath(); ctx.ellipse(cover.x, cover.y, cover.rx, cover.ry, 0, 0, Math.PI);
-    ctx.fillStyle = "rgba(228,242,252,0.62)"; ctx.fill();
-    ctx.setLineDash([1.5, 1.5]); ctx.lineWidth = 0.6; ctx.strokeStyle = "rgba(22,22,24,0.5)"; ctx.stroke();
-    ctx.restore();
-    // The lower part of each ear sits behind the head (the sheet lifts the ears off it): paint there mostly won't show.
-    for (const [name, sign] of [["leftEar", -1], ["rightEar", 1]]) {
-      ctx.save(); ctx.clip(parts[name].outline); ctx.translate(sign * EAR_LIFT.x, EAR_LIFT.y);
-      ctx.fillStyle = "rgba(228,242,252,0.62)"; ctx.fill(restOutline);
-      ctx.setLineDash([1.5, 1.5]); ctx.strokeStyle = "rgba(22,22,24,0.5)"; ctx.lineWidth = 0.6; ctx.stroke(restOutline);
-      ctx.restore();
+    // The head's paint, on its turned ball.
+    if (parts.head.counts.size) {
+      const b = view.headBox();
+      ctx.save(); ctx.clip(view.outline); ctx.drawImage(view.headLayer, b.x, b.y, b.w, b.h); ctx.restore();
     }
+    ctx.imageSmoothingEnabled = true;
+    drawCatLayer(ctx, view.cat, coat, look, "face");
+    drawLegMarks(ctx, legColors(coat, look));
+    // Outlines and labels.
+    ctx.lineWidth = 0.6; ctx.strokeStyle = "rgba(22,22,24,0.35)";
+    for (const name of SHEET_PARTS) if (parts[name].kind === "bending") ctx.stroke(parts[name].outline);
+    ctx.stroke(view.outline);
     ctx.fillStyle = "#5c5f66"; ctx.font = `600 5.4px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
     for (const name of SHEET_PARTS) {
       const p = parts[name];
@@ -315,12 +269,14 @@ function start() {
     // Parts with too much detail, and the part under the brush.
     for (const name of SHEET_PARTS) {
       const t = traced[name];
-      if (!(dirty.has(name) && t && t.over) && name !== focus) continue;
-      const p = parts[name];
-      ctx.save(); p.clip(ctx);
-      ctx.lineWidth = t && t.over && dirty.has(name) ? 2.4 : 1.4;
-      ctx.strokeStyle = t && t.over && dirty.has(name) ? "#d0342c" : "rgba(31,111,174,0.55)";
-      ctx.stroke(p.outline);
+      const over = dirty.has(name) && t && t.over;
+      if (!over && name !== focus) continue;
+      ctx.save();
+      ctx.lineWidth = over ? 2.4 : 1.4;
+      ctx.strokeStyle = over ? "#d0342c" : "rgba(31,111,174,0.55)";
+      if (name === "head") { ctx.clip(view.outline); ctx.stroke(view.cover); }
+      else if (name.endsWith("Ear")) ctx.stroke(view.ears[name].outline);
+      else { parts[name].clip(ctx); ctx.stroke(parts[name].outline); }
       ctx.restore();
     }
     // The brush, and where Mirror paints too.
@@ -331,13 +287,29 @@ function start() {
       ctx.beginPath(); ctx.arc(pointer.x, pointer.y, r, 0, Math.PI * 2); ctx.stroke();
       ctx.strokeStyle = "rgba(255,255,255,0.9)";
       ctx.beginPath(); ctx.arc(pointer.x, pointer.y, r + 0.6, 0, Math.PI * 2); ctx.stroke();
-      const under = partAt(parts, pointer.x, pointer.y);
-      if (state.mirror && under && under.name !== "tail" && Math.abs(pointer.x - MID) > r * 0.5) {
+      const m = state.mirror && mirrorPoint(pointer.x, pointer.y);
+      if (m && Math.hypot(m.x - pointer.x, m.y - pointer.y) > r * 0.5) {
         ctx.setLineDash([1.5, 1.5]); ctx.strokeStyle = "rgba(22,22,24,0.6)";
-        ctx.beginPath(); ctx.arc(2 * MID - pointer.x, pointer.y, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(m.x, m.y, r, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
       }
     }
+  }
+
+  // The part under a sheet point: the head (as seen), an ear (as seen), or a part laid on the sheet.
+  function pickPart(x, y) {
+    if (view.pickHead(x, y)) return parts.head;
+    const e = view.pickEar(x, y);
+    return e ? parts[e.name] : partAt(parts, x, y);
+  }
+  // Where Mirror paints for a sheet point, if anywhere: the other side of the face, the other ear, or the sheet flipped.
+  function mirrorPoint(x, y) {
+    const g = view.pickHead(x, y);
+    if (g) return view.headPoint(100 - g[0], g[1]);
+    const e = view.pickEar(x, y);
+    if (e) return view.ears[e.name === "leftEar" ? "rightEar" : "leftEar"].toView.transformPoint({ x: 2 * MID - e.rest.x, y: e.rest.y });
+    const p = partAt(parts, x, y);
+    return p && p.name !== "tail" ? { x: 2 * MID - x, y } : null;
   }
 
   // ---- Painting ----
@@ -348,22 +320,26 @@ function start() {
   const maxColors = (p) => PART_INFO[p.name].maxShapes;
   function paintAt(x, y) {
     const r = state.size / 2, color = state.tool === "eraser" ? 0 : state.color;
-    for (const pt of state.mirror ? [[x, y], [2 * MID - x, y]] : [[x, y]]) {
-      for (const name of SHEET_PARTS) {   // remember a part's paint before its first change in this stroke
-        const p = parts[name];
-        if (stroke.before.has(name)) continue;
-        if (pt[0] + r >= p.box.x && pt[0] - r <= p.box.x + p.box.w && pt[1] + r >= p.box.y && pt[1] - r <= p.box.y + p.box.h) stroke.before.set(name, p.paint.slice());
-      }
+    for (const name of SHEET_PARTS) {   // remember a part's paint before its first change in this stroke
+      const p = parts[name];
+      if (stroke.before.has(name)) continue;
+      const near = (px, py) => px + r >= p.box.x && px - r <= p.box.x + p.box.w && py + r >= p.box.y && py - r <= p.box.y + p.box.h;
+      if (p.throughView || near(x, y) || (state.mirror && near(2 * MID - x, y))) stroke.before.set(name, p.paint.slice());
     }
-    const skipMirror = new Set(["tail"]);
-    const results = [dab(parts, x, y, r, color, maxColors, null)];
-    if (state.mirror) results.push(dab(parts, 2 * MID - x, y, r, color, maxColors, skipMirror));
+    // Body paint only where the head doesn't cover it (there the brush paints the head); Mirror paints exactly the
+    // mirror image of what the brush paints.
+    const shown = (p, sx, sy) => p.name !== "belly" || !view.pickHead(sx, sy);
+    const results = [dab(parts, x, y, r, color, maxColors, null, shown)];
+    if (state.mirror) results.push(dab(parts, 2 * MID - x, y, r, color, maxColors, new Set(["tail"]), (p, sx, sy) => shown(p, 2 * MID - sx, sy)));
+    const head = view.dabHead(x, y, r, color, maxColors, state.mirror), ears = view.dabEars(x, y, r, color, maxColors, state.mirror);
+    results.push({ changed: head.changed ? ["head"] : [], full: head.full ? ["head"] : [] }, ears);
     const touched = new Set();
     for (const { changed: c, full } of results) {
       for (const n of c) touched.add(n);
       for (const n of full) stroke.full.add(n);
     }
     for (const n of touched) { dirty.add(n); stroke.changed.add(n); refreshLayer(parts[n], palette); }
+    if (touched.has("head")) headDirty = true;
     if (touched.size) { traceSoon(touched); drawSoon(); }
   }
   // One finger (or pen, or mouse) paints at a time: others are ignored until it lifts.
@@ -378,7 +354,7 @@ function start() {
   sheet.addEventListener("pointermove", (e) => {
     const pt = toSheet(e);
     pointer = pt;
-    const under = partAt(parts, pt.x, pt.y);
+    const under = pickPart(pt.x, pt.y);
     if (under && under.name !== focus) { focus = under.name; updateStatus(); }
     if (stroke && e.pointerId === stroke.id) {
       const d = Math.hypot(pt.x - stroke.last.x, pt.y - stroke.last.y), step = Math.max(0.5, state.size / 4);
@@ -511,12 +487,24 @@ function start() {
     editor.querySelectorAll("[data-pose]").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
   }));
 
+  // ---- Turning the head (to paint its sides) ----
+  const turnStep = 0.5;   // two steps reach as far as the cat ever turns
+  function turnHead(hy, hp) { view.set(hy, hp); headDirty = true; renderBase(); drawSoon(); }
+  editor.querySelectorAll("[data-turn]").forEach((b) => b.addEventListener("click", () => turn(b.dataset.turn)));
+  function turn(where) {
+    if (where === "front") turnHead(0, 0);
+    else turnHead(view.hy + (where === "left" ? -turnStep : where === "right" ? turnStep : 0),
+                  view.hp + (where === "up" ? -turnStep : where === "down" ? turnStep : 0));
+  }
+
   document.addEventListener("keydown", (e) => {
     if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== "range" && e.target.type !== "checkbox") return;
     const mod = e.metaKey || e.ctrlKey, key = e.key.toLowerCase();
     if (mod && key === "z") { e.preventDefault(); if (e.shiftKey) doRedo(); else doUndo(); }
     else if (mod && key === "y") { e.preventDefault(); doRedo(); }
     else if (mod || e.altKey) return;
+    else if (key === "arrowleft" || key === "arrowright" || key === "arrowup" || key === "arrowdown") { e.preventDefault(); turn(key.slice(5)); }
+    else if (key === "0") turn("front");
     else if (key === "b") setTool("brush");
     else if (key === "e") setTool("eraser");
     else if (key === "[" || key === "]") { size.value = String(Number(size.value) + (key === "]" ? 1 : -1)); size.dispatchEvent(new Event("input")); }
@@ -575,8 +563,9 @@ function start() {
   function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 600); }
   function save() {
     const paint = {};
-    for (const name of SHEET_PARTS) if (parts[name].counts.size) paint[name] = runs(parts[name].paint);
-    const data = { v: 1, name: state.name, base: state.base, colors: state.colors, palette: palette.slice(1), paint,
+    const sizes = {};
+    for (const name of SHEET_PARTS) if (parts[name].counts.size) { paint[name] = runs(parts[name].paint); sizes[name] = [parts[name].w, parts[name].h]; }
+    const data = { v: 1, name: state.name, base: state.base, colors: state.colors, palette: palette.slice(1), paint, sizes,
                    original, hidden, dirty: [...dirty] };
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
   }
@@ -591,8 +580,8 @@ function start() {
       palette = [null, ...(data.palette || [])];
       paletteIndex = new Map(palette.slice(1).map((c, i) => [c.join(","), i + 1]));
       for (const [name, text] of Object.entries(data.paint || {})) {
-        const p = parts[name];
-        if (!p) continue;
+        const p = parts[name], size = (data.sizes || {})[name];
+        if (!p || !size || size[0] !== p.w || size[1] !== p.h) continue;   // saved by an older layout: left out
         unruns(text, p.paint); recount(p); refreshLayer(p, palette);
       }
       original = data.original || {}; hidden = data.hidden || {}; dirty = new Set(data.dirty || []);

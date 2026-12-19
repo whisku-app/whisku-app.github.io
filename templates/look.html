@@ -58,6 +58,14 @@
         <div class="look-main">
           <div class="look-sheet card">
             <canvas id="look-sheet" aria-label="{{look.sheetLabel}}"></canvas>
+            <div class="look-turn" role="group" aria-label="{{look.turnHead}}">
+              <span>{{look.turnHead}}</span>
+              <button type="button" data-turn="left" aria-label="{{look.turn.left}}" title="{{look.turn.left}}">◀</button>
+              <button type="button" data-turn="up" aria-label="{{look.turn.up}}" title="{{look.turn.up}}">▲</button>
+              <button type="button" data-turn="front" aria-label="{{look.turn.front}}" title="{{look.turn.front}}">●</button>
+              <button type="button" data-turn="down" aria-label="{{look.turn.down}}" title="{{look.turn.down}}">▼</button>
+              <button type="button" data-turn="right" aria-label="{{look.turn.right}}" title="{{look.turn.right}}">▶</button>
+            </div>
           </div>
           <div class="look-cat card">
             <canvas id="look-cat" role="img" aria-label="{{look.catLabel}}"></canvas>

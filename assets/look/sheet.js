@@ -1,8 +1,7 @@
-// The paint sheet: every part of the cat laid flat, in cat points (as on the cat's 360 × 320 canvas). The head is its
-// ball laid out flat like a map (the face in the middle, the sides and the top of the head round it); the body is the
-// resting cat from the front, from the middle of the head down (the head covers its top) with the tucked hind paws;
-// the ears sit above the head, the legs and the tail are laid out straight. The sheet is symmetric about x = 184, the
-// cat's middle, so Mirror only flips x.
+// The paint sheet, in cat points (as on the cat's 360 × 320 canvas): the resting cat itself in the middle (its head,
+// ears and body, painted as they look; the editor turns the head), and the legs and the tail laid out straight beside
+// it. The head's paint is kept on its ball's map (HEAD_MAP, not shown: the editor maps the brush onto the turned ball),
+// the ears' and body's paint where they sit at rest. The sheet is symmetric about x = 184, the cat's middle.
 
 import { restEar, TUCKED_PAWS } from "../cat/lookpaint.js";
 
@@ -10,15 +9,15 @@ export const RES = 2;            // paint pixels per cat point
 export const MID = 184;          // the mirror line
 export const HC = { x: 184, y: 126 };   // the resting head center (with no breath)
 const SEAT = { x: 184, y: 226 };
-export const HEAD_MAP = { x: 184 - 166 / 2, y: 46, w: 166, h: 93 };   // the head grid at its size at rest (166 × 93)
-export const BODY_DROP = 23;     // the body sits this much lower on the sheet than on the cat
-const BODY_TOP = HC.y + BODY_DROP;   // the body's top on the sheet: level with the middle of the head (v −50)
-export const EAR_LIFT = { x: 4, y: -82 };
-const LEG = { w: 16, h: 60, top: 151 }, TAIL = { x: 149, y: 279, w: 70, h: 11 };
+// Where the head's paint is kept: its grid at its size at rest (166 × 93), in a space of its own off the sheet.
+export const HEAD_MAP = { x: 1000, y: 0, w: 166, h: 93 };
+const BODY_TOP = HC.y;           // the body's paint reaches up to the middle of the head (v −50); the head covers it there
+const EAR_LIFT = { x: 0, y: 0 };
+const LEG = { w: 16, h: 60, top: 128 }, TAIL = { x: 149, y: 256, w: 70, h: 11 };
 // The paw, as in the poses: it fills the last quarter of the leg (u 76–100) and is about a quarter wider than the leg
 // (the sitting paw is 19 points wide on a 15-point leg), so paint there reaches past the leg's edges (v below 0, above 100).
 const PAW = { from: 0.76, wide: 1.26 };
-export const BOUNDS = { x: 50, y: -14, w: 268, h: 310 };
+export const BOUNDS = { x: 50, y: 60, w: 268, h: 214 };
 const GROW = 3;                  // pixels paint is grown past the part's outline before tracing
 
 // Only the right hind leg: it's the one that stretches out to press a key. (No pose shows the left one.)
@@ -55,31 +54,29 @@ function earPath(isLeft) {
 /** Builds the sheet's parts. `outline` is the resting cat's outline (renderer.catOutline). */
 export function makeParts(outline) {
   const parts = {};
-  // The head: its ball laid out flat, a rectangle.
+  // The head: its ball's map, a rectangle off the sheet (painted through the turned ball, see editor.js).
   const M = HEAD_MAP, headOutline = new Path2D();
   headOutline.rect(M.x, M.y, M.w, M.h);
   parts.head = {
     name: "head", kind: "surface", box: { x: M.x - 3, y: M.y - 3, w: M.w + 6, h: M.h + 6 }, outline: headOutline,
     toGrid: (x, y) => [((x - M.x) / M.w) * 100, ((y - M.y) / M.h) * 100],
     fromGrid: (u, v) => [M.x + (u / 100) * M.w, M.y + (v / 100) * M.h],
-    clip: (ctx) => ctx.clip(headOutline),
+    clip: (ctx) => ctx.clip(headOutline), throughView: true,
   };
   // The body: the cat's outline from the middle of the head down, with the tucked hind paws (both go round the same
-  // way, so they add up), moved down by BODY_DROP.
-  const bellyOutline = new Path2D();
-  bellyOutline.addPath(outline, new DOMMatrix([1, 0, 0, 1, 0, BODY_DROP]));
+  // way, so they add up).
+  const bellyOutline = new Path2D(outline);
   for (const paw of TUCKED_PAWS) {
-    const cx = SEAT.x + paw.x + paw.w / 2, cy = SEAT.y + BODY_DROP + paw.y + paw.h / 2;
+    const cx = SEAT.x + paw.x + paw.w / 2, cy = SEAT.y + paw.y + paw.h / 2;
     bellyOutline.moveTo(cx + paw.w / 2, cy);
     bellyOutline.ellipse(cx, cy, paw.w / 2, paw.h / 2, 0, 0, Math.PI * 2);
   }
   parts.belly = {
     name: "belly", kind: "surface", box: { x: 128, y: BODY_TOP - 2, w: 112, h: SEAT.y + 18 - HC.y + 2 }, outline: bellyOutline,
     region: (x, y) => y >= BODY_TOP,
-    toGrid: (x, y) => [(x - SEAT.x + 52) / 1.04, (y - BODY_DROP - SEAT.y + 62) / 0.76],
-    fromGrid: (u, v) => [SEAT.x - 52 + u * 1.04, SEAT.y - 62 + v * 0.76 + BODY_DROP],
+    toGrid: (x, y) => [(x - SEAT.x + 52) / 1.04, (y - SEAT.y + 62) / 0.76],
+    fromGrid: (u, v) => [SEAT.x - 52 + u * 1.04, SEAT.y - 62 + v * 0.76],
     clip: (ctx) => { ctx.beginPath(); ctx.rect(120, BODY_TOP, 128, 200); ctx.clip(); ctx.clip(bellyOutline); },
-    headCover: { x: HC.x, y: BODY_TOP, rx: 46, ry: 30 },   // what the head covers at rest (the ball's lower half)
   };
   for (const isLeft of [true, false]) {
     const name = isLeft ? "leftEar" : "rightEar", { path, off } = earPath(isLeft), [inner, outer, tip] = restEar(isLeft);
@@ -89,7 +86,7 @@ export function makeParts(outline) {
     const det = ax * by - bx * ay;
     parts[name] = {
       name, kind: "ear", outline: path,
-      box: { x: isLeft ? 128 : 192, y: -16, w: 48, h: 72 },
+      box: { x: isLeft ? 128 : 192, y: 66, w: 48, h: 72 }, throughView: true,
       toGrid: (x, y) => { const lx = x - off.x - inner.x, ly = y - off.y - inner.y; return [(lx * by - ly * bx) / det, (ax * ly - ay * lx) / det]; },
       fromGrid: (u, v) => [off.x + inner.x + ax * u + bx * v, off.y + inner.y + ay * u + by * v],
       clip: (ctx) => ctx.clip(path),
@@ -154,9 +151,10 @@ function setUpRaster(part) {
   part.counts = new Map();
 }
 
-/** The part under a sheet point, if any. */
+/** The part under a sheet point, if any (of the parts laid on the sheet: not the head and ears, see editor.js). */
 export function partAt(parts, x, y) {
   for (const name of SHEET_PARTS) {
+    if (parts[name].throughView) continue;
     const p = parts[name], px = Math.floor((x - p.box.x) * RES), py = Math.floor((y - p.box.y) * RES);
     if (px >= 0 && py >= 0 && px < p.w && py < p.h && p.inside[py * p.w + px]) return p;
   }
@@ -164,14 +162,15 @@ export function partAt(parts, x, y) {
 }
 
 /**
- * Paints a round dab of `color` (0 erases) on every part it touches, except parts in `skip`. Returns the parts it
- * changed and the parts it left alone because they already have `maxColors(part)` other colors.
+ * Paints a round dab of `color` (0 erases) on every part laid on the sheet that it touches, except parts in `skip` and
+ * pixels `allow(part, x, y)` refuses. Returns the parts it changed and the parts it left alone because they already
+ * have `maxColors(part)` other colors.
  */
-export function dab(parts, x, y, radius, color, maxColors, skip) {
+export function dab(parts, x, y, radius, color, maxColors, skip, allow) {
   const changed = new Set(), full = new Set();
   for (const name of SHEET_PARTS) {
     const p = parts[name];
-    if (skip && skip.has(name)) continue;
+    if (p.throughView || (skip && skip.has(name))) continue;
     const bx = (x - p.box.x) * RES, by = (y - p.box.y) * RES, r = radius * RES;
     const x0 = Math.max(0, Math.floor(bx - r)), x1 = Math.min(p.w - 1, Math.ceil(bx + r));
     const y0 = Math.max(0, Math.floor(by - r)), y1 = Math.min(p.h - 1, Math.ceil(by + r));
@@ -191,6 +190,7 @@ export function dab(parts, x, y, radius, color, maxColors, skip) {
         if ((px + 0.5 - bx) ** 2 + (py + 0.5 - by) ** 2 > r * r) continue;
         const i = py * p.w + px;
         if (!p.inside[i] || p.paint[i] === color) continue;
+        if (allow && !allow(p, p.box.x + (px + 0.5) / RES, p.box.y + (py + 0.5) / RES)) continue;
         const old = p.paint[i];
         if (old) { const n = p.counts.get(old) - 1; if (n) p.counts.set(old, n); else p.counts.delete(old); }
         if (color) p.counts.set(color, (p.counts.get(color) || 0) + 1);

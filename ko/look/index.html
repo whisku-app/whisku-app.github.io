@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
-  <link rel="stylesheet" href="/assets/look/look.css?v=c5cbb8b25d">
+  <link rel="stylesheet" href="/assets/look/look.css?v=f2b19082d9">
 </head>
 <body>
   <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -76,6 +76,14 @@
         <div class="look-main">
           <div class="look-sheet card">
             <canvas id="look-sheet" aria-label="여기에 칠하세요: 고양이의 모든 부위를 펼쳐 놓았어요"></canvas>
+            <div class="look-turn" role="group" aria-label="머리 돌리기">
+              <span>머리 돌리기</span>
+              <button type="button" data-turn="left" aria-label="왼쪽으로" title="왼쪽으로">◀</button>
+              <button type="button" data-turn="up" aria-label="위로" title="위로">▲</button>
+              <button type="button" data-turn="front" aria-label="정면" title="정면">●</button>
+              <button type="button" data-turn="down" aria-label="아래로" title="아래로">▼</button>
+              <button type="button" data-turn="right" aria-label="오른쪽으로" title="오른쪽으로">▶</button>
+            </div>
           </div>
           <div class="look-cat card">
             <canvas id="look-cat" role="img" aria-label="이 외형을 입은 고양이"></canvas>
