@@ -95,7 +95,8 @@ export class LiveCat {
       lastKeyTime = this.poseStart - 200;
     }
     const rect = this.canvas.getBoundingClientRect(), s = this.scale;
-    const cursor = this.pointer && pose !== "sleep"
+    // Sitting faces forward, so the cat shows the paint just as the sheet does; the other poses turn the head.
+    const cursor = this.pointer && pose !== "sleep" && pose !== "sit"
       ? { x: (this.pointer.x - rect.left) + CROP.x * s, y: (this.pointer.y - rect.top) + CROP.y * s } : null;
     cat.step(dt, { now: t, activeKeys: this.keys, orderedKeys: this.order, cursor, canvasScale: s, mouseVel,
       leftDown, rightDown: false, lastMouseMove, lastMouseClick: -100, lastKeyTime, kpm: pose === "type" ? 240 : 0 });

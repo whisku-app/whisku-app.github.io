@@ -13,6 +13,9 @@ const SPLIT = 165;               // head paint above, belly paint below (their g
 export const HEAD_LIFT = 12;     // the head sits this much higher on the sheet than on the cat
 export const EAR_LIFT = { x: 4, y: -20 - HEAD_LIFT };
 const LEG = { w: 16, h: 60, top: 128 }, TAIL = { x: 149, y: 256, w: 70, h: 11 };
+// The paw, as in the poses: it fills the last quarter of the leg (u 76–100) and is about a quarter wider than the leg
+// (the sitting paw is 19 points wide on a 15-point leg), so paint there reaches past the leg's edges (v below 0, above 100).
+const PAW = { from: 0.76, wide: 1.26 };
 export const BOUNDS = { x: 50, y: 36, w: 268, h: 238 };
 const GROW = 3;                  // pixels paint is grown past the part's outline before tracing
 
@@ -90,10 +93,14 @@ export function makeParts(outline) {
     };
   }
   for (const [name, x0] of Object.entries(COLUMNS)) {
-    const left = name.startsWith("left"), r = LEG.w / 2;
+    const left = name.startsWith("left");
+    // One outline: down the leg's sides to where they meet the paw, then round the paw.
+    const pawRy = ((1 - PAW.from) * LEG.h) / 2, pawCy = LEG.top + LEG.h - pawRy, pawRx = (LEG.w * PAW.wide) / 2;
+    const c = LEG.w / 2 / pawRx, meet = pawCy - pawRy * Math.sqrt(1 - c * c);
     const path = new Path2D();
-    path.moveTo(x0, LEG.top); path.lineTo(x0 + LEG.w, LEG.top); path.lineTo(x0 + LEG.w, LEG.top + LEG.h - r);
-    path.arc(x0 + r, LEG.top + LEG.h - r, r, 0, Math.PI); path.closePath();
+    path.moveTo(x0, LEG.top); path.lineTo(x0 + LEG.w, LEG.top); path.lineTo(x0 + LEG.w, meet);
+    path.ellipse(x0 + LEG.w / 2, pawCy, pawRx, pawRy, 0, -Math.acos(c), Math.PI + Math.acos(c));
+    path.closePath();
     // u: shoulder or hip (0, top) to the tip of the paw (100, bottom); v: the inner edge (toward the cat's middle) to
     // the outer one.
     parts[name] = {

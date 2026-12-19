@@ -92,7 +92,6 @@ function start() {
   // hole), or the color with the most paint first; each with straighter and straighter edges.
   function tracePart(p) {
     if (!p.counts.size) return { shapes: [], summary: partSummary(p.name, []), over: false };
-    const bending = p.kind === "bending";
     let best = null;
     for (const order of ["spread", "amount"]) {
       const masks = colorMasks(p.paint, p.inside, p.growInto, p.w, p.h, GROW, order);
@@ -101,7 +100,7 @@ function start() {
         for (const { color, mask } of masks) {
           const list = [];
           for (const ring of rings(mask, p.w, p.h)) {
-            const points = toGrid(p, simplify(ring, tolerance), bending);
+            const points = toGrid(p, simplify(ring, tolerance));
             if (points) list.push(points);
           }
           if (list.length) shapes.push({ fill: toColor(palette[color]), smooth: false, points: list[0], holes: list.slice(1) });
@@ -116,13 +115,12 @@ function start() {
     return best;
   }
   const overBy = (s) => Math.max(0, s.drawnPoints / s.maxDrawnPoints - 1) + Math.max(0, s.doubleArea / (s.maxArea * 20000) - 1);
-  // Paint pixels → the part's grid, in hundredths. Legs and the tail stay on their grid (0–100), so paint that
-  // stays clear of the paw or the tip needs no clipping in the app.
-  function toGrid(p, ring, clamp) {
+  // Paint pixels → the part's grid, in hundredths. (Paint that reaches a leg's edge goes on a little past it, so it
+  // also covers the wider paw; the app cuts it off at the real outline.)
+  function toGrid(p, ring) {
     const out = [];
     for (const [px, py] of ring) {
       let [u, v] = p.toGrid(p.box.x + px / RES, p.box.y + py / RES);
-      if (clamp) { u = Math.max(0, Math.min(100, u)); v = Math.max(0, Math.min(100, v)); }
       u = Math.max(LIMITS.minCoordinate, Math.min(LIMITS.maxCoordinate, centi(u) / 100));
       v = Math.max(LIMITS.minCoordinate, Math.min(LIMITS.maxCoordinate, centi(v) / 100));
       const last = out[out.length - 1];
@@ -193,7 +191,7 @@ function start() {
       } else if (lc.patterned) {
         g.addColorStop(0, css(lc.limb)); g.addColorStop(0.72, css(lc.limb)); g.addColorStop(0.72, css(lc.paw)); g.addColorStop(1, css(lc.paw));
       } else { g.addColorStop(0, css(lc.limb)); g.addColorStop(1, css(lc.limb)); }
-      ctx.fillStyle = g; ctx.fillRect(x0, y0, w, h);
+      ctx.fillStyle = g; ctx.fillRect(x0 - 4, y0, w + 8, h);   // the paw is wider than the leg
       if (tail && lc.patterned) {
         ctx.fillStyle = css(lc.tailRing);
         for (const t of [0.5, 0.78]) ctx.fillRect(x0 + w * t - 1.75, y0, 3.5, h);
