@@ -15,7 +15,7 @@
 
 .look-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 340px); gap: 14px; align-items: start; }
 .look-sheet, .look-cat { background: var(--panel); }
-.look-sheet canvas { display: block; width: 100%; aspect-ratio: 268 / 238; touch-action: none; cursor: none; }
+.look-sheet canvas { display: block; width: 100%; aspect-ratio: 268 / 310; touch-action: none; cursor: none; }
 .look-cat canvas { display: block; width: 100%; aspect-ratio: 320 / 276; }
 .look-poses { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 0 10px 12px; }
 

@@ -1,7 +1,7 @@
 // A look (a .whiskulook file read by lookfile.js), ready to draw: the same steps as the app's LookPaint.swift.
 // Every shape is cut into points once, exactly as the checker counts them; drawing then only moves points: the belly
-// and ears with one affine transform each, the head point by point around its rounded front, legs and the tail point
-// by point along their bent shape.
+// and ears with one affine transform each, the head point by point as a ball that turns (headBall), legs and the tail
+// point by point along their bent shape.
 
 import { centi, pieces, PART_INFO } from "./lookfile.js";
 
@@ -38,7 +38,9 @@ export class LookPaint {
           // begins; the tail's round tip begins past about 90), so it needs no clip.
           const uMax = part === "tail" ? 90 : 70;
           if (rings.some((r) => r.some(([u, v]) => u < 0 || u > uMax || v < 0 || v > 100))) clip = true;
-        } else if (part !== "head") {   // the head's points move one by one (drawMapped)
+        } else if (part === "head") {
+          piece.ball = rings.map((r) => r.map(([u, v]) => headBallPoint(u, v)));
+        } else {
           piece.rings = rings.map((r) => r.map((g) => restPoint(part, g)));
           const path = new Path2D();
           for (const ring of piece.rings) {
@@ -89,6 +91,35 @@ export class LookPaint {
     }
   }
 
+  /** The head paint on the head ball, turned as the head is this frame (yaw and pitch as for the eyes), tilted and
+   *  moved to the head center. Paint turned behind the ball is cut off along its edge. */
+  drawHead(ctx, center, yaw, pitch, tilt) {
+    const list = this.pieces.head;
+    if (!list) return;
+    const view = new HeadView(yaw, pitch), c = Math.cos(tilt), s = Math.sin(tilt);
+    for (const piece of list) {
+      const path = new Path2D();
+      for (const ring of piece.ball) {
+        for (const run of piece.isStroke ? view.visibleRuns(ring) : [view.visibleRing(ring)]) {
+          if (run.length < 2) continue;
+          run.forEach(([x, y], i) => { const px = center.x + x * c - y * s, py = center.y + x * s + y * c; if (i) path.lineTo(px, py); else path.moveTo(px, py); });
+          if (!piece.isStroke) path.closePath();
+        }
+      }
+      paintPath(ctx, piece, path);
+    }
+  }
+
+  /** The head ball's edge as seen this frame, added to the path being built (belly paint goes round it). */
+  static addHeadEdge(ctx, center, yaw, pitch, tilt) {
+    const view = new HeadView(yaw, pitch), c = Math.cos(tilt), s = Math.sin(tilt);
+    for (let i = 0; i < 72; i++) {
+      const [x, y] = view.edge((i / 72) * 2 * Math.PI), px = center.x + x * c - y * s, py = center.y + x * s + y * c;
+      if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+    }
+    ctx.closePath();
+  }
+
   /** The belly's paint on the tucked hind paws (the caller has moved to body-local space and clipped to the paws). */
   drawPawPaint(ctx) { for (const piece of this.pawPieces) paintPath(ctx, piece, piece.path); }
 }
@@ -97,11 +128,84 @@ export class LookPaint {
  *  paint. */
 export const TUCKED_PAWS = [{ x: -35, y: 3, w: 17, h: 11 }, { x: 18, y: 3, w: 17, h: 11 }];
 
-/** How much a head-local point of the head paint turns with the head (see the app's LookPaint.swift headTurn): 1 in
- *  the middle of the face (it moves like the eyes), easing to 0 at the edge, where the outline hardly moves. */
-export function headTurn(x, y) {
-  const t = Math.min(1, Math.max(0, (1 - Math.hypot(x / 46, y / 40)) / 0.45));
-  return t * t * (3 - 2 * t);
+/** The head paint's ball (see the app's LookPaint.swift HeadBall: part of the look format): an egg shape round the head
+ *  center, 46 to each side, 40 up, 30 down to under the chin, 29.6 deep (the eyes sit on it). Laid out flat, u runs round
+ *  it from 100° left of the middle of the face (0) to 100° right (100), v from 75° up (0) to under the chin (100). */
+export const HEAD_BALL = { side: 46, up: 40, down: 30, deep: 29.6, round: 100, top: -75, bottom: 90 };
+
+/** A head grid point on the ball, head-local [x, y, z] (z toward the viewer). */
+export function headBallPoint(u, v) {
+  const B = HEAD_BALL, th = ((u / 100 - 0.5) * 2 * B.round * Math.PI) / 180, ph = ((B.top + (v / 100) * (B.bottom - B.top)) * Math.PI) / 180;
+  return [B.side * Math.sin(th) * Math.cos(ph), (ph < 0 ? B.up : B.down) * Math.sin(ph), B.deep * Math.cos(th) * Math.cos(ph)];
+}
+
+const wrap = (a) => { let d = a % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
+
+/** The ball turned as the head is (the same turn as projectHead3D). */
+export class HeadView {
+  constructor(yaw, pitch) { this.cy = Math.cos(yaw); this.sy = Math.sin(yaw); this.cp = Math.cos(pitch); this.sp = Math.sin(pitch); }
+
+  turn([x, y, z]) {
+    const x1 = x * this.cy + z * this.sy, z1 = -x * this.sy + z * this.cy;
+    return [x1, y * this.cp + z1 * this.sp, -y * this.sp + z1 * this.cp];
+  }
+
+  /** The ball's edge as seen now, in the direction `angle` from the center. */
+  edge(angle) {
+    const ca = Math.cos(angle), sa = Math.sin(angle), B = HEAD_BALL;
+    const x = ca * this.cy - sa * this.sp * this.sy, y = sa * this.cp, z = ca * this.sy + sa * this.sp * this.cy;
+    const r = 1 / Math.sqrt((x / B.side) ** 2 + (y / (y < 0 ? B.up : B.down)) ** 2 + (z / B.deep) ** 2);
+    return [r * ca, r * sa];
+  }
+
+  /** A closed ring as seen: the part in front, and the ball's edge where it goes behind (the way the hidden part goes round). */
+  visibleRing(ring) {
+    const p = ring.map((q) => this.turn(q)), n = p.length;
+    const start = p.findIndex((q) => q[2] >= 0);
+    if (start < 0) return [];
+    if (!p.some((q) => q[2] < 0)) return p.map((q) => [q[0], q[1]]);
+    const out = [];
+    let exitAngle = 0, sweep = 0, last = 0;
+    for (let k = 0; k < n; k++) {
+      const a = p[(start + k) % n], b = p[(start + k + 1) % n];
+      if (a[2] >= 0) out.push([a[0], a[1]]);
+      if ((a[2] >= 0) === (b[2] >= 0)) {
+        if (b[2] < 0) { const ang = Math.atan2(b[1], b[0]); sweep += wrap(ang - last); last = ang; }
+        continue;
+      }
+      const t = a[2] / (a[2] - b[2]), c = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      if (a[2] >= 0) {
+        out.push(c);
+        exitAngle = Math.atan2(c[1], c[0]); last = exitAngle; sweep = 0;
+        const ang = Math.atan2(b[1], b[0]); sweep += wrap(ang - last); last = ang;
+      } else {
+        sweep += wrap(Math.atan2(c[1], c[0]) - last);
+        const steps = Math.max(1, Math.floor(Math.abs(sweep) / ((5 * Math.PI) / 180)));
+        for (let j = 1; j < steps; j++) out.push(this.edge(exitAngle + (sweep * j) / steps));
+        out.push(c);
+      }
+    }
+    return out;
+  }
+
+  /** A line as seen: its pieces in front of the ball. */
+  visibleRuns(line) {
+    const runs = [];
+    let run = [];
+    for (let i = 0; i < line.length; i++) {
+      const a = this.turn(line[i]);
+      if (a[2] >= 0) run.push([a[0], a[1]]);
+      if (i + 1 >= line.length) break;
+      const b = this.turn(line[i + 1]);
+      if ((a[2] >= 0) !== (b[2] >= 0)) {
+        const t = a[2] / (a[2] - b[2]);
+        run.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+        if (a[2] >= 0) { runs.push(run); run = []; }
+      }
+    }
+    if (run.length) runs.push(run);
+    return runs;
+  }
 }
 
 function paintPath(ctx, piece, path) {

@@ -7,7 +7,7 @@ import { KEYCAPS, screenQuadPoint, keyPoint, keycapLegend } from "./keymap.js";
 import { COAT_MARKS } from "./coats.js";
 import { SEAT, MOUSE_BASE, YARN_R, YARN_Y, RIGHT_PAW_REST, smoothstep } from "./physics.js";
 import { FONT } from "./text.js";
-import { LimbGrid, restEar, transform, headTurn, TUCKED_PAWS } from "./lookpaint.js";
+import { LimbGrid, LookPaint, restEar, transform, TUCKED_PAWS } from "./lookpaint.js";
 
 const C = (r, g, b, a = 1) => `rgba(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)},${a})`;
 const hex = (h, a = 1) => C(((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255, a);
@@ -400,20 +400,19 @@ function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
   ctx.restore();
 }
 // A look's belly and head paint (the caller has clipped to the silhouette). The belly moves with the body (affine);
-// the head paint turns like the eyes in the middle of the face and stays with the outline at its edge (headTurn).
+// the head paint lies on the head ball (lookpaint.js headBall), which turns with the head like the eyes.
 function drawLookBody(ctx, seatX, seatY, head, p) {
   if (LOOK.has("belly")) {
     const sy = p.bodySquash.value, sx = 1 + (1 - sy) * 0.55, c = Math.cos(p.bodyTilt.value), s = Math.sin(p.bodyTilt.value);
+    // The head covers the body: belly paint goes round the head ball, not over it.
+    ctx.save();
+    ctx.beginPath(); ctx.rect(-1000, -1000, 3000, 3000);
+    LookPaint.addHeadEdge(ctx, head, p.headYaw.value * 0.5, p.headPitch.value * 0.36, p.headTilt.value);
+    ctx.clip("evenodd");
     LOOK.drawRigid(ctx, "belly", [sx * c, sx * s, -sy * s, sy * c, seatX, seatY]);
+    ctx.restore();
   }
-  if (LOOK.has("head")) {
-    const yaw = p.headYaw.value * 0.5, pitch = p.headPitch.value * 0.36, c = Math.cos(p.headTilt.value), s = Math.sin(p.headTilt.value);
-    LOOK.drawMapped(ctx, "head", (gu, gv) => {
-      const x = -52 + gu * 1.04, y = -46 + gv * 0.86, q = projectHead3D(x, y, 27.5, yaw, pitch), w = headTurn(x, y);
-      const px = x + (q.x - x) * w, py = y + (q.y - y) * w;
-      return { x: head.x + px * c - py * s, y: head.y + px * s + py * c };
-    });
-  }
+  if (LOOK.has("head")) LOOK.drawHead(ctx, head, p.headYaw.value * 0.5, p.headPitch.value * 0.36, p.headTilt.value);
 }
 // A clip for paint on a leg: the leg and its paw together. The paw ellipse goes round the same way as the leg's
 // outline (`area` is the outline's signed area), so the two add up instead of cancelling where they overlap.

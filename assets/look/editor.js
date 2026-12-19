@@ -4,10 +4,11 @@
 
 import { CatPhysics } from "../cat/physics.js";
 import { catOutline, drawCatLayer, legColors } from "../cat/renderer.js";
-import { LookPaint } from "../cat/lookpaint.js";
+import { LookPaint, headBallPoint } from "../cat/lookpaint.js";
 import { PART_INFO, LIMITS, centi, cleanName, doubleArea, partSummary, readLook, serializeLook, problemLines } from "../cat/lookfile.js";
 import { FONT } from "../cat/text.js";
-import { RES, MID, BOUNDS, SHEET_PARTS, GROW, HEAD_LIFT, EAR_LIFT, makeParts, partAt, dab, recount, refreshLayer, rasterizeShapes } from "./sheet.js";
+import { RES, MID, BOUNDS, SHEET_PARTS, GROW, HC, HEAD_MAP, BODY_DROP, EAR_LIFT, makeParts, partAt, dab, recount, refreshLayer,
+  rasterizeShapes } from "./sheet.js";
 import { rings, simplify, colorMasks } from "./trace.js";
 import { LiveCat } from "./livecat.js";
 
@@ -27,10 +28,11 @@ function start() {
   const HIDDEN = ["back", "leftHindFront", "leftHindBack", "rightHindBack"];   // no pose shows them yet: kept from opened files
   const SWATCHES = ["#F4F1EA", "#1B1B1F", "#C9742F", "#E9BE85", "#A3A6A2", "#55595A", "#5B3F2C", "#F5A3B5"];
   const TOLERANCES = [0.7, 1, 1.4, 2, 2.8, 4];   // how far (in paint pixels) straightened edges may stray, tried in turn
-  const SPLIT = 165;   // where head paint ends and body paint begins (sheet.js)
 
   const rest = new CatPhysics();   // the cat at rest, as the sheet shows it
-  const parts = makeParts(catOutline(rest));
+  const restOutline = catOutline(rest);
+  const parts = makeParts(restOutline);
+  let headBase = null, headOver = null;   // the head map's pictures (renderHeadMap)
   const sheet = $("look-sheet"), sctx = sheet.getContext("2d");
   const base = document.createElement("canvas");
   const live = new LiveCat($("look-cat"));
@@ -172,12 +174,17 @@ function start() {
       drawCatLayer(ctx, rest, coat, look, "ears");
       ctx.restore();
     }
-    // The resting cat's outline twice: its top lifted as the head, the rest (with the tucked paws) as the body.
-    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 400, SPLIT - HEAD_LIFT); ctx.clip(); ctx.translate(0, -HEAD_LIFT);
+    // The body: the resting cat moved down, from the middle of its head down; plain fur where the head covers it.
+    const lc = legColors(coat, look), fur = lc.coat === "orangeWhite" ? lc.limb : lc.body;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, HC.y + BODY_DROP, 400, 300); ctx.clip(); ctx.translate(0, BODY_DROP);
     drawCatLayer(ctx, rest, coat, look, "body"); ctx.restore();
-    ctx.save(); ctx.beginPath(); ctx.rect(0, SPLIT, 400, 200); ctx.clip();
-    drawCatLayer(ctx, rest, coat, look, "body"); ctx.restore();
-    const lc = legColors(coat, look);
+    const cover = parts.belly.headCover;
+    ctx.save(); parts.belly.clip(ctx);
+    ctx.beginPath(); ctx.ellipse(cover.x, cover.y, cover.rx, cover.ry, 0, 0, Math.PI); ctx.fillStyle = css(fur); ctx.fill();
+    ctx.restore();
+    // The head: its ball laid out flat.
+    renderHeadMap(look, coat, fur);
+    ctx.drawImage(headBase, HEAD_MAP.x, HEAD_MAP.y, HEAD_MAP.w, HEAD_MAP.h);
     for (const name of SHEET_PARTS) {
       const p = parts[name];
       if (p.kind !== "bending") continue;
@@ -198,6 +205,42 @@ function start() {
       }
       ctx.restore();
     }
+  }
+
+  // The head map's pictures: the resting cat's head (fur and marks) and its face (eyes, whiskers, nose, mouth) laid onto
+  // the head ball's map, and a shade where the map doesn't show while the cat looks straight ahead.
+  function renderHeadMap(look, coat, fur) {
+    const S = 4, R = { x: HC.x - 60, y: HC.y - 50, w: 120, h: 100 };   // the head, drawn at S pixels a point
+    const src = document.createElement("canvas");
+    src.width = R.w * S; src.height = R.h * S;
+    const c = src.getContext("2d", { willReadFrequently: true });
+    const layer = (name) => {
+      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, src.width, src.height);
+      c.setTransform(S, 0, 0, S, -R.x * S, -R.y * S);
+      drawCatLayer(c, rest, coat, look, name);
+      return c.getImageData(0, 0, src.width, src.height).data;
+    };
+    const body = layer("body"), face = layer("face");
+    const w = Math.max(1, Math.round(HEAD_MAP.w * k)), h = Math.max(1, Math.round(HEAD_MAP.h * k));
+    const baseImg = new ImageData(w, h), overImg = new ImageData(w, h);
+    const furRGB = fur.slice(0, 3).map((v) => Math.round(v * 255));
+    for (let py = 0; py < h; py++) {
+      for (let px = 0; px < w; px++) {
+        const [x, y, z] = headBallPoint(((px + 0.5) / w) * 100, ((py + 0.5) / h) * 100), i = (py * w + px) * 4;
+        let shown = false;
+        if (z > 0) {
+          const sx = Math.floor((HC.x + x - R.x) * S), sy = Math.floor((HC.y + y - R.y) * S);
+          if (sx >= 0 && sy >= 0 && sx < src.width && sy < src.height) {
+            const j = (sy * src.width + sx) * 4;
+            if (body[j + 3] >= 128) { shown = true; baseImg.data.set([body[j], body[j + 1], body[j + 2], 255], i); }
+            if (face[j + 3]) overImg.data.set([face[j], face[j + 1], face[j + 2], face[j + 3]], i);
+          }
+        }
+        if (!shown) { baseImg.data.set([...furRGB, 255], i); overImg.data.set([228, 242, 252, 150], i); }
+      }
+    }
+    const toCanvas = (img) => { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; cv.getContext("2d").putImageData(img, 0, 0); return cv; };
+    headBase = toCanvas(baseImg); headOver = toCanvas(overImg);
   }
 
   function drawLegMarks(ctx, lc) {
@@ -235,21 +278,26 @@ function start() {
       ctx.save(); p.clip(ctx); ctx.drawImage(p.layer, p.box.x, p.box.y, p.w / RES, p.h / RES); ctx.restore();
     }
     ctx.imageSmoothingEnabled = true;
-    ctx.save(); ctx.translate(0, -HEAD_LIFT); drawCatLayer(ctx, rest, coat, look, "face"); ctx.restore();
+    // The face over the head map's paint (as on the cat), and a shade where the head doesn't show at rest.
+    if (headOver) ctx.drawImage(headOver, HEAD_MAP.x, HEAD_MAP.y, HEAD_MAP.w, HEAD_MAP.h);
     drawLegMarks(ctx, legColors(coat, look));
-    // Outlines (the head's and body's straight cut too) and labels.
+    // Outlines (the body's straight top too) and labels.
     ctx.lineWidth = 0.6; ctx.strokeStyle = "rgba(22,22,24,0.35)";
-    for (const name of SHEET_PARTS) if (parts[name].kind !== "surface") ctx.stroke(parts[name].outline);
-    for (const [name, cut] of [["head", SPLIT - HEAD_LIFT], ["belly", SPLIT]]) {
-      ctx.save(); parts[name].clip(ctx); ctx.lineWidth = 1.2;
-      ctx.stroke(parts[name].outline); ctx.beginPath(); ctx.moveTo(120, cut); ctx.lineTo(248, cut); ctx.stroke();
-      ctx.restore();
-    }
+    for (const name of SHEET_PARTS) if (name !== "belly") ctx.stroke(parts[name].outline);
+    const top = HC.y + BODY_DROP;
+    ctx.save(); parts.belly.clip(ctx); ctx.lineWidth = 1.2;
+    ctx.stroke(parts.belly.outline); ctx.beginPath(); ctx.moveTo(120, top); ctx.lineTo(248, top); ctx.stroke();
+    // The top of the body is behind the head: paint there shows only round it.
+    const cover = parts.belly.headCover;
+    ctx.beginPath(); ctx.ellipse(cover.x, cover.y, cover.rx, cover.ry, 0, 0, Math.PI);
+    ctx.fillStyle = "rgba(228,242,252,0.62)"; ctx.fill();
+    ctx.setLineDash([1.5, 1.5]); ctx.lineWidth = 0.6; ctx.strokeStyle = "rgba(22,22,24,0.5)"; ctx.stroke();
+    ctx.restore();
     // The lower part of each ear sits behind the head (the sheet lifts the ears off it): paint there mostly won't show.
     for (const [name, sign] of [["leftEar", -1], ["rightEar", 1]]) {
-      ctx.save(); ctx.clip(parts[name].outline); ctx.translate(sign * 4, -20);
-      ctx.fillStyle = "rgba(228,242,252,0.62)"; ctx.fill(parts.head.outline);
-      ctx.setLineDash([1.5, 1.5]); ctx.strokeStyle = "rgba(22,22,24,0.5)"; ctx.lineWidth = 0.6; ctx.stroke(parts.head.outline);
+      ctx.save(); ctx.clip(parts[name].outline); ctx.translate(sign * EAR_LIFT.x, EAR_LIFT.y);
+      ctx.fillStyle = "rgba(228,242,252,0.62)"; ctx.fill(restOutline);
+      ctx.setLineDash([1.5, 1.5]); ctx.strokeStyle = "rgba(22,22,24,0.5)"; ctx.lineWidth = 0.6; ctx.stroke(restOutline);
       ctx.restore();
     }
     ctx.fillStyle = "#5c5f66"; ctx.font = `600 5.4px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";

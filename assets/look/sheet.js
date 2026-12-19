@@ -1,22 +1,24 @@
-// The paint sheet: every part of the cat laid flat, in the cat's own canvas points (360 × 320 space). The head and
-// body are the resting cat seen from the front, the head lifted off the body (the body keeps the tucked hind paws, which
-// show its paint) and the ears off the head; the legs and the tail are laid out straight. The sheet is symmetric about
-// x = 184, the cat's middle, so Mirror only flips x.
+// The paint sheet: every part of the cat laid flat, in cat points (as on the cat's 360 × 320 canvas). The head is its
+// ball laid out flat like a map (the face in the middle, the sides and the top of the head round it); the body is the
+// resting cat from the front, from the middle of the head down (the head covers its top) with the tucked hind paws;
+// the ears sit above the head, the legs and the tail are laid out straight. The sheet is symmetric about x = 184, the
+// cat's middle, so Mirror only flips x.
 
 import { restEar, TUCKED_PAWS } from "../cat/lookpaint.js";
 
 export const RES = 2;            // paint pixels per cat point
 export const MID = 184;          // the mirror line
-const HC = { x: 184, y: 126 };   // the resting head center (with no breath)
+export const HC = { x: 184, y: 126 };   // the resting head center (with no breath)
 const SEAT = { x: 184, y: 226 };
-const SPLIT = 165;               // head paint above, belly paint below (their grids meet here at rest)
-export const HEAD_LIFT = 12;     // the head sits this much higher on the sheet than on the cat
-export const EAR_LIFT = { x: 4, y: -20 - HEAD_LIFT };
-const LEG = { w: 16, h: 60, top: 128 }, TAIL = { x: 149, y: 256, w: 70, h: 11 };
+export const HEAD_MAP = { x: 184 - 161 / 2, y: 46, w: 161, h: 93 };   // the head grid at its size at rest (161 × 93)
+export const BODY_DROP = 23;     // the body sits this much lower on the sheet than on the cat
+const BODY_TOP = HC.y + BODY_DROP;   // the body's top on the sheet: level with the middle of the head (v −50)
+export const EAR_LIFT = { x: 4, y: -82 };
+const LEG = { w: 16, h: 60, top: 151 }, TAIL = { x: 149, y: 279, w: 70, h: 11 };
 // The paw, as in the poses: it fills the last quarter of the leg (u 76–100) and is about a quarter wider than the leg
 // (the sitting paw is 19 points wide on a 15-point leg), so paint there reaches past the leg's edges (v below 0, above 100).
 const PAW = { from: 0.76, wide: 1.26 };
-export const BOUNDS = { x: 50, y: 36, w: 268, h: 238 };
+export const BOUNDS = { x: 50, y: -14, w: 268, h: 310 };
 const GROW = 3;                  // pixels paint is grown past the part's outline before tracing
 
 // Only the right hind leg: it's the one that stretches out to press a key. (No pose shows the left one.)
@@ -53,30 +55,31 @@ function earPath(isLeft) {
 /** Builds the sheet's parts. `outline` is the resting cat's outline (renderer.catOutline). */
 export function makeParts(outline) {
   const parts = {};
-  // The head: the top of the cat's outline, cut straight at SPLIT and lifted by HEAD_LIFT.
-  const headOutline = new Path2D();
-  headOutline.addPath(outline, new DOMMatrix([1, 0, 0, 1, 0, -HEAD_LIFT]));
-  const headTop = 40, headCut = SPLIT - HEAD_LIFT;
+  // The head: its ball laid out flat, a rectangle.
+  const M = HEAD_MAP, headOutline = new Path2D();
+  headOutline.rect(M.x, M.y, M.w, M.h);
   parts.head = {
-    name: "head", kind: "surface", box: { x: 128, y: 76 - HEAD_LIFT, w: 112, h: SPLIT + 2 - 76 }, outline: headOutline,
-    region: (x, y) => y < headCut,
-    toGrid: (x, y) => [(x - HC.x + 52) / 1.04, (y + HEAD_LIFT - HC.y + 46) / 0.86],
-    fromGrid: (u, v) => [HC.x - 52 + u * 1.04, HC.y - 46 + v * 0.86 - HEAD_LIFT],
-    clip: (ctx) => { ctx.beginPath(); ctx.rect(120, headTop, 128, headCut - headTop); ctx.clip(); ctx.clip(headOutline); },
+    name: "head", kind: "surface", box: { x: M.x - 3, y: M.y - 3, w: M.w + 6, h: M.h + 6 }, outline: headOutline,
+    toGrid: (x, y) => [((x - M.x) / M.w) * 100, ((y - M.y) / M.h) * 100],
+    fromGrid: (u, v) => [M.x + (u / 100) * M.w, M.y + (v / 100) * M.h],
+    clip: (ctx) => ctx.clip(headOutline),
   };
-  // The body: the rest of the outline, with the tucked hind paws (both go round the same way, so they add up).
-  const bellyOutline = new Path2D(outline);
+  // The body: the cat's outline from the middle of the head down, with the tucked hind paws (both go round the same
+  // way, so they add up), moved down by BODY_DROP.
+  const bellyOutline = new Path2D();
+  bellyOutline.addPath(outline, new DOMMatrix([1, 0, 0, 1, 0, BODY_DROP]));
   for (const paw of TUCKED_PAWS) {
-    const cx = SEAT.x + paw.x + paw.w / 2, cy = SEAT.y + paw.y + paw.h / 2;
+    const cx = SEAT.x + paw.x + paw.w / 2, cy = SEAT.y + BODY_DROP + paw.y + paw.h / 2;
     bellyOutline.moveTo(cx + paw.w / 2, cy);
     bellyOutline.ellipse(cx, cy, paw.w / 2, paw.h / 2, 0, 0, Math.PI * 2);
   }
   parts.belly = {
-    name: "belly", kind: "surface", box: { x: 128, y: SPLIT - 2, w: 112, h: 244 - SPLIT + 2 }, outline: bellyOutline,
-    region: (x, y) => y >= SPLIT,
-    toGrid: (x, y) => [(x - SEAT.x + 52) / 1.04, (y - SEAT.y + 62) / 0.76],
-    fromGrid: (u, v) => [SEAT.x - 52 + u * 1.04, SEAT.y - 62 + v * 0.76],
-    clip: (ctx) => { ctx.beginPath(); ctx.rect(120, SPLIT, 128, 120); ctx.clip(); ctx.clip(bellyOutline); },
+    name: "belly", kind: "surface", box: { x: 128, y: BODY_TOP - 2, w: 112, h: SEAT.y + 18 - HC.y + 2 }, outline: bellyOutline,
+    region: (x, y) => y >= BODY_TOP,
+    toGrid: (x, y) => [(x - SEAT.x + 52) / 1.04, (y - BODY_DROP - SEAT.y + 62) / 0.76],
+    fromGrid: (u, v) => [SEAT.x - 52 + u * 1.04, SEAT.y - 62 + v * 0.76 + BODY_DROP],
+    clip: (ctx) => { ctx.beginPath(); ctx.rect(120, BODY_TOP, 128, 200); ctx.clip(); ctx.clip(bellyOutline); },
+    headCover: { x: HC.x, y: BODY_TOP, rx: 46, ry: 30 },   // what the head covers at rest (the ball's lower half)
   };
   for (const isLeft of [true, false]) {
     const name = isLeft ? "leftEar" : "rightEar", { path, off } = earPath(isLeft), [inner, outer, tip] = restEar(isLeft);
@@ -86,7 +89,7 @@ export function makeParts(outline) {
     const det = ax * by - bx * ay;
     parts[name] = {
       name, kind: "ear", outline: path,
-      box: { x: isLeft ? 128 : 192, y: 46 - HEAD_LIFT, w: 48, h: 72 },
+      box: { x: isLeft ? 128 : 192, y: -16, w: 48, h: 72 },
       toGrid: (x, y) => { const lx = x - off.x - inner.x, ly = y - off.y - inner.y; return [(lx * by - ly * bx) / det, (ax * ly - ay * lx) / det]; },
       fromGrid: (u, v) => [off.x + inner.x + ax * u + bx * v, off.y + inner.y + ay * u + by * v],
       clip: (ctx) => ctx.clip(path),
@@ -143,7 +146,7 @@ function setUpRaster(part) {
     return m;
   };
   // Both from the same outline, so no pixel along its soft edge is neither in the part nor free to grow into (such a
-  // pixel would leave a one-pixel hole in the paint). The head and belly share the cat's outline and split at SPLIT.
+  // pixel would leave a one-pixel hole in the paint). The body is cut straight across at the middle of the head.
   const shape = maskOf(() => { ctx.fillStyle = "#000"; ctx.fill(part.outline); });
   part.inside = shape.map((v, i) => (v && (!part.region || part.region(part.box.x + ((i % w) + 0.5) / RES, part.box.y + (((i / w) | 0) + 0.5) / RES)) ? 1 : 0));
   part.growInto = shape.map((v) => 1 - v);
