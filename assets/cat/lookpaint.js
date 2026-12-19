@@ -155,9 +155,9 @@ export class LookPaint {
   drawPawPaint(ctx) { for (const piece of this.pawPieces) paintPath(ctx, piece, piece.path); }
 }
 
-/** The tucked hind paws, body-local (the renderer draws them here). Part of the look format: they show the belly's
- *  paint. */
-export const TUCKED_PAWS = [{ x: -35, y: 3, w: 17, h: 11 }, { x: 18, y: 3, w: 17, h: 11 }];
+/** The tucked hind paws' paint, body-local: the paw (drawn at y 3–14) down to the curved line under it (y 16), so
+ *  painted toes have no gap above that line. Part of the look format: they show the belly's paint. */
+export const TUCKED_PAWS = [{ x: -35, y: 1, w: 17, h: 15 }, { x: 18, y: 1, w: 17, h: 15 }];
 
 /** The head paint's ball (see the app's LookPaint.swift HeadBall: part of the look format): an egg shape round the head
  *  center, 47.5 to each side, 40 up, 30 down to under the chin, 29.6 deep (the eyes sit on it). Laid out flat, u runs round
