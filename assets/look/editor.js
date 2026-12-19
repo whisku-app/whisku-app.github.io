@@ -27,7 +27,9 @@ function start() {
   const COATS = { black: "classicBlack", siamese: "siamese", shorthair: "shorthair", orangeWhite: "orangeWhite" };
   const HIDDEN = ["back", "leftHindFront", "leftHindBack", "rightHindBack"];   // no pose shows them yet: kept from opened files
   const SWATCHES = ["#F4F1EA", "#1B1B1F", "#C9742F", "#E9BE85", "#A3A6A2", "#55595A", "#5B3F2C", "#F5A3B5"];
-  const TOLERANCES = [0.7, 1, 1.4, 2, 2.8, 4];   // how far (in paint pixels) straightened edges may stray, tried in turn
+  // How far straightened edges may stray, tried in turn: 0.35 to 2 cat points, in paint pixels.
+  const TOLERANCES = [0.35, 0.5, 0.7, 1, 1.4, 2].map((t) => t * RES);
+  const SPECK = Math.round((RES / 2) ** 2 * 2);   // holes this small (pixels) are filled before tracing
 
   const rest = new CatPhysics();   // the cat at rest, as the sheet shows it
   const parts = makeParts(catOutline(rest));
@@ -97,7 +99,7 @@ function start() {
     if (!p.counts.size) return { shapes: [], summary: partSummary(p.name, []), over: false };
     let best = null;
     for (const order of ["spread", "amount"]) {
-      const masks = colorMasks(p.paint, p.inside, p.growInto, p.w, p.h, GROW, order);
+      const masks = colorMasks(p.paint, p.inside, p.growInto, p.w, p.h, GROW, order, SPECK);
       for (const tolerance of TOLERANCES) {
         const shapes = [];
         for (const { color, mask } of masks) {
@@ -230,7 +232,8 @@ function start() {
     ctx.clearRect(0, 0, sheet.width, sheet.height);
     ctx.drawImage(baseBack, 0, 0);
     place(ctx);
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = true;   // paint pixels drawn smooth, so brush edges don't look like stairs
+    ctx.imageSmoothingQuality = "high";
     // The ears' paint, moved with the head (behind the head, like the ears).
     for (const name of ["leftEar", "rightEar"]) {
       const p = parts[name], e = view.ears[name].toView;
@@ -589,8 +592,17 @@ function start() {
       paletteIndex = new Map(palette.slice(1).map((c, i) => [c.join(","), i + 1]));
       for (const [name, text] of Object.entries(data.paint || {})) {
         const p = parts[name], size = (data.sizes || {})[name];
-        if (!p || !size || size[0] !== p.w || size[1] !== p.h) continue;   // saved by an older layout: left out
-        unruns(text, p.paint); recount(p); refreshLayer(p, palette);
+        if (!p || !size) continue;
+        if (size[0] === p.w && size[1] === p.h) unruns(text, p.paint);
+        else if (Math.abs(size[0] * 2 - p.w) <= 2 && Math.abs(size[1] * 2 - p.h) <= 2) {   // saved at half the detail
+          const old = new Uint8Array(size[0] * size[1]);
+          unruns(text, old);
+          for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+            const ox = Math.min(size[0] - 1, x >> 1), oy = Math.min(size[1] - 1, y >> 1);
+            p.paint[y * p.w + x] = p.inside[y * p.w + x] ? old[oy * size[0] + ox] : 0;
+          }
+        } else continue;   // saved by an older layout: left out
+        recount(p); refreshLayer(p, palette);
       }
       original = data.original || {}; hidden = data.hidden || {}; dirty = new Set(data.dirty || []);
       // Saved work goes through the reader before it's used, so a damaged save can't stop the page.

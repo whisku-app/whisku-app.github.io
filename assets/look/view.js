@@ -8,7 +8,7 @@ import { HEAD_BALL, HeadView, headBallPoint, restEar, transform } from "../cat/l
 import { RES, MID, HC, BOUNDS, HEAD_MAP } from "./sheet.js";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const HP = 3;   // head paint picture: pixels per cat point
+const HP = 6;   // head paint picture: pixels per cat point
 
 export class CatView {
   constructor(parts) {
@@ -53,6 +53,7 @@ export class CatView {
     this.ball.covered().forEach(([x, y], i) => (i ? cover.lineTo(this.head.x + x, this.head.y + y) : cover.moveTo(this.head.x + x, this.head.y + y)));
     cover.closePath();
     this.cover = cover;
+    this.headIndex = null;   // rebuilt for this turn when the head paint is next drawn
   }
 
   /** Whether a sheet point is on the cat (its outline as seen now). */
@@ -122,14 +123,17 @@ export class CatView {
     const px0 = Math.max(0, toPx(u0 - pad)), px1 = Math.min(p.w - 1, toPx(u1 + pad));
     const py0 = Math.max(0, toPy(v0 - pad)), py1 = Math.min(p.h - 1, toPy(v1 + pad));
     const full = color && !p.counts.has(color) && p.counts.size >= maxColors(p);
+    const pts = this.ballPoints(), B = HEAD_BALL, { r0, r1, r2 } = this.ball, hx = this.head.x, hy = this.head.y;
     let changed = false, lands = false;
     for (let py = py0; py <= py1; py++) {
       for (let px = px0; px <= px1; px++) {
         const i = py * p.w + px;
         if (!p.inside[i]) continue;
-        const u = ((box.x + (px + 0.5) / RES - M.x) / M.w) * 100, v = ((box.y + (py + 0.5) / RES - M.y) / M.h) * 100;
-        const s = this.headPoint(u, v);
-        if (!s || (s.x - x) ** 2 + (s.y - y) ** 2 > radius * radius || !this.inCat(s.x, s.y)) continue;
+        // The pixel's point on the ball (worked out once), turned as the head is now; skipped when it faces away.
+        const bx = pts[3 * i], by = pts[3 * i + 1], bz = pts[3 * i + 2], b = by < 0 ? B.up : B.down;
+        if (r2[0] * bx / (B.side * B.side) + r2[1] * by / (b * b) + r2[2] * bz / (B.deep * B.deep) < 0) continue;
+        const s = { x: hx + r0[0] * bx + r0[1] * by + r0[2] * bz, y: hy + r1[0] * bx + r1[1] * by + r1[2] * bz };
+        if ((s.x - x) ** 2 + (s.y - y) ** 2 > radius * radius || !this.inCat(s.x, s.y)) continue;
         lands = true;
         if (full) continue;
         for (const j of mirror ? [i, py * p.w + (p.w - 1 - px)] : [i]) changed = setPixel(p, j, color) || changed;
@@ -166,23 +170,43 @@ export class CatView {
     return { changed, full };
   }
 
-  /** Draws the head's paint as seen into this.headLayer (`palette[n]` = [r, g, b, a]). Placed at headBox(). */
+  /** Each head paint pixel's point on the ball, head-local (x, y, z per pixel), worked out once. */
+  ballPoints() {
+    if (this.pts) return this.pts;
+    const p = this.parts.head, M = HEAD_MAP, box = p.box, pts = new Float32Array(3 * p.w * p.h);
+    for (let py = 0; py < p.h; py++) for (let px = 0; px < p.w; px++) {
+      const q = headBallPoint(((box.x + (px + 0.5) / RES - M.x) / M.w) * 100, ((box.y + (py + 0.5) / RES - M.y) / M.h) * 100), i = 3 * (py * p.w + px);
+      pts[i] = q[0]; pts[i + 1] = q[1]; pts[i + 2] = q[2];
+    }
+    return (this.pts = pts);
+  }
+
+  /** Draws the head's paint as seen into this.headLayer (`palette[n]` = [r, g, b, a]). Placed at headBox(). Which paint
+   *  pixel each picture pixel shows is worked out once per turn of the head. */
   renderHead(palette) {
     const p = this.parts.head, M = HEAD_MAP, box = this.headBox();
     const w = Math.ceil(box.w * HP), h = Math.ceil(box.h * HP);
+    if (!this.headIndex) {
+      const idx = new Int32Array(w * h).fill(-1);
+      for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+        const g = this.pickHead(box.x + (px + 0.5) / HP, box.y + (py + 0.5) / HP);
+        if (!g) continue;
+        const rx = Math.min(p.w - 1, Math.floor((M.x + (g[0] / 100) * M.w - p.box.x) * RES));
+        const ry = Math.min(p.h - 1, Math.floor((M.y + (g[1] / 100) * M.h - p.box.y) * RES));
+        idx[py * w + px] = ry * p.w + rx;
+      }
+      this.headIndex = idx;
+    }
     if (this.headLayer.width !== w || this.headLayer.height !== h) { this.headLayer.width = w; this.headLayer.height = h; }
-    const ctx = this.headLayer.getContext("2d"), img = ctx.createImageData(w, h), d = img.data;
+    const ctx = this.headLayer.getContext("2d"), img = ctx.createImageData(w, h), d = img.data, idx = this.headIndex;
     if (p.counts.size) {
-      for (let py = 0; py < h; py++) {
-        for (let px = 0; px < w; px++) {
-          const g = this.pickHead(box.x + (px + 0.5) / HP, box.y + (py + 0.5) / HP);
-          if (!g) continue;
-          const rx = Math.floor((M.x + (g[0] / 100) * M.w - p.box.x) * RES), ry = Math.floor((M.y + (g[1] / 100) * M.h - p.box.y) * RES);
-          const c = p.paint[ry * p.w + rx];
-          if (!c) continue;
-          const rgba = palette[c], k = (py * w + px) * 4;
-          d[k] = rgba[0]; d[k + 1] = rgba[1]; d[k + 2] = rgba[2]; d[k + 3] = rgba[3];
-        }
+      for (let k = 0; k < idx.length; k++) {
+        const j = idx[k];
+        if (j < 0) continue;
+        const c = p.paint[j];
+        if (!c) continue;
+        const rgba = palette[c];
+        d[4 * k] = rgba[0]; d[4 * k + 1] = rgba[1]; d[4 * k + 2] = rgba[2]; d[4 * k + 3] = rgba[3];
       }
     }
     ctx.putImageData(img, 0, 0);

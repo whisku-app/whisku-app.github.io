@@ -104,7 +104,7 @@ export function simplify(ring, tolerance) {
  * grown `grow` pixels into `growInto` (outside the cat), so straightened edges along the part's outline don't leave a
  * sliver of the base cat (the app cuts the paint off at the outline).
  */
-export function colorMasks(paint, inside, growInto, w, h, grow, order = "spread") {
+export function colorMasks(paint, inside, growInto, w, h, grow, order = "spread", speck = 2) {
   const counts = new Map(), box = new Map();
   for (let i = 0; i < paint.length; i++) {
     const c = paint[i];
@@ -145,8 +145,8 @@ export function colorMasks(paint, inside, growInto, w, h, grow, order = "spread"
       const pixels = [];
       let covered = true;
       flood(i, (j) => { pixels.push(j); const c = paint[j]; if (!inside[j] || !c || rank.get(c) <= r) covered = false; });
-      // Also filled: specks of one or two pixels (too small to see on the cat, but a ring costs points).
-      if (covered || pixels.length <= 2) for (const j of pixels) mask[j] = 1;
+      // Also filled: specks of up to `speck` pixels (too small to see on the cat, but a ring costs points).
+      if (covered || pixels.length <= speck) for (const j of pixels) mask[j] = 1;
     }
     if (grow > 0) growOutside(mask, growInto, w, h, grow);
     result.push({ color, mask });

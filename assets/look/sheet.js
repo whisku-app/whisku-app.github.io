@@ -5,7 +5,7 @@
 
 import { restEar, TUCKED_PAWS } from "../cat/lookpaint.js";
 
-export const RES = 2;            // paint pixels per cat point
+export const RES = 4;            // paint pixels per cat point
 export const MID = 184;          // the mirror line
 export const HC = { x: 184, y: 126 };   // the resting head center (with no breath)
 const SEAT = { x: 184, y: 226 };
@@ -18,7 +18,7 @@ const LEG = { w: 16, h: 60, top: 128 }, TAIL = { x: 149, y: 256, w: 70, h: 11 };
 // (the sitting paw is 19 points wide on a 15-point leg), so paint there reaches past the leg's edges (v below 0, above 100).
 const PAW = { from: 0.76, wide: 1.26 };
 export const BOUNDS = { x: 50, y: 60, w: 268, h: 214 };
-const GROW = 3;                  // pixels paint is grown past the part's outline before tracing
+const GROW = 6;                  // pixels paint is grown past the part's outline before tracing (1.5 points)
 
 // Only the right hind leg: it's the one that stretches out to press a key. (No pose shows the left one.)
 const COLUMNS = {
