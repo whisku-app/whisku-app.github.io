@@ -18,7 +18,8 @@
 .look-main > .look-sheet { grid-row: 1 / span 2; }
 .look-main > .look-tools { grid-column: 2; }
 .look-tools .look-label { flex-basis: 100%; }
-.look-sheet, .look-cat { background: var(--panel); }
+/* The panels stay light in both themes, so their own controls (the "Put together" box) are drawn light too. */
+.look-sheet, .look-cat { background: var(--panel); color-scheme: light; }
 .look-sheet canvas { display: block; width: 100%; aspect-ratio: 268 / 280; touch-action: none; cursor: none; }
 .look-cat canvas { display: block; width: 100%; aspect-ratio: 320 / 276; }
 .look-turn { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; padding: 12px 10px 0; font-size: 13px; color: #5c5f66; }
@@ -83,4 +84,5 @@
   .look-main > .look-tools { grid-column: auto; }
   .look-cat { order: -1; max-width: 360px; justify-self: center; width: 100%; }
   .look-end { margin-left: 0; }
+  .look-status { min-height: 57px; }   /* long part names take 2 lines here: room kept, so the tools don't move */
 }
