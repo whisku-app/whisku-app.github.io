@@ -338,13 +338,19 @@ function endFaceGroup(ctx, group, face) {
   ctx.drawImage(faceLayer, 0, 0, group.w, group.h, group.x, group.y, group.w, group.h);
   ctx.restore();
 }
+// The head covers the body: the coat's body colors don't show inside the head either (they're clipped round it).
 function drawCoatMarks(ctx, seatX, seatY, head, p, coat) {
   const face = NO_HEAD ? null : headFace(head, p);
-  let group;   // while drawing the head's marks
+  let group, aroundFace = false;   // while drawing the head's marks / the body's
   for (const m of COAT_MARKS[coat] || []) {
     if (NO_HEAD && m.h) continue;
+    if (m.h && aroundFace) { ctx.restore(); aroundFace = false; }
     if (m.h && group === undefined) group = beginFaceGroup(ctx, head);
     if (!m.h && group !== undefined) { if (group) endFaceGroup(ctx, group, face); group = undefined; }
+    if (!m.h && face && !aroundFace) {
+      const out = new Path2D(); out.rect(-1000, -1000, 3000, 3000); out.addPath(face);
+      ctx.save(); ctx.clip(out, "evenodd"); aroundFace = true;
+    }
     const g = m.h ? group?.g : ctx;
     if (!g) continue;   // the head is off the canvas
     g.beginPath();
@@ -357,6 +363,7 @@ function drawCoatMarks(ctx, seatX, seatY, head, p, coat) {
     else { g.strokeStyle = color; g.lineWidth = m.w; g.lineCap = "round"; g.lineJoin = "round"; g.stroke(); }
   }
   if (group) endFaceGroup(ctx, group, face);
+  if (aroundFace) ctx.restore();
 }
 function silhouettePath(seatX, seatY, hc, breath, p) {
   const yaw = p.headYaw.value, pitch = p.headPitch.value, hTilt = p.headTilt.value, bTilt = p.bodyTilt.value;
