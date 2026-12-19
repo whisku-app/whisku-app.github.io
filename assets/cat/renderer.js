@@ -119,9 +119,11 @@ function drawTail(ctx, p, coat) {
   const full = tailCurve(p);
   const [root, c1, c2, tip] = shown < 1 ? bezierPrefix(full, shown) : full;
   ctx.save();
-  const edge = lookColor("bodyOutline");   // under the tail, a little wider (the body, drawn later, covers its root)
+  // A look's outline: under the tail, a little wider (cheaper), unless the tail is see-through and would show it; then
+  // round its edge, after it. Either way the body, drawn later, covers its root.
+  const edge = lookColor("bodyOutline"), under = edge && earTailColor(coat)[3] >= 1;
   ctx.lineCap = "round"; ctx.lineJoin = "round";
-  if (edge) {
+  if (under) {
     ctx.strokeStyle = css(edge); ctx.lineWidth = 11 + 2 * EDGE_WIDTH;
     ctx.beginPath(); ctx.moveTo(root.x, root.y); ctx.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, tip.x, tip.y); ctx.stroke();
   }
@@ -152,6 +154,7 @@ function drawTail(ctx, p, coat) {
     LOOK.drawBending(ctx, "tail", new LimbGrid(upper, lower, 5.5));
     ctx.restore();
   }
+  if (edge && !under) { ctx.beginPath(); strokeOutline(ctx, [root, c1, c2, tip], 5.5); strokeEdge(ctx, edge); }
   ctx.restore();
 }
 function bezierTangent(c, t) {
@@ -442,9 +445,10 @@ function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
   const path = silhouettePath(seatX, seatY, hc, breath, p);
 
   // A look's outline round the tucked paws, drawn first (twice as wide): the body and the paws, drawn over it, leave
-  // only the part outside them.
+  // only the part outside them. If either is see-through it would show, so then it goes round them after, outside the body.
   const pawEdge = lookColor("bodyOutline");
-  if (pawEdge) {
+  const pawsUnder = pawEdge && pawColor(coat)[3] >= 1 && (coat === "siamese" ? siameseBody() : bodyColor(coat))[3] >= 1;
+  if (pawsUnder) {
     ctx.save();
     ctx.translate(seatX, seatY); ctx.rotate(bTilt); ctx.scale(sx, sy);
     ctx.strokeStyle = css(pawEdge); ctx.lineWidth = 2 * EDGE_WIDTH;
@@ -506,6 +510,13 @@ function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
   ctx.beginPath(); ctx.arc(-26.5, 8.5, 7.5, 0.25, Math.PI - 0.25); ctx.stroke();
   if (p.hindFootActive.value < 0.35) { ctx.beginPath(); ctx.arc(26.5, 8.5, 7.5, 0.25, Math.PI - 0.25); ctx.stroke(); }
   ctx.restore();
+  if (pawEdge && !pawsUnder) {
+    ctx.save();
+    const outside = new Path2D(); outside.rect(-1000, -1000, 3000, 3000); outside.addPath(path); ctx.clip(outside, "evenodd");
+    ctx.translate(seatX, seatY); ctx.rotate(bTilt); ctx.scale(sx, sy);
+    for (const x of rightPawTucked ? [-35, 18] : [-35]) { ctx.beginPath(); ellipse(ctx, x, 3, 17, 11); strokeEdge(ctx, pawEdge); }
+    ctx.restore();
+  }
 }
 // A look's belly and head paint (the caller has clipped to the silhouette). The belly moves with the body, and its chest
 // turns a little with the head (chestTurn);
