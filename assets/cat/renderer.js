@@ -34,6 +34,10 @@ export const COAT_EYES = { classicBlack: "neonChartreuse", siamese: "siameseBlue
 let LOOK = null;
 // A look's color for this part of the cat, if it sets one.
 const lookColor = (key) => (LOOK && LOOK.colors[key]) || null;
+// A look's outline: a line round the head and body, the ears, the tail and the tucked hind paws (the legs have their
+// own lines). EDGE_WIDTH as the Siamese's line round its body, which the outline replaces on a Siamese.
+const EDGE_WIDTH = 1.5;
+function strokeEdge(ctx, color, path) { ctx.strokeStyle = css(color); ctx.lineWidth = EDGE_WIDTH; if (path) ctx.stroke(path); else ctx.stroke(); }
 const patterned = (coat) => coat === "shorthair" || coat === "orangeWhite";
 const bodyColor = (coat) => lookColor("fur") || (coat === "shorthair" ? h4(0xC2C5C1) : coat === "orangeWhite" ? h4(0xF2EEE4) : CAT_BLACK);
 // The Siamese body's cream, and its outline at the given opacity (a look's colors replace them, keeping the fade).
@@ -142,6 +146,8 @@ function drawTail(ctx, p, coat) {
     LOOK.drawBending(ctx, "tail", new LimbGrid(upper, lower, 5.5));
     ctx.restore();
   }
+  const edge = lookColor("bodyOutline");   // the body, drawn later, covers the tail's root and its line
+  if (edge) { ctx.beginPath(); strokeOutline(ctx, [root, c1, c2, tip], 5.5); strokeEdge(ctx, edge); }
   ctx.restore();
 }
 function bezierTangent(c, t) {
@@ -291,6 +297,8 @@ function drawEars(ctx, center, p, coat) {
       LOOK.drawRigid(ctx, part, transform(restEar(isLeft), [ib, ob, tp]));
       ctx.restore();
     }
+    const edge = lookColor("bodyOutline");   // the head, drawn next, covers the ear's base and its line
+    if (edge) strokeEdge(ctx, edge);
   }
   ctx.restore();
 }
@@ -461,7 +469,8 @@ function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
     if (bodyLook) drawLookBody(ctx, seatX, seatY, hc, p);
   }
   ctx.restore();
-  if (coat === "siamese") { ctx.strokeStyle = css(siameseLine()); ctx.lineWidth = 1.5; ctx.stroke(path); }
+  const edge = lookColor("bodyOutline") || (coat === "siamese" ? siameseLine() : null);   // round the head and body
+  if (edge) strokeEdge(ctx, edge, path);
 
   // Tucked hind paws along the bottom edge (a look's belly paint goes on over them: this space is the belly's own)
   ctx.save();
@@ -483,6 +492,15 @@ function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
   ctx.beginPath(); ctx.arc(-26.5, 8.5, 7.5, 0.25, Math.PI - 0.25); ctx.stroke();
   if (p.hindFootActive.value < 0.35) { ctx.beginPath(); ctx.arc(26.5, 8.5, 7.5, 0.25, Math.PI - 0.25); ctx.stroke(); }
   ctx.restore();
+  // The outline goes round the tucked paws too, where they stand out below the body.
+  const pawEdge = lookColor("bodyOutline");
+  if (pawEdge) {
+    ctx.save();
+    const outside = new Path2D(); outside.rect(-1000, -1000, 3000, 3000); outside.addPath(path); ctx.clip(outside, "evenodd");
+    ctx.translate(seatX, seatY); ctx.rotate(bTilt); ctx.scale(sx, sy);
+    for (const x of rightPawTucked ? [-35, 18] : [-35]) { ctx.beginPath(); ellipse(ctx, x, 3, 17, 11); strokeEdge(ctx, pawEdge); }
+    ctx.restore();
+  }
 }
 // A look's belly and head paint (the caller has clipped to the silhouette). The belly moves with the body, and its chest
 // turns a little with the head (chestTurn);

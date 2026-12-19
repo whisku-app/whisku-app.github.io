@@ -24,7 +24,11 @@ function start() {
   document.getElementById("look-needs").hidden = true;
   editor.hidden = false;
   const $ = (id) => document.getElementById(id);
-  const COATS = { black: "classicBlack", siamese: "siamese", shorthair: "shorthair", orangeWhite: "orangeWhite" };
+  const COATS = { black: "classicBlack", siamese: "siamese", shorthair: "shorthair", orangeWhite: "orangeWhite", blank: "classicBlack" };
+  // "Blank" is the editor's own start: Classic black in white, with gray whiskers, leg lines and outline, so there's
+  // nothing to paint over and the cat still shows on a white window. Its file says base "black" with these colors.
+  const BLANK = { fur: "#FFFFFF", whiskers: "#8A8F96", outline: "#B4B9BF", bodyOutline: "#9AA0A6" };
+  const fileBase = (base) => (base === "blank" ? "black" : base);
   const HIDDEN = ["back", "leftHindFront", "leftHindBack", "rightHindBack"];   // no pose shows them yet: kept from opened files
   const SWATCHES = ["#F4F1EA", "#1B1B1F", "#C9742F", "#E9BE85", "#A3A6A2", "#55595A", "#5B3F2C", "#F5A3B5"];
   // How far straightened edges may stray, tried in turn: 0.35 to 2 cat points, in paint pixels.
@@ -53,6 +57,8 @@ function start() {
   const rgbaOf = (hex) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16), 255];
   const hexOf = (c) => "#" + c.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
   const toColor = (c) => ({ r: c[0], g: c[1], b: c[2], a: c[3] });
+  const sameColor = (c, hex) => !!c && c.a === 255 && hexOf([c.r, c.g, c.b]) === hex.toLowerCase();
+  const setBlankColors = () => { for (const [key, hex] of Object.entries(BLANK)) state.colors[key] = toColor(rgbaOf(hex)); };
   function colorNumber(c) {
     const key = c.join(",");
     let i = paletteIndex.get(key);
@@ -76,7 +82,7 @@ function start() {
   // ---- The look as it stands ----
   const lookName = () => cleanName(state.name) || T.defaultName || "My cat";
   function currentLook() {
-    const look = { name: lookName(), base: state.base, colors: { ...state.colors }, parts: {} };
+    const look = { name: lookName(), base: fileBase(state.base), colors: { ...state.colors }, parts: {} };
     for (const name of SHEET_PARTS) {
       if (!dirty.has(name) && original[name]) look.parts[name] = original[name];
       else if (traced[name] && traced[name].shapes.length) look.parts[name] = traced[name].shapes;
@@ -84,7 +90,7 @@ function start() {
     for (const [name, shapes] of Object.entries(hidden)) look.parts[name] = shapes;
     return look;
   }
-  const colorsLook = () => new LookPaint({ base: state.base, colors: state.colors, parts: {} });
+  const colorsLook = () => new LookPaint({ base: fileBase(state.base), colors: state.colors, parts: {} });
 
   function changed({ base: baseToo = false } = {}) {
     headDirty = true;
@@ -561,8 +567,9 @@ function start() {
     const own = { fur: lc.body, eyes: lc.eyes, whiskers: lc.whiskers, outline: lc.crease, pads: lc.pad };
     for (const row of colorRows) {
       const key = row.dataset.key, input = row.querySelector("input"), set = state.colors[key];
-      const none = !set && (key === "nose" || key === "mouth");
-      input.value = set ? hexOf([set.r, set.g, set.b]) : own[key] ? hexOf(own[key].map((v, i) => (i < 3 ? v * 255 : v))) : "#e8a0a8";
+      const none = !set && (key === "nose" || key === "mouth" || key === "bodyOutline");   // off until a color is picked
+      input.value = set ? hexOf([set.r, set.g, set.b]) : own[key] ? hexOf(own[key].map((v, i) => (i < 3 ? v * 255 : v)))
+        : key === "bodyOutline" ? BLANK.bodyOutline.toLowerCase() : "#e8a0a8";
       row.classList.toggle("auto", !set && !none);
       row.classList.toggle("none", none);
       row.querySelector(".look-color-reset").hidden = !set;
@@ -580,7 +587,11 @@ function start() {
   nameInput.addEventListener("input", () => { state.name = nameInput.value; saveSoon(); });
   editor.querySelectorAll('input[name="look-base"]').forEach((r) => r.addEventListener("change", () => {
     if (!r.checked) return;
-    state.base = r.value; live.coat = COATS[r.value]; showColors(); changed({ base: true });
+    // Leaving Blank takes its colors away again, unless they were changed; choosing it sets them.
+    if (state.base === "blank") for (const [key, hex] of Object.entries(BLANK)) if (sameColor(state.colors[key], hex)) delete state.colors[key];
+    state.base = r.value;
+    if (r.value === "blank") setBlankColors();
+    live.coat = COATS[r.value]; showColors(); changed({ base: true });
   }));
   editor.querySelectorAll("[data-pose]").forEach((b) => b.addEventListener("click", () => {
     live.setPose(b.dataset.pose);
@@ -718,7 +729,7 @@ function start() {
       }
       original = data.original || {}; hidden = data.hidden || {}; dirty = new Set(data.dirty || []);
       // Saved work goes through the reader before it's used, so a damaged save can't stop the page.
-      const kept = readLook(new TextEncoder().encode(serializeLook({ name: "x", base: state.base, colors: state.colors,
+      const kept = readLook(new TextEncoder().encode(serializeLook({ name: "x", base: fileBase(state.base), colors: state.colors,
                                                                       parts: { ...original, ...hidden } })));
       if (!kept.look) throw new Error("saved look");
       for (const n of dirty) if (parts[n]) traced[n] = tracePart(parts[n]);
@@ -734,6 +745,7 @@ function start() {
     state.color = hand ? colorNumber(hand) : 0;
     for (const p of Object.values(parts)) { p.paint.fill(0); recount(p); refreshLayer(p, palette); }
     state.name = ""; state.colors = {};
+    if (state.base === "blank") setBlankColors();
     original = {}; hidden = {}; dirty = new Set(); traced = {}; undo = []; redo = [];
     nameInput.value = "";
     updateButtons(); showColors(); message("");

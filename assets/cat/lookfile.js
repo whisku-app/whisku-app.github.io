@@ -6,7 +6,7 @@
 export const PARTS = ["head", "leftEar", "rightEar", "belly", "back", "leftArmFront", "leftArmBack", "rightArmFront",
   "rightArmBack", "leftHindFront", "leftHindBack", "rightHindFront", "rightHindBack", "tail"];
 export const BASES = ["black", "siamese", "shorthair", "orangeWhite"];
-export const COLOR_KEYS = ["fur", "nose", "mouth", "whiskers", "outline", "pads", "eyes"];
+export const COLOR_KEYS = ["fur", "nose", "mouth", "whiskers", "outline", "bodyOutline", "pads", "eyes"];
 
 export const LIMITS = Object.freeze({
   fileBytes: 128 * 1024,
@@ -505,7 +505,7 @@ class Checker {
           if (isComment(key)) continue;
           const path = "colors." + shown(key);
           if (!COLOR_KEYS.includes(key)) {
-            this.warning("unknown-key", path, "not a color, ignored (colors are fur, nose, mouth, whiskers, outline, pads, eyes)");
+            this.warning("unknown-key", path, "not a color, ignored (colors are fur, nose, mouth, whiskers, outline, bodyOutline, pads, eyes)");
             continue;
           }
           const col = this.color(value, path);
