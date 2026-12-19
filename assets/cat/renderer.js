@@ -308,18 +308,55 @@ function coatMarkPoint(x, y, onHead, skull, coat, seatX, seatY, head, p) {
   return { x: seatX + x * sx * c - y * sy * s, y: seatY + x * sx * s + y * sy * c };
 }
 let NO_HEAD = false;   // drawCatLayer "bodyNoHead": the head's own marks left out
+/** The head ball's outline as seen now: the coat's own face colors end there, like a look's head paint. */
+function headFace(head, p) {
+  const path = new Path2D();
+  LookPaint.addHeadCover(path, head, p.headYaw.value * 0.5, p.headPitch.value * 0.36, p.headTilt.value);
+  return path;
+}
+// The head's marks are cut as one group, so their soft edges along the cut don't leave a hairline of the color underneath
+// (as clipping each one would, in browsers that soften clip edges): they're drawn on this canvas, then copied in, clipped.
+let faceLayer = null;
+function beginFaceGroup(ctx, head) {
+  const t = ctx.getTransform(), xs = [], ys = [];
+  for (const [dx, dy] of [[-64, -64], [64, -64], [-64, 64], [64, 64]]) {
+    const q = t.transformPoint({ x: head.x + dx, y: head.y + dy }); xs.push(q.x); ys.push(q.y);
+  }
+  const x = Math.max(0, Math.floor(Math.min(...xs))), y = Math.max(0, Math.floor(Math.min(...ys)));
+  const w = Math.min(ctx.canvas.width, Math.ceil(Math.max(...xs))) - x, h = Math.min(ctx.canvas.height, Math.ceil(Math.max(...ys))) - y;
+  if (w <= 0 || h <= 0) return null;
+  faceLayer ||= document.createElement("canvas");
+  if (faceLayer.width < w) faceLayer.width = w;
+  if (faceLayer.height < h) faceLayer.height = h;
+  const g = faceLayer.getContext("2d");
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+  g.setTransform(t.a, t.b, t.c, t.d, t.e - x, t.f - y);
+  return { g, x, y, w, h };
+}
+function endFaceGroup(ctx, group, face) {
+  ctx.save(); ctx.clip(face); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(faceLayer, 0, 0, group.w, group.h, group.x, group.y, group.w, group.h);
+  ctx.restore();
+}
 function drawCoatMarks(ctx, seatX, seatY, head, p, coat) {
+  const face = NO_HEAD ? null : headFace(head, p);
+  let group;   // while drawing the head's marks
   for (const m of COAT_MARKS[coat] || []) {
     if (NO_HEAD && m.h) continue;
-    ctx.beginPath();
+    if (m.h && group === undefined) group = beginFaceGroup(ctx, head);
+    if (!m.h && group !== undefined) { if (group) endFaceGroup(ctx, group, face); group = undefined; }
+    const g = m.h ? group?.g : ctx;
+    if (!g) continue;   // the head is off the canvas
+    g.beginPath();
     for (let i = 0; i < m.p.length; i += 2) {
       const q = coatMarkPoint(m.p[i], m.p[i + 1], m.h, m.s, coat, seatX, seatY, head, p);
-      if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
+      if (i === 0) g.moveTo(q.x, q.y); else g.lineTo(q.x, q.y);
     }
     const color = hex(parseInt(m.c.slice(1), 16), m.a);
-    if (m.w === 0) { ctx.closePath(); ctx.fillStyle = color; ctx.fill(); }
-    else { ctx.strokeStyle = color; ctx.lineWidth = m.w; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(); }
+    if (m.w === 0) { g.closePath(); g.fillStyle = color; g.fill(); }
+    else { g.strokeStyle = color; g.lineWidth = m.w; g.lineCap = "round"; g.lineJoin = "round"; g.stroke(); }
   }
+  if (group) endFaceGroup(ctx, group, face);
 }
 function silhouettePath(seatX, seatY, hc, breath, p) {
   const yaw = p.headYaw.value, pitch = p.headPitch.value, hTilt = p.headTilt.value, bTilt = p.bodyTilt.value;
@@ -366,7 +403,7 @@ function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
     g.addColorStop(0, css(siameseBody())); g.addColorStop(0.15, css(siameseBody())); g.addColorStop(1, css(latte));
     ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320);
     if (!NO_HEAD) {   // the face's darker mask
-      ctx.save();
+      ctx.save(); ctx.clip(headFace(hc, p));
       const yawRad = yaw * 0.5, pitchRad = pitch * 0.36;
       ctx.translate(hc.x, hc.y); ctx.rotate(hTilt);
       const mc = projectHead3D(0, 2.5, 27, yawRad, pitchRad);
