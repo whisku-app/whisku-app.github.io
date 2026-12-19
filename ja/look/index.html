@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
-  <link rel="stylesheet" href="/assets/look/look.css?v=abc388f27e">
+  <link rel="stylesheet" href="/assets/look/look.css?v=3722cf0c4c">
 </head>
 <body>
   <a class="skip" href="#main">本文へスキップ</a>
@@ -75,16 +75,17 @@
 
         <div class="look-main">
           <div class="look-sheet card">
-            <canvas id="look-sheet" aria-label="ここに塗ります：猫のすべてのパーツを平らに並べています"></canvas>
             <div class="look-turn" role="group" aria-label="頭の向き">
               <span>頭の向き</span>
-              <button type="button" data-turn="left" aria-label="左を向く" title="左を向く">◀</button>
-              <button type="button" data-turn="up" aria-label="上を向く" title="上を向く">▲</button>
-              <button type="button" data-turn="front" aria-label="正面を向く" title="正面を向く">●</button>
-              <button type="button" data-turn="down" aria-label="下を向く" title="下を向く">▼</button>
-              <button type="button" data-turn="right" aria-label="右を向く" title="右を向く">▶</button>
-              <label class="look-check look-together"><input id="look-together" type="checkbox"><span>頭を体につける</span></label>
+              <button type="button" data-turn="left" aria-label="左を向く" title="左を向く"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M10.5 3.5 4.5 8l6 4.5z"/></svg></button>
+              <button type="button" data-turn="up" aria-label="上を向く" title="上を向く"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M3.5 10.5 8 4.5l4.5 6z"/></svg></button>
+              <button type="button" data-turn="front" aria-label="正面を向く" title="正面を向く"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="8" cy="8" r="3.6"/></svg></button>
+              <button type="button" data-turn="down" aria-label="下を向く" title="下を向く"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M3.5 5.5 8 11.5l4.5-6z"/></svg></button>
+              <button type="button" data-turn="right" aria-label="右を向く" title="右を向く"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M5.5 3.5 11.5 8l-6 4.5z"/></svg></button>
+              <label class="look-check look-together"><input id="look-together" type="checkbox"><span>組み立てる</span></label>
             </div>
+            <canvas id="look-sheet" aria-label="ここに塗ります：猫のすべてのパーツを平らに並べています"></canvas>
+            <div class="look-status" id="look-status" aria-live="polite"></div>
           </div>
           <div class="look-cat card">
             <canvas id="look-cat" role="img" aria-label="この見た目になった猫"></canvas>
@@ -99,45 +100,44 @@
             <button type="button" data-pose="sleep" aria-pressed="false">おやすみ</button>
             </div>
           </div>
+          <div class="look-tools card">
+            <div class="look-row">
+              <div class="look-seg" role="group" aria-label="ツール">
+                <button type="button" data-tool="brush" aria-pressed="true">ブラシ</button>
+                <button type="button" data-tool="eraser" aria-pressed="false">消しゴム</button>
+              </div>
+              <label class="look-size"><span>サイズ</span><input id="look-size" type="range" min="1" max="24" step="1" value="6"></label>
+              <label class="look-check"><input id="look-mirror" type="checkbox" checked><span>左右対称</span></label>
+              <button type="button" id="look-undo" disabled>取り消す</button>
+              <button type="button" id="look-redo" disabled>やり直す</button>
+              <button type="button" id="look-reset" class="look-end">最初から</button>
+            </div>
+            <div class="look-row">
+              <span class="look-label">塗る色</span>
+              <div class="look-swatches" id="look-swatches" role="group" aria-label="塗る色"></div>
+              <label class="look-other"><input id="look-pick" type="color" value="#f4f1ea"><span>その他…</span></label>
+            </div>
+            <div class="look-row">
+              <span class="look-label">猫の色</span>
+              <div class="look-colors" id="look-colors">
+              <span class="look-color" data-key="fur"><label><input type="color"><span>毛</span></label><button type="button" class="look-color-reset" hidden aria-label="猫の元の色に戻す" title="猫の元の色に戻す">×</button></span>
+              <span class="look-color" data-key="eyes"><label><input type="color"><span>目</span></label><button type="button" class="look-color-reset" hidden aria-label="猫の元の色に戻す" title="猫の元の色に戻す">×</button></span>
+              <span class="look-color" data-key="nose"><label><input type="color"><span>鼻</span></label><button type="button" class="look-color-reset" hidden aria-label="猫の元の色に戻す" title="猫の元の色に戻す">×</button></span>
+              <span class="look-color" data-key="mouth"><label><input type="color"><span>口</span></label><button type="button" class="look-color-reset" hidden aria-label="猫の元の色に戻す" title="猫の元の色に戻す">×</button></span>
+              <span class="look-color" data-key="whiskers"><label><input type="color"><span>ひげ</span></label><button type="button" class="look-color-reset" hidden aria-label="猫の元の色に戻す" title="猫の元の色に戻す">×</button></span>
+              <span class="look-color" data-key="outline"><label><input type="color"><span>輪郭線</span></label><button type="button" class="look-color-reset" hidden aria-label="猫の元の色に戻す" title="猫の元の色に戻す">×</button></span>
+              <span class="look-color" data-key="pads"><label><input type="color"><span>肉球</span></label><button type="button" class="look-color-reset" hidden aria-label="猫の元の色に戻す" title="猫の元の色に戻す">×</button></span>
+              </div>
+            </div>
+            <div class="look-row">
+              <button type="button" id="look-open">ファイルを開く…</button>
+              <input id="look-file" type="file" accept=".whiskulook,application/json" hidden>
+              <button type="button" id="look-download" class="btn btn-primary">ダウンロード</button>
+              <span class="look-message" id="look-message" aria-live="polite"></span>
+            </div>
+          </div>
         </div>
 
-        <div class="look-tools card">
-          <div class="look-row">
-            <div class="look-seg" role="group" aria-label="ツール">
-              <button type="button" data-tool="brush" aria-pressed="true">ブラシ</button>
-              <button type="button" data-tool="eraser" aria-pressed="false">消しゴム</button>
-            </div>
-            <label class="look-size"><span>サイズ</span><input id="look-size" type="range" min="1" max="24" step="1" value="6"></label>
-            <label class="look-check"><input id="look-mirror" type="checkbox" checked><span>左右対称</span></label>
-            <button type="button" id="look-undo" disabled>取り消す</button>
-            <button type="button" id="look-redo" disabled>やり直す</button>
-            <button type="button" id="look-reset" class="look-end">最初から</button>
-          </div>
-          <div class="look-row">
-            <span class="look-label">塗る色</span>
-            <div class="look-swatches" id="look-swatches" role="group" aria-label="塗る色"></div>
-            <label class="look-other"><input id="look-pick" type="color" value="#f4f1ea"><span>その他…</span></label>
-          </div>
-          <div class="look-row">
-            <span class="look-label">猫の色</span>
-            <div class="look-colors" id="look-colors">
-            <span class="look-color" data-key="fur"><label><input type="color"><span>毛</span></label><button type="button" class="look-color-reset" hidden aria-label="猫の元の色に戻す" title="猫の元の色に戻す">×</button></span>
-            <span class="look-color" data-key="eyes"><label><input type="color"><span>目</span></label><button type="button" class="look-color-reset" hidden aria-label="猫の元の色に戻す" title="猫の元の色に戻す">×</button></span>
-            <span class="look-color" data-key="nose"><label><input type="color"><span>鼻</span></label><button type="button" class="look-color-reset" hidden aria-label="猫の元の色に戻す" title="猫の元の色に戻す">×</button></span>
-            <span class="look-color" data-key="mouth"><label><input type="color"><span>口</span></label><button type="button" class="look-color-reset" hidden aria-label="猫の元の色に戻す" title="猫の元の色に戻す">×</button></span>
-            <span class="look-color" data-key="whiskers"><label><input type="color"><span>ひげ</span></label><button type="button" class="look-color-reset" hidden aria-label="猫の元の色に戻す" title="猫の元の色に戻す">×</button></span>
-            <span class="look-color" data-key="outline"><label><input type="color"><span>輪郭線</span></label><button type="button" class="look-color-reset" hidden aria-label="猫の元の色に戻す" title="猫の元の色に戻す">×</button></span>
-            <span class="look-color" data-key="pads"><label><input type="color"><span>肉球</span></label><button type="button" class="look-color-reset" hidden aria-label="猫の元の色に戻す" title="猫の元の色に戻す">×</button></span>
-            </div>
-          </div>
-          <div class="look-row look-status" id="look-status" aria-live="polite"></div>
-          <div class="look-row">
-            <button type="button" id="look-open">ファイルを開く…</button>
-            <input id="look-file" type="file" accept=".whiskulook,application/json" hidden>
-            <button type="button" id="look-download" class="btn btn-primary">ダウンロード</button>
-            <span class="look-message" id="look-message" aria-live="polite"></span>
-          </div>
-        </div>
         <p class="look-privacy">すべてブラウザーの中だけで行われ、何もアップロードされません。</p>
       </div>
     </div>

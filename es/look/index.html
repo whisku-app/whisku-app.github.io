@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
-  <link rel="stylesheet" href="/assets/look/look.css?v=abc388f27e">
+  <link rel="stylesheet" href="/assets/look/look.css?v=3722cf0c4c">
 </head>
 <body>
   <a class="skip" href="#main">Saltar al contenido</a>
@@ -75,16 +75,17 @@
 
         <div class="look-main">
           <div class="look-sheet card">
-            <canvas id="look-sheet" aria-label="Pinta aquí: cada parte del gato, extendida"></canvas>
             <div class="look-turn" role="group" aria-label="Girar la cabeza">
               <span>Girar la cabeza</span>
-              <button type="button" data-turn="left" aria-label="A la izquierda" title="A la izquierda">◀</button>
-              <button type="button" data-turn="up" aria-label="Hacia arriba" title="Hacia arriba">▲</button>
-              <button type="button" data-turn="front" aria-label="De frente" title="De frente">●</button>
-              <button type="button" data-turn="down" aria-label="Hacia abajo" title="Hacia abajo">▼</button>
-              <button type="button" data-turn="right" aria-label="A la derecha" title="A la derecha">▶</button>
-              <label class="look-check look-together"><input id="look-together" type="checkbox"><span>Cabeza sobre el cuerpo</span></label>
+              <button type="button" data-turn="left" aria-label="A la izquierda" title="A la izquierda"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M10.5 3.5 4.5 8l6 4.5z"/></svg></button>
+              <button type="button" data-turn="up" aria-label="Hacia arriba" title="Hacia arriba"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M3.5 10.5 8 4.5l4.5 6z"/></svg></button>
+              <button type="button" data-turn="front" aria-label="De frente" title="De frente"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="8" cy="8" r="3.6"/></svg></button>
+              <button type="button" data-turn="down" aria-label="Hacia abajo" title="Hacia abajo"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M3.5 5.5 8 11.5l4.5-6z"/></svg></button>
+              <button type="button" data-turn="right" aria-label="A la derecha" title="A la derecha"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M5.5 3.5 11.5 8l-6 4.5z"/></svg></button>
+              <label class="look-check look-together"><input id="look-together" type="checkbox"><span>Juntar las partes</span></label>
             </div>
+            <canvas id="look-sheet" aria-label="Pinta aquí: cada parte del gato, extendida"></canvas>
+            <div class="look-status" id="look-status" aria-live="polite"></div>
           </div>
           <div class="look-cat card">
             <canvas id="look-cat" role="img" aria-label="Tu gato, con el estilo"></canvas>
@@ -99,45 +100,44 @@
             <button type="button" data-pose="sleep" aria-pressed="false">Dormido</button>
             </div>
           </div>
+          <div class="look-tools card">
+            <div class="look-row">
+              <div class="look-seg" role="group" aria-label="Herramienta">
+                <button type="button" data-tool="brush" aria-pressed="true">Pincel</button>
+                <button type="button" data-tool="eraser" aria-pressed="false">Goma</button>
+              </div>
+              <label class="look-size"><span>Tamaño</span><input id="look-size" type="range" min="1" max="24" step="1" value="6"></label>
+              <label class="look-check"><input id="look-mirror" type="checkbox" checked><span>Espejo</span></label>
+              <button type="button" id="look-undo" disabled>Deshacer</button>
+              <button type="button" id="look-redo" disabled>Rehacer</button>
+              <button type="button" id="look-reset" class="look-end">Empezar de nuevo</button>
+            </div>
+            <div class="look-row">
+              <span class="look-label">Color</span>
+              <div class="look-swatches" id="look-swatches" role="group" aria-label="Color"></div>
+              <label class="look-other"><input id="look-pick" type="color" value="#f4f1ea"><span>Otro…</span></label>
+            </div>
+            <div class="look-row">
+              <span class="look-label">Colores del gato</span>
+              <div class="look-colors" id="look-colors">
+              <span class="look-color" data-key="fur"><label><input type="color"><span>Pelaje</span></label><button type="button" class="look-color-reset" hidden aria-label="Volver al color del gato" title="Volver al color del gato">×</button></span>
+              <span class="look-color" data-key="eyes"><label><input type="color"><span>Ojos</span></label><button type="button" class="look-color-reset" hidden aria-label="Volver al color del gato" title="Volver al color del gato">×</button></span>
+              <span class="look-color" data-key="nose"><label><input type="color"><span>Nariz</span></label><button type="button" class="look-color-reset" hidden aria-label="Volver al color del gato" title="Volver al color del gato">×</button></span>
+              <span class="look-color" data-key="mouth"><label><input type="color"><span>Boca</span></label><button type="button" class="look-color-reset" hidden aria-label="Volver al color del gato" title="Volver al color del gato">×</button></span>
+              <span class="look-color" data-key="whiskers"><label><input type="color"><span>Bigotes</span></label><button type="button" class="look-color-reset" hidden aria-label="Volver al color del gato" title="Volver al color del gato">×</button></span>
+              <span class="look-color" data-key="outline"><label><input type="color"><span>Contorno</span></label><button type="button" class="look-color-reset" hidden aria-label="Volver al color del gato" title="Volver al color del gato">×</button></span>
+              <span class="look-color" data-key="pads"><label><input type="color"><span>Almohadillas</span></label><button type="button" class="look-color-reset" hidden aria-label="Volver al color del gato" title="Volver al color del gato">×</button></span>
+              </div>
+            </div>
+            <div class="look-row">
+              <button type="button" id="look-open">Abrir archivo…</button>
+              <input id="look-file" type="file" accept=".whiskulook,application/json" hidden>
+              <button type="button" id="look-download" class="btn btn-primary">Descargar</button>
+              <span class="look-message" id="look-message" aria-live="polite"></span>
+            </div>
+          </div>
         </div>
 
-        <div class="look-tools card">
-          <div class="look-row">
-            <div class="look-seg" role="group" aria-label="Herramienta">
-              <button type="button" data-tool="brush" aria-pressed="true">Pincel</button>
-              <button type="button" data-tool="eraser" aria-pressed="false">Goma</button>
-            </div>
-            <label class="look-size"><span>Tamaño</span><input id="look-size" type="range" min="1" max="24" step="1" value="6"></label>
-            <label class="look-check"><input id="look-mirror" type="checkbox" checked><span>Espejo</span></label>
-            <button type="button" id="look-undo" disabled>Deshacer</button>
-            <button type="button" id="look-redo" disabled>Rehacer</button>
-            <button type="button" id="look-reset" class="look-end">Empezar de nuevo</button>
-          </div>
-          <div class="look-row">
-            <span class="look-label">Color</span>
-            <div class="look-swatches" id="look-swatches" role="group" aria-label="Color"></div>
-            <label class="look-other"><input id="look-pick" type="color" value="#f4f1ea"><span>Otro…</span></label>
-          </div>
-          <div class="look-row">
-            <span class="look-label">Colores del gato</span>
-            <div class="look-colors" id="look-colors">
-            <span class="look-color" data-key="fur"><label><input type="color"><span>Pelaje</span></label><button type="button" class="look-color-reset" hidden aria-label="Volver al color del gato" title="Volver al color del gato">×</button></span>
-            <span class="look-color" data-key="eyes"><label><input type="color"><span>Ojos</span></label><button type="button" class="look-color-reset" hidden aria-label="Volver al color del gato" title="Volver al color del gato">×</button></span>
-            <span class="look-color" data-key="nose"><label><input type="color"><span>Nariz</span></label><button type="button" class="look-color-reset" hidden aria-label="Volver al color del gato" title="Volver al color del gato">×</button></span>
-            <span class="look-color" data-key="mouth"><label><input type="color"><span>Boca</span></label><button type="button" class="look-color-reset" hidden aria-label="Volver al color del gato" title="Volver al color del gato">×</button></span>
-            <span class="look-color" data-key="whiskers"><label><input type="color"><span>Bigotes</span></label><button type="button" class="look-color-reset" hidden aria-label="Volver al color del gato" title="Volver al color del gato">×</button></span>
-            <span class="look-color" data-key="outline"><label><input type="color"><span>Contorno</span></label><button type="button" class="look-color-reset" hidden aria-label="Volver al color del gato" title="Volver al color del gato">×</button></span>
-            <span class="look-color" data-key="pads"><label><input type="color"><span>Almohadillas</span></label><button type="button" class="look-color-reset" hidden aria-label="Volver al color del gato" title="Volver al color del gato">×</button></span>
-            </div>
-          </div>
-          <div class="look-row look-status" id="look-status" aria-live="polite"></div>
-          <div class="look-row">
-            <button type="button" id="look-open">Abrir archivo…</button>
-            <input id="look-file" type="file" accept=".whiskulook,application/json" hidden>
-            <button type="button" id="look-download" class="btn btn-primary">Descargar</button>
-            <span class="look-message" id="look-message" aria-live="polite"></span>
-          </div>
-        </div>
         <p class="look-privacy">Todo se queda en tu navegador: no se sube nada.</p>
       </div>
     </div>

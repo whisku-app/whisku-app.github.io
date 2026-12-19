@@ -57,16 +57,17 @@
 
         <div class="look-main">
           <div class="look-sheet card">
-            <canvas id="look-sheet" aria-label="{{look.sheetLabel}}"></canvas>
             <div class="look-turn" role="group" aria-label="{{look.turnHead}}">
               <span>{{look.turnHead}}</span>
-              <button type="button" data-turn="left" aria-label="{{look.turn.left}}" title="{{look.turn.left}}">◀</button>
-              <button type="button" data-turn="up" aria-label="{{look.turn.up}}" title="{{look.turn.up}}">▲</button>
-              <button type="button" data-turn="front" aria-label="{{look.turn.front}}" title="{{look.turn.front}}">●</button>
-              <button type="button" data-turn="down" aria-label="{{look.turn.down}}" title="{{look.turn.down}}">▼</button>
-              <button type="button" data-turn="right" aria-label="{{look.turn.right}}" title="{{look.turn.right}}">▶</button>
-              <label class="look-check look-together"><input id="look-together" type="checkbox"><span>{{look.headOnBody}}</span></label>
+              <button type="button" data-turn="left" aria-label="{{look.turn.left}}" title="{{look.turn.left}}"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M10.5 3.5 4.5 8l6 4.5z"/></svg></button>
+              <button type="button" data-turn="up" aria-label="{{look.turn.up}}" title="{{look.turn.up}}"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M3.5 10.5 8 4.5l4.5 6z"/></svg></button>
+              <button type="button" data-turn="front" aria-label="{{look.turn.front}}" title="{{look.turn.front}}"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="8" cy="8" r="3.6"/></svg></button>
+              <button type="button" data-turn="down" aria-label="{{look.turn.down}}" title="{{look.turn.down}}"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M3.5 5.5 8 11.5l4.5-6z"/></svg></button>
+              <button type="button" data-turn="right" aria-label="{{look.turn.right}}" title="{{look.turn.right}}"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M5.5 3.5 11.5 8l-6 4.5z"/></svg></button>
+              <label class="look-check look-together"><input id="look-together" type="checkbox"><span>{{look.putTogether}}</span></label>
             </div>
+            <canvas id="look-sheet" aria-label="{{look.sheetLabel}}"></canvas>
+            <div class="look-status" id="look-status" aria-live="polite"></div>
           </div>
           <div class="look-cat card">
             <canvas id="look-cat" role="img" aria-label="{{look.catLabel}}"></canvas>
@@ -81,45 +82,44 @@
             <button type="button" data-pose="sleep" aria-pressed="false">{{look.pose.sleep}}</button>
             </div>
           </div>
+          <div class="look-tools card">
+            <div class="look-row">
+              <div class="look-seg" role="group" aria-label="{{look.toolsLabel}}">
+                <button type="button" data-tool="brush" aria-pressed="true">{{look.brush}}</button>
+                <button type="button" data-tool="eraser" aria-pressed="false">{{look.eraser}}</button>
+              </div>
+              <label class="look-size"><span>{{look.size}}</span><input id="look-size" type="range" min="1" max="24" step="1" value="6"></label>
+              <label class="look-check"><input id="look-mirror" type="checkbox" checked><span>{{look.mirror}}</span></label>
+              <button type="button" id="look-undo" disabled>{{look.undo}}</button>
+              <button type="button" id="look-redo" disabled>{{look.redo}}</button>
+              <button type="button" id="look-reset" class="look-end">{{look.startOver}}</button>
+            </div>
+            <div class="look-row">
+              <span class="look-label">{{look.paintColor}}</span>
+              <div class="look-swatches" id="look-swatches" role="group" aria-label="{{look.paintColor}}"></div>
+              <label class="look-other"><input id="look-pick" type="color" value="#f4f1ea"><span>{{look.otherColor}}</span></label>
+            </div>
+            <div class="look-row">
+              <span class="look-label">{{look.catColors}}</span>
+              <div class="look-colors" id="look-colors">
+              <span class="look-color" data-key="fur"><label><input type="color"><span>{{look.color.fur}}</span></label><button type="button" class="look-color-reset" hidden aria-label="{{look.colorReset}}" title="{{look.colorReset}}">×</button></span>
+              <span class="look-color" data-key="eyes"><label><input type="color"><span>{{look.color.eyes}}</span></label><button type="button" class="look-color-reset" hidden aria-label="{{look.colorReset}}" title="{{look.colorReset}}">×</button></span>
+              <span class="look-color" data-key="nose"><label><input type="color"><span>{{look.color.nose}}</span></label><button type="button" class="look-color-reset" hidden aria-label="{{look.colorReset}}" title="{{look.colorReset}}">×</button></span>
+              <span class="look-color" data-key="mouth"><label><input type="color"><span>{{look.color.mouth}}</span></label><button type="button" class="look-color-reset" hidden aria-label="{{look.colorReset}}" title="{{look.colorReset}}">×</button></span>
+              <span class="look-color" data-key="whiskers"><label><input type="color"><span>{{look.color.whiskers}}</span></label><button type="button" class="look-color-reset" hidden aria-label="{{look.colorReset}}" title="{{look.colorReset}}">×</button></span>
+              <span class="look-color" data-key="outline"><label><input type="color"><span>{{look.color.outline}}</span></label><button type="button" class="look-color-reset" hidden aria-label="{{look.colorReset}}" title="{{look.colorReset}}">×</button></span>
+              <span class="look-color" data-key="pads"><label><input type="color"><span>{{look.color.pads}}</span></label><button type="button" class="look-color-reset" hidden aria-label="{{look.colorReset}}" title="{{look.colorReset}}">×</button></span>
+              </div>
+            </div>
+            <div class="look-row">
+              <button type="button" id="look-open">{{look.open}}</button>
+              <input id="look-file" type="file" accept=".whiskulook,application/json" hidden>
+              <button type="button" id="look-download" class="btn btn-primary">{{look.download}}</button>
+              <span class="look-message" id="look-message" aria-live="polite"></span>
+            </div>
+          </div>
         </div>
 
-        <div class="look-tools card">
-          <div class="look-row">
-            <div class="look-seg" role="group" aria-label="{{look.toolsLabel}}">
-              <button type="button" data-tool="brush" aria-pressed="true">{{look.brush}}</button>
-              <button type="button" data-tool="eraser" aria-pressed="false">{{look.eraser}}</button>
-            </div>
-            <label class="look-size"><span>{{look.size}}</span><input id="look-size" type="range" min="1" max="24" step="1" value="6"></label>
-            <label class="look-check"><input id="look-mirror" type="checkbox" checked><span>{{look.mirror}}</span></label>
-            <button type="button" id="look-undo" disabled>{{look.undo}}</button>
-            <button type="button" id="look-redo" disabled>{{look.redo}}</button>
-            <button type="button" id="look-reset" class="look-end">{{look.startOver}}</button>
-          </div>
-          <div class="look-row">
-            <span class="look-label">{{look.paintColor}}</span>
-            <div class="look-swatches" id="look-swatches" role="group" aria-label="{{look.paintColor}}"></div>
-            <label class="look-other"><input id="look-pick" type="color" value="#f4f1ea"><span>{{look.otherColor}}</span></label>
-          </div>
-          <div class="look-row">
-            <span class="look-label">{{look.catColors}}</span>
-            <div class="look-colors" id="look-colors">
-            <span class="look-color" data-key="fur"><label><input type="color"><span>{{look.color.fur}}</span></label><button type="button" class="look-color-reset" hidden aria-label="{{look.colorReset}}" title="{{look.colorReset}}">×</button></span>
-            <span class="look-color" data-key="eyes"><label><input type="color"><span>{{look.color.eyes}}</span></label><button type="button" class="look-color-reset" hidden aria-label="{{look.colorReset}}" title="{{look.colorReset}}">×</button></span>
-            <span class="look-color" data-key="nose"><label><input type="color"><span>{{look.color.nose}}</span></label><button type="button" class="look-color-reset" hidden aria-label="{{look.colorReset}}" title="{{look.colorReset}}">×</button></span>
-            <span class="look-color" data-key="mouth"><label><input type="color"><span>{{look.color.mouth}}</span></label><button type="button" class="look-color-reset" hidden aria-label="{{look.colorReset}}" title="{{look.colorReset}}">×</button></span>
-            <span class="look-color" data-key="whiskers"><label><input type="color"><span>{{look.color.whiskers}}</span></label><button type="button" class="look-color-reset" hidden aria-label="{{look.colorReset}}" title="{{look.colorReset}}">×</button></span>
-            <span class="look-color" data-key="outline"><label><input type="color"><span>{{look.color.outline}}</span></label><button type="button" class="look-color-reset" hidden aria-label="{{look.colorReset}}" title="{{look.colorReset}}">×</button></span>
-            <span class="look-color" data-key="pads"><label><input type="color"><span>{{look.color.pads}}</span></label><button type="button" class="look-color-reset" hidden aria-label="{{look.colorReset}}" title="{{look.colorReset}}">×</button></span>
-            </div>
-          </div>
-          <div class="look-row look-status" id="look-status" aria-live="polite"></div>
-          <div class="look-row">
-            <button type="button" id="look-open">{{look.open}}</button>
-            <input id="look-file" type="file" accept=".whiskulook,application/json" hidden>
-            <button type="button" id="look-download" class="btn btn-primary">{{look.download}}</button>
-            <span class="look-message" id="look-message" aria-live="polite"></span>
-          </div>
-        </div>
         <p class="look-privacy">{{look.privacy}}</p>
       </div>
     </div>

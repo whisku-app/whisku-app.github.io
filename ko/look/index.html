@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
-  <link rel="stylesheet" href="/assets/look/look.css?v=abc388f27e">
+  <link rel="stylesheet" href="/assets/look/look.css?v=3722cf0c4c">
 </head>
 <body>
   <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -75,16 +75,17 @@
 
         <div class="look-main">
           <div class="look-sheet card">
-            <canvas id="look-sheet" aria-label="여기에 칠하세요: 고양이의 모든 부위를 펼쳐 놓았어요"></canvas>
             <div class="look-turn" role="group" aria-label="머리 돌리기">
               <span>머리 돌리기</span>
-              <button type="button" data-turn="left" aria-label="왼쪽으로" title="왼쪽으로">◀</button>
-              <button type="button" data-turn="up" aria-label="위로" title="위로">▲</button>
-              <button type="button" data-turn="front" aria-label="정면" title="정면">●</button>
-              <button type="button" data-turn="down" aria-label="아래로" title="아래로">▼</button>
-              <button type="button" data-turn="right" aria-label="오른쪽으로" title="오른쪽으로">▶</button>
-              <label class="look-check look-together"><input id="look-together" type="checkbox"><span>머리를 몸에 붙이기</span></label>
+              <button type="button" data-turn="left" aria-label="왼쪽으로" title="왼쪽으로"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M10.5 3.5 4.5 8l6 4.5z"/></svg></button>
+              <button type="button" data-turn="up" aria-label="위로" title="위로"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M3.5 10.5 8 4.5l4.5 6z"/></svg></button>
+              <button type="button" data-turn="front" aria-label="정면" title="정면"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="8" cy="8" r="3.6"/></svg></button>
+              <button type="button" data-turn="down" aria-label="아래로" title="아래로"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M3.5 5.5 8 11.5l4.5-6z"/></svg></button>
+              <button type="button" data-turn="right" aria-label="오른쪽으로" title="오른쪽으로"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M5.5 3.5 11.5 8l-6 4.5z"/></svg></button>
+              <label class="look-check look-together"><input id="look-together" type="checkbox"><span>합쳐 보기</span></label>
             </div>
+            <canvas id="look-sheet" aria-label="여기에 칠하세요: 고양이의 모든 부위를 펼쳐 놓았어요"></canvas>
+            <div class="look-status" id="look-status" aria-live="polite"></div>
           </div>
           <div class="look-cat card">
             <canvas id="look-cat" role="img" aria-label="이 외형을 입은 고양이"></canvas>
@@ -99,45 +100,44 @@
             <button type="button" data-pose="sleep" aria-pressed="false">잠</button>
             </div>
           </div>
+          <div class="look-tools card">
+            <div class="look-row">
+              <div class="look-seg" role="group" aria-label="도구">
+                <button type="button" data-tool="brush" aria-pressed="true">붓</button>
+                <button type="button" data-tool="eraser" aria-pressed="false">지우개</button>
+              </div>
+              <label class="look-size"><span>크기</span><input id="look-size" type="range" min="1" max="24" step="1" value="6"></label>
+              <label class="look-check"><input id="look-mirror" type="checkbox" checked><span>좌우 대칭</span></label>
+              <button type="button" id="look-undo" disabled>실행 취소</button>
+              <button type="button" id="look-redo" disabled>다시 실행</button>
+              <button type="button" id="look-reset" class="look-end">처음부터</button>
+            </div>
+            <div class="look-row">
+              <span class="look-label">칠할 색</span>
+              <div class="look-swatches" id="look-swatches" role="group" aria-label="칠할 색"></div>
+              <label class="look-other"><input id="look-pick" type="color" value="#f4f1ea"><span>다른 색…</span></label>
+            </div>
+            <div class="look-row">
+              <span class="look-label">고양이 색</span>
+              <div class="look-colors" id="look-colors">
+              <span class="look-color" data-key="fur"><label><input type="color"><span>털</span></label><button type="button" class="look-color-reset" hidden aria-label="고양이 원래 색으로 되돌리기" title="고양이 원래 색으로 되돌리기">×</button></span>
+              <span class="look-color" data-key="eyes"><label><input type="color"><span>눈</span></label><button type="button" class="look-color-reset" hidden aria-label="고양이 원래 색으로 되돌리기" title="고양이 원래 색으로 되돌리기">×</button></span>
+              <span class="look-color" data-key="nose"><label><input type="color"><span>코</span></label><button type="button" class="look-color-reset" hidden aria-label="고양이 원래 색으로 되돌리기" title="고양이 원래 색으로 되돌리기">×</button></span>
+              <span class="look-color" data-key="mouth"><label><input type="color"><span>입</span></label><button type="button" class="look-color-reset" hidden aria-label="고양이 원래 색으로 되돌리기" title="고양이 원래 색으로 되돌리기">×</button></span>
+              <span class="look-color" data-key="whiskers"><label><input type="color"><span>수염</span></label><button type="button" class="look-color-reset" hidden aria-label="고양이 원래 색으로 되돌리기" title="고양이 원래 색으로 되돌리기">×</button></span>
+              <span class="look-color" data-key="outline"><label><input type="color"><span>윤곽선</span></label><button type="button" class="look-color-reset" hidden aria-label="고양이 원래 색으로 되돌리기" title="고양이 원래 색으로 되돌리기">×</button></span>
+              <span class="look-color" data-key="pads"><label><input type="color"><span>발바닥</span></label><button type="button" class="look-color-reset" hidden aria-label="고양이 원래 색으로 되돌리기" title="고양이 원래 색으로 되돌리기">×</button></span>
+              </div>
+            </div>
+            <div class="look-row">
+              <button type="button" id="look-open">파일 열기…</button>
+              <input id="look-file" type="file" accept=".whiskulook,application/json" hidden>
+              <button type="button" id="look-download" class="btn btn-primary">다운로드</button>
+              <span class="look-message" id="look-message" aria-live="polite"></span>
+            </div>
+          </div>
         </div>
 
-        <div class="look-tools card">
-          <div class="look-row">
-            <div class="look-seg" role="group" aria-label="도구">
-              <button type="button" data-tool="brush" aria-pressed="true">붓</button>
-              <button type="button" data-tool="eraser" aria-pressed="false">지우개</button>
-            </div>
-            <label class="look-size"><span>크기</span><input id="look-size" type="range" min="1" max="24" step="1" value="6"></label>
-            <label class="look-check"><input id="look-mirror" type="checkbox" checked><span>좌우 대칭</span></label>
-            <button type="button" id="look-undo" disabled>실행 취소</button>
-            <button type="button" id="look-redo" disabled>다시 실행</button>
-            <button type="button" id="look-reset" class="look-end">처음부터</button>
-          </div>
-          <div class="look-row">
-            <span class="look-label">칠할 색</span>
-            <div class="look-swatches" id="look-swatches" role="group" aria-label="칠할 색"></div>
-            <label class="look-other"><input id="look-pick" type="color" value="#f4f1ea"><span>다른 색…</span></label>
-          </div>
-          <div class="look-row">
-            <span class="look-label">고양이 색</span>
-            <div class="look-colors" id="look-colors">
-            <span class="look-color" data-key="fur"><label><input type="color"><span>털</span></label><button type="button" class="look-color-reset" hidden aria-label="고양이 원래 색으로 되돌리기" title="고양이 원래 색으로 되돌리기">×</button></span>
-            <span class="look-color" data-key="eyes"><label><input type="color"><span>눈</span></label><button type="button" class="look-color-reset" hidden aria-label="고양이 원래 색으로 되돌리기" title="고양이 원래 색으로 되돌리기">×</button></span>
-            <span class="look-color" data-key="nose"><label><input type="color"><span>코</span></label><button type="button" class="look-color-reset" hidden aria-label="고양이 원래 색으로 되돌리기" title="고양이 원래 색으로 되돌리기">×</button></span>
-            <span class="look-color" data-key="mouth"><label><input type="color"><span>입</span></label><button type="button" class="look-color-reset" hidden aria-label="고양이 원래 색으로 되돌리기" title="고양이 원래 색으로 되돌리기">×</button></span>
-            <span class="look-color" data-key="whiskers"><label><input type="color"><span>수염</span></label><button type="button" class="look-color-reset" hidden aria-label="고양이 원래 색으로 되돌리기" title="고양이 원래 색으로 되돌리기">×</button></span>
-            <span class="look-color" data-key="outline"><label><input type="color"><span>윤곽선</span></label><button type="button" class="look-color-reset" hidden aria-label="고양이 원래 색으로 되돌리기" title="고양이 원래 색으로 되돌리기">×</button></span>
-            <span class="look-color" data-key="pads"><label><input type="color"><span>발바닥</span></label><button type="button" class="look-color-reset" hidden aria-label="고양이 원래 색으로 되돌리기" title="고양이 원래 색으로 되돌리기">×</button></span>
-            </div>
-          </div>
-          <div class="look-row look-status" id="look-status" aria-live="polite"></div>
-          <div class="look-row">
-            <button type="button" id="look-open">파일 열기…</button>
-            <input id="look-file" type="file" accept=".whiskulook,application/json" hidden>
-            <button type="button" id="look-download" class="btn btn-primary">다운로드</button>
-            <span class="look-message" id="look-message" aria-live="polite"></span>
-          </div>
-        </div>
         <p class="look-privacy">모든 작업은 브라우저 안에서만 이루어지고, 아무것도 업로드되지 않아요.</p>
       </div>
     </div>

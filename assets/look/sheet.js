@@ -17,14 +17,16 @@ export const BODY_TOP = HC.y;    // the body's paint reaches up to the middle of
 // With the head apart (the editor's default), the head and ears are shown this much higher, so the body is seen whole:
 // its paint behind the head too. 35 points is as far below its middle as the head ever reaches, plus a gap of 7.
 export const LIFT = 42;
-const EAR_LIFT = { x: 0, y: 0 };
+// With the head apart, the ears are shown this much higher again, so they're seen whole, with the part the head covers.
+// 26 points clears the head's edge under the ears' lowest corners, with a small gap.
+export const EAR_GAP = 26;
 const LEG = { w: 16, h: 60, top: 128 }, TAIL = { x: 149, y: 256, w: 70, h: 11 };
 // The paw, as in the poses: it fills the last quarter of the leg (u 76–100) and is about a quarter wider than the leg
 // (the sitting paw is 19 points wide on a 15-point leg), so paint there reaches past the leg's edges (v below 0, above 100).
 const PAW = { from: 0.76, wide: 1.26 };
-export const BOUNDS = { x: 50, y: 20, w: 268, h: 254 };   // the sheet's frame (with the head apart; see setApart)
-/** Sets the sheet's frame for the head apart (reaching LIFT higher, for the ears) or on the body. */
-export function setApart(apart) { Object.assign(BOUNDS, apart ? { y: 20, h: 254 } : { y: 60, h: 214 }); }
+export const BOUNDS = { x: 50, y: 20 - EAR_GAP, w: 268, h: 254 + EAR_GAP };   // the sheet's frame (parts apart; see setApart)
+/** Sets the sheet's frame for the parts apart (reaching LIFT + EAR_GAP higher, for the ears) or put together. */
+export function setApart(apart) { Object.assign(BOUNDS, apart ? { y: 20 - EAR_GAP, h: 254 + EAR_GAP } : { y: 60, h: 214 }); }
 const GROW = 6;                  // pixels paint is grown past the part's outline before tracing (1.5 points)
 
 // Only the right hind leg: it's the one that stretches out to press a key. (No pose shows the left one.)
@@ -47,7 +49,7 @@ export const SHEET_PARTS = ["leftEar", "rightEar", "head", "belly", "leftArmFron
 function earPath(isLeft) {
   const sign = isLeft ? -1 : 1, [ib, ob, tp] = restEar(isLeft);
   const tL = { x: tp.x - sign * 3.8, y: tp.y + 2.8 }, tR = { x: tp.x + sign * 3.8, y: tp.y + 3.2 };
-  const off = { x: HC.x + sign * EAR_LIFT.x, y: HC.y + EAR_LIFT.y };
+  const off = { x: HC.x, y: HC.y };
   const P = (q) => [q.x + off.x, q.y + off.y];
   const path = new Path2D();
   path.moveTo(...P(ib));

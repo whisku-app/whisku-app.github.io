@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
-  <link rel="stylesheet" href="/assets/look/look.css?v=abc388f27e">
+  <link rel="stylesheet" href="/assets/look/look.css?v=3722cf0c4c">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -75,16 +75,17 @@
 
         <div class="look-main">
           <div class="look-sheet card">
-            <canvas id="look-sheet" aria-label="在这里涂色：小猫的每个部位都平铺开了"></canvas>
             <div class="look-turn" role="group" aria-label="转动头部">
               <span>转动头部</span>
-              <button type="button" data-turn="left" aria-label="向左转" title="向左转">◀</button>
-              <button type="button" data-turn="up" aria-label="抬头" title="抬头">▲</button>
-              <button type="button" data-turn="front" aria-label="看正前方" title="看正前方">●</button>
-              <button type="button" data-turn="down" aria-label="低头" title="低头">▼</button>
-              <button type="button" data-turn="right" aria-label="向右转" title="向右转">▶</button>
-              <label class="look-check look-together"><input id="look-together" type="checkbox"><span>头放回身上</span></label>
+              <button type="button" data-turn="left" aria-label="向左转" title="向左转"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M10.5 3.5 4.5 8l6 4.5z"/></svg></button>
+              <button type="button" data-turn="up" aria-label="抬头" title="抬头"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M3.5 10.5 8 4.5l4.5 6z"/></svg></button>
+              <button type="button" data-turn="front" aria-label="看正前方" title="看正前方"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="8" cy="8" r="3.6"/></svg></button>
+              <button type="button" data-turn="down" aria-label="低头" title="低头"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M3.5 5.5 8 11.5l4.5-6z"/></svg></button>
+              <button type="button" data-turn="right" aria-label="向右转" title="向右转"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M5.5 3.5 11.5 8l-6 4.5z"/></svg></button>
+              <label class="look-check look-together"><input id="look-together" type="checkbox"><span>拼在一起</span></label>
             </div>
+            <canvas id="look-sheet" aria-label="在这里涂色：小猫的每个部位都平铺开了"></canvas>
+            <div class="look-status" id="look-status" aria-live="polite"></div>
           </div>
           <div class="look-cat card">
             <canvas id="look-cat" role="img" aria-label="穿上这套造型的小猫"></canvas>
@@ -99,45 +100,44 @@
             <button type="button" data-pose="sleep" aria-pressed="false">睡着</button>
             </div>
           </div>
+          <div class="look-tools card">
+            <div class="look-row">
+              <div class="look-seg" role="group" aria-label="工具">
+                <button type="button" data-tool="brush" aria-pressed="true">画笔</button>
+                <button type="button" data-tool="eraser" aria-pressed="false">橡皮擦</button>
+              </div>
+              <label class="look-size"><span>大小</span><input id="look-size" type="range" min="1" max="24" step="1" value="6"></label>
+              <label class="look-check"><input id="look-mirror" type="checkbox" checked><span>镜像</span></label>
+              <button type="button" id="look-undo" disabled>撤销</button>
+              <button type="button" id="look-redo" disabled>重做</button>
+              <button type="button" id="look-reset" class="look-end">重新开始</button>
+            </div>
+            <div class="look-row">
+              <span class="look-label">画笔颜色</span>
+              <div class="look-swatches" id="look-swatches" role="group" aria-label="画笔颜色"></div>
+              <label class="look-other"><input id="look-pick" type="color" value="#f4f1ea"><span>其他…</span></label>
+            </div>
+            <div class="look-row">
+              <span class="look-label">猫咪颜色</span>
+              <div class="look-colors" id="look-colors">
+              <span class="look-color" data-key="fur"><label><input type="color"><span>毛色</span></label><button type="button" class="look-color-reset" hidden aria-label="改回小猫原来的颜色" title="改回小猫原来的颜色">×</button></span>
+              <span class="look-color" data-key="eyes"><label><input type="color"><span>眼睛</span></label><button type="button" class="look-color-reset" hidden aria-label="改回小猫原来的颜色" title="改回小猫原来的颜色">×</button></span>
+              <span class="look-color" data-key="nose"><label><input type="color"><span>鼻子</span></label><button type="button" class="look-color-reset" hidden aria-label="改回小猫原来的颜色" title="改回小猫原来的颜色">×</button></span>
+              <span class="look-color" data-key="mouth"><label><input type="color"><span>嘴巴</span></label><button type="button" class="look-color-reset" hidden aria-label="改回小猫原来的颜色" title="改回小猫原来的颜色">×</button></span>
+              <span class="look-color" data-key="whiskers"><label><input type="color"><span>胡须</span></label><button type="button" class="look-color-reset" hidden aria-label="改回小猫原来的颜色" title="改回小猫原来的颜色">×</button></span>
+              <span class="look-color" data-key="outline"><label><input type="color"><span>轮廓线</span></label><button type="button" class="look-color-reset" hidden aria-label="改回小猫原来的颜色" title="改回小猫原来的颜色">×</button></span>
+              <span class="look-color" data-key="pads"><label><input type="color"><span>肉垫</span></label><button type="button" class="look-color-reset" hidden aria-label="改回小猫原来的颜色" title="改回小猫原来的颜色">×</button></span>
+              </div>
+            </div>
+            <div class="look-row">
+              <button type="button" id="look-open">打开文件…</button>
+              <input id="look-file" type="file" accept=".whiskulook,application/json" hidden>
+              <button type="button" id="look-download" class="btn btn-primary">下载</button>
+              <span class="look-message" id="look-message" aria-live="polite"></span>
+            </div>
+          </div>
         </div>
 
-        <div class="look-tools card">
-          <div class="look-row">
-            <div class="look-seg" role="group" aria-label="工具">
-              <button type="button" data-tool="brush" aria-pressed="true">画笔</button>
-              <button type="button" data-tool="eraser" aria-pressed="false">橡皮擦</button>
-            </div>
-            <label class="look-size"><span>大小</span><input id="look-size" type="range" min="1" max="24" step="1" value="6"></label>
-            <label class="look-check"><input id="look-mirror" type="checkbox" checked><span>镜像</span></label>
-            <button type="button" id="look-undo" disabled>撤销</button>
-            <button type="button" id="look-redo" disabled>重做</button>
-            <button type="button" id="look-reset" class="look-end">重新开始</button>
-          </div>
-          <div class="look-row">
-            <span class="look-label">画笔颜色</span>
-            <div class="look-swatches" id="look-swatches" role="group" aria-label="画笔颜色"></div>
-            <label class="look-other"><input id="look-pick" type="color" value="#f4f1ea"><span>其他…</span></label>
-          </div>
-          <div class="look-row">
-            <span class="look-label">猫咪颜色</span>
-            <div class="look-colors" id="look-colors">
-            <span class="look-color" data-key="fur"><label><input type="color"><span>毛色</span></label><button type="button" class="look-color-reset" hidden aria-label="改回小猫原来的颜色" title="改回小猫原来的颜色">×</button></span>
-            <span class="look-color" data-key="eyes"><label><input type="color"><span>眼睛</span></label><button type="button" class="look-color-reset" hidden aria-label="改回小猫原来的颜色" title="改回小猫原来的颜色">×</button></span>
-            <span class="look-color" data-key="nose"><label><input type="color"><span>鼻子</span></label><button type="button" class="look-color-reset" hidden aria-label="改回小猫原来的颜色" title="改回小猫原来的颜色">×</button></span>
-            <span class="look-color" data-key="mouth"><label><input type="color"><span>嘴巴</span></label><button type="button" class="look-color-reset" hidden aria-label="改回小猫原来的颜色" title="改回小猫原来的颜色">×</button></span>
-            <span class="look-color" data-key="whiskers"><label><input type="color"><span>胡须</span></label><button type="button" class="look-color-reset" hidden aria-label="改回小猫原来的颜色" title="改回小猫原来的颜色">×</button></span>
-            <span class="look-color" data-key="outline"><label><input type="color"><span>轮廓线</span></label><button type="button" class="look-color-reset" hidden aria-label="改回小猫原来的颜色" title="改回小猫原来的颜色">×</button></span>
-            <span class="look-color" data-key="pads"><label><input type="color"><span>肉垫</span></label><button type="button" class="look-color-reset" hidden aria-label="改回小猫原来的颜色" title="改回小猫原来的颜色">×</button></span>
-            </div>
-          </div>
-          <div class="look-row look-status" id="look-status" aria-live="polite"></div>
-          <div class="look-row">
-            <button type="button" id="look-open">打开文件…</button>
-            <input id="look-file" type="file" accept=".whiskulook,application/json" hidden>
-            <button type="button" id="look-download" class="btn btn-primary">下载</button>
-            <span class="look-message" id="look-message" aria-live="polite"></span>
-          </div>
-        </div>
         <p class="look-privacy">一切都留在你的浏览器里，不会上传任何东西。</p>
       </div>
     </div>

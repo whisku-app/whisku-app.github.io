@@ -181,12 +181,12 @@ function start() {
   const css = (c, a) => `rgba(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)},${a === undefined ? c[3] : a})`;
 
   // The base cat under the paint, as the sheet shows it (head turned): its ears behind, its body (with the head), and
-  // the legs and tail in their own colors. With the head apart: the head and ears LIFT higher, and the body below cut
+  // the legs and tail in their own colors. With the parts apart: the head LIFT higher, the ears higher again, and the body below cut
   // straight across where its paint stops, showing behind the head the body without the head's own marks.
   function renderBase() {
     for (const c of [baseBack, baseFront, baseHead]) { c.width = sheet.width; c.height = sheet.height; }
     const look = colorsLook(), coat = COATS[state.base], back = baseBack.getContext("2d"), ctx = baseFront.getContext("2d");
-    place(back); back.translate(0, -view.lift); drawCatLayer(back, view.cat, coat, look, "ears");
+    place(back); back.translate(0, -view.lift - view.earLift); drawCatLayer(back, view.cat, coat, look, "ears");
     place(ctx);
     if (!state.apart) drawCatLayer(ctx, view.cat, coat, look, "body");
     else {
@@ -262,6 +262,15 @@ function start() {
       if (!p.counts.size) continue;
       ctx.save(); ctx.clip(view.ears[name].outline); ctx.transform(e.a, e.b, e.c, e.d, e.e, e.f);
       ctx.drawImage(p.layer, p.box.x, p.box.y, p.w / RES, p.h / RES); ctx.restore();
+    }
+    // With the parts apart, the part of each ear the head covers is shown lighter inside a dashed line, like the body's.
+    if (state.apart) for (const name of ["leftEar", "rightEar"]) {
+      const e = view.ears[name];
+      ctx.save(); ctx.clip(e.outline); ctx.clip(e.covered);
+      ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.fillRect(BOUNDS.x, BOUNDS.y, BOUNDS.w, BOUNDS.h);
+      ctx.setLineDash([2, 1.6]); ctx.lineWidth = 0.6; ctx.strokeStyle = "rgba(22,22,24,0.45)"; ctx.stroke(e.covered);
+      ctx.restore();
+      ctx.save(); ctx.lineWidth = 0.6; ctx.strokeStyle = "rgba(22,22,24,0.35)"; ctx.stroke(e.outline); ctx.restore();
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(baseFront, 0, 0); place(ctx);
     // The body's paint: round the head (as in the app), or with the head apart all of it, the part behind the head

@@ -14,14 +14,20 @@
 .look-base label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 
 .look-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 340px); gap: 14px; align-items: start; }
+/* The sheet on the left; the cat and the tools stacked on the right. */
+.look-main > .look-sheet { grid-row: 1 / span 2; }
+.look-main > .look-tools { grid-column: 2; }
+.look-tools .look-label { flex-basis: 100%; }
 .look-sheet, .look-cat { background: var(--panel); }
-.look-sheet canvas { display: block; width: 100%; aspect-ratio: 268 / 254; touch-action: none; cursor: none; }
+.look-sheet canvas { display: block; width: 100%; aspect-ratio: 268 / 280; touch-action: none; cursor: none; }
 .look-cat canvas { display: block; width: 100%; aspect-ratio: 320 / 276; }
-.look-turn { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; padding: 0 10px 12px; font-size: 13px; color: #5c5f66; }
+.look-turn { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; padding: 12px 10px 0; font-size: 13px; color: #5c5f66; }
 .look-turn span { margin-right: 4px; font-weight: 600; }
 .look-turn .look-together { margin-left: 10px; }
 .look-turn .look-together span { margin-right: 0; font-weight: 400; }
-.look-page .look-turn button { background: rgba(255, 255, 255, 0.85); color: #161618; border-color: rgba(0, 0, 0, 0.12); width: 32px; height: 32px; padding: 0; font-size: 12px; }
+/* :not(.btn) outweighs the general button rule below (its padding pushed the icons off center). */
+.look-page .look-turn button:not(.btn) { background: rgba(255, 255, 255, 0.85); color: #161618; border-color: rgba(0, 0, 0, 0.12); width: 32px; height: 32px; padding: 0; display: inline-grid; place-items: center; }
+.look-turn button svg { display: block; }
 .look-poses { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 0 10px 12px; }
 
 .look-page button:not(.btn) {
@@ -62,7 +68,8 @@
 .look-color.none input[type="color"] { opacity: 0.2; }
 .look-color .look-color-reset { padding: 0 6px !important; border: 0 !important; background: none !important; color: var(--muted) !important; font-size: 16px !important; }
 
-.look-status { min-height: 1.5em; font-size: 14px; color: var(--muted); }
+/* Under the sheet, on its light panel in both themes; its height is kept, so nothing moves when it fills. */
+.look-status { min-height: 36px; padding: 0 12px 12px; text-align: center; font-size: 14px; color: #5c5f66; }
 .look-status .bar { display: inline-block; width: 90px; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; vertical-align: middle; margin-left: 6px; }
 .look-status .bar span { display: block; height: 100%; background: var(--accent); }
 .look-status .over { color: #c0392b; font-weight: 600; }
@@ -72,6 +79,8 @@
 
 @media (max-width: 820px) {
   .look-main { grid-template-columns: 1fr; }
+  .look-main > .look-sheet { grid-row: auto; }
+  .look-main > .look-tools { grid-column: auto; }
   .look-cat { order: -1; max-width: 360px; justify-self: center; width: 100%; }
   .look-end { margin-left: 0; }
 }

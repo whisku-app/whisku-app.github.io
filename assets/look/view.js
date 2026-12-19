@@ -1,12 +1,12 @@
 // The cat as the sheet shows it: resting, with its head turned by the ◀ ▶ ▲ ▼ buttons. The head and the ears are painted
 // through this view: the brush lands where it touches them as they look now (the head's ball, turned; the ears, moved
 // with the head), and their paint is drawn here as the cat draws it. The body and the strips are painted on the sheet.
-// With the head apart, the head and ears are shown LIFT points higher than they sit on the body.
+// With the parts apart, the head is shown LIFT points higher than it sits on the body, and the ears EAR_GAP higher again.
 
 import { CatPhysics } from "../cat/physics.js";
 import { catOutline, earCorners, projectHead3D } from "../cat/renderer.js";
 import { HEAD_BALL, HeadView, headBallPoint, restEar, transform } from "../cat/lookpaint.js";
-import { RES, MID, HC, BOUNDS, HEAD_MAP, LIFT, withPaws } from "./sheet.js";
+import { RES, MID, HC, BOUNDS, HEAD_MAP, LIFT, EAR_GAP, withPaws } from "./sheet.js";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const HP = 6;   // head paint picture: pixels per cat point
@@ -19,13 +19,14 @@ export class CatView {
     c.width = Math.ceil(BOUNDS.w * RES); c.height = Math.ceil(BOUNDS.h * RES);
     this.maskCtx = c.getContext("2d", { willReadFrequently: true });
     this.headLayer = document.createElement("canvas");
-    this.lift = 0;
+    this.lift = 0; this.earLift = 0;
     this.set(0, 0);
   }
 
-  /** Shows the head apart from the body (LIFT higher) or on it. Call after sheet.js setApart, which sets the frame. */
+  /** Shows the parts apart (the head LIFT higher, the ears EAR_GAP higher again) or put together. Call after sheet.js
+   *  setApart, which sets the frame. */
   setApart(apart) {
-    this.lift = apart ? LIFT : 0;
+    this.lift = apart ? LIFT : 0; this.earLift = apart ? EAR_GAP : 0;
     const c = this.maskCtx.canvas;
     c.width = Math.ceil(BOUNDS.w * RES); c.height = Math.ceil(BOUNDS.h * RES);
     this.set(this.hy, this.hp);
@@ -52,15 +53,17 @@ export class CatView {
     const d = m.getImageData(0, 0, w, h).data;
     this.mask = new Uint8Array(w * h);
     for (let i = 0; i < this.mask.length; i++) this.mask[i] = d[i * 4 + 3] >= 128 ? 1 : 0;
-    // The ears, moved with the head: rest sheet point → as seen now (and back).
+    // The ears, moved with the head (and apart, higher again): rest sheet point → as seen now (and back). `covered`: where
+    // the head covers them when put together, moved up with them.
     this.ears = {};
     for (const [name, isLeft] of [["leftEar", true], ["rightEar", false]]) {
       const e = earCorners(isLeft, 0, 0, 0), pr = (q) => projectHead3D(q.x, q.y, q.z, this.yaw, this.pitch);
       const a = transform(restEar(isLeft), [pr(e.inner), pr(e.outer), pr(e.tip)]);
-      const toView = new DOMMatrix().translate(this.head.x, this.head.y).multiply(new DOMMatrix(a)).translate(-HC.x, -HC.y);
+      const toView = new DOMMatrix().translate(this.head.x, this.head.y - this.earLift).multiply(new DOMMatrix(a)).translate(-HC.x, -HC.y);
       const outline = new Path2D();
       outline.addPath(this.parts[name].outline, toView);
-      this.ears[name] = { toView, toRest: toView.inverse(), outline };
+      const covered = new Path2D(); covered.addPath(this.outline, new DOMMatrix().translate(0, -this.earLift));
+      this.ears[name] = { toView, toRest: toView.inverse(), outline, covered };
     }
     // Where the head shows its paint, as a path (belly paint goes round it, as in the app): as seen, and where it sits on
     // the body (the same place unless the head is apart).
@@ -113,7 +116,7 @@ export class CatView {
     return { x: this.head.x + t[0], y: this.head.y + t[1] };
   }
 
-  /** The ear under a sheet point (in front of nothing: the head covers the ears' base), and that point at rest. */
+  /** The ear under a sheet point (in front of nothing: put together, the head covers the ears' base), and that point at rest. */
   pickEar(x, y) {
     if (this.inCat(x, y)) return null;
     for (const name of ["leftEar", "rightEar"]) {
@@ -161,7 +164,7 @@ export class CatView {
     return { changed, full: full && lands };
   }
 
-  /** A round dab on the ears as seen (the parts of them the head doesn't cover). With `mirror`, the other ear too. */
+  /** A round dab on the ears as seen (put together, the parts of them the head doesn't cover). With `mirror`, the other ear too. */
   dabEars(x, y, radius, color, maxColors, mirror) {
     const changed = new Set(), full = new Set();
     for (const name of ["leftEar", "rightEar"]) {
