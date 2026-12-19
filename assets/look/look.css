@@ -15,10 +15,12 @@
 
 .look-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 340px); gap: 14px; align-items: start; }
 .look-sheet, .look-cat { background: var(--panel); }
-.look-sheet canvas { display: block; width: 100%; aspect-ratio: 268 / 214; touch-action: none; cursor: none; }
+.look-sheet canvas { display: block; width: 100%; aspect-ratio: 268 / 254; touch-action: none; cursor: none; }
 .look-cat canvas { display: block; width: 100%; aspect-ratio: 320 / 276; }
 .look-turn { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; padding: 0 10px 12px; font-size: 13px; color: #5c5f66; }
 .look-turn span { margin-right: 4px; font-weight: 600; }
+.look-turn .look-together { margin-left: 10px; }
+.look-turn .look-together span { margin-right: 0; font-weight: 400; }
 .look-page .look-turn button { background: rgba(255, 255, 255, 0.85); color: #161618; border-color: rgba(0, 0, 0, 0.12); width: 32px; height: 32px; padding: 0; font-size: 12px; }
 .look-poses { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 0 10px 12px; }
 

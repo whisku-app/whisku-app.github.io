@@ -1,11 +1,12 @@
 // The cat as the sheet shows it: resting, with its head turned by the ◀ ▶ ▲ ▼ buttons. The head and the ears are painted
 // through this view: the brush lands where it touches them as they look now (the head's ball, turned; the ears, moved
 // with the head), and their paint is drawn here as the cat draws it. The body and the strips are painted on the sheet.
+// With the head apart, the head and ears are shown LIFT points higher than they sit on the body.
 
 import { CatPhysics } from "../cat/physics.js";
 import { catOutline, earCorners, projectHead3D } from "../cat/renderer.js";
 import { HEAD_BALL, HeadView, headBallPoint, restEar, transform } from "../cat/lookpaint.js";
-import { RES, MID, HC, BOUNDS, HEAD_MAP } from "./sheet.js";
+import { RES, MID, HC, BOUNDS, HEAD_MAP, LIFT } from "./sheet.js";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const HP = 6;   // head paint picture: pixels per cat point
@@ -18,7 +19,16 @@ export class CatView {
     c.width = Math.ceil(BOUNDS.w * RES); c.height = Math.ceil(BOUNDS.h * RES);
     this.maskCtx = c.getContext("2d", { willReadFrequently: true });
     this.headLayer = document.createElement("canvas");
+    this.lift = 0;
     this.set(0, 0);
+  }
+
+  /** Shows the head apart from the body (LIFT higher) or on it. Call after sheet.js setApart, which sets the frame. */
+  setApart(apart) {
+    this.lift = apart ? LIFT : 0;
+    const c = this.maskCtx.canvas;
+    c.width = Math.ceil(BOUNDS.w * RES); c.height = Math.ceil(BOUNDS.h * RES);
+    this.set(this.hy, this.hp);
   }
 
   /** Turns the head (-1–1 each way, as the cat's own turn: 1 = as far as it ever turns). */
@@ -27,9 +37,12 @@ export class CatView {
     const cat = this.cat;
     cat.headYaw.value = this.hy; cat.headPitch.value = this.hp;
     this.yaw = this.hy * 0.5; this.pitch = this.hp * 0.36;   // as the renderer turns the head
-    this.head = cat.headCenter;
+    const hc = cat.headCenter, up = new DOMMatrix().translate(0, -this.lift);
+    this.head = { x: hc.x, y: hc.y - this.lift };
     this.ball = new HeadView(this.yaw, this.pitch);
-    this.outline = catOutline(cat);
+    this.restOutline = catOutline(cat);              // where the cat is, with its head on the body
+    this.outline = new Path2D();                     // the same, moved up with the head when it's apart
+    this.outline.addPath(this.restOutline, up);
     // Where the cat is (for "is this point on the cat?"), at the paint's resolution.
     const m = this.maskCtx, w = m.canvas.width, h = m.canvas.height;
     m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, w, h);
@@ -48,11 +61,16 @@ export class CatView {
       outline.addPath(this.parts[name].outline, toView);
       this.ears[name] = { toView, toRest: toView.inverse(), outline };
     }
-    // Where the head shows its paint, as a path (belly paint goes round it, as in the app).
-    const cover = new Path2D();
-    this.ball.covered().forEach(([x, y], i) => (i ? cover.lineTo(this.head.x + x, this.head.y + y) : cover.moveTo(this.head.x + x, this.head.y + y)));
-    cover.closePath();
-    this.cover = cover;
+    // Where the head shows its paint, as a path (belly paint goes round it, as in the app): as seen, and where it sits on
+    // the body (the same place unless the head is apart).
+    const ring = (y0) => {
+      const path = new Path2D();
+      this.ball.covered().forEach(([x, y], i) => (i ? path.lineTo(hc.x + x, y0 + y) : path.moveTo(hc.x + x, y0 + y)));
+      path.closePath();
+      return path;
+    };
+    this.cover = ring(this.head.y);
+    this.coverOnBody = ring(hc.y);
     this.headIndex = null;   // rebuilt for this turn when the head paint is next drawn
   }
 

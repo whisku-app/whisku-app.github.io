@@ -307,8 +307,10 @@ function coatMarkPoint(x, y, onHead, skull, coat, seatX, seatY, head, p) {
   const c = Math.cos(p.bodyTilt.value), s = Math.sin(p.bodyTilt.value);
   return { x: seatX + x * sx * c - y * sy * s, y: seatY + x * sx * s + y * sy * c };
 }
+let NO_HEAD = false;   // drawCatLayer "bodyNoHead": the head's own marks left out
 function drawCoatMarks(ctx, seatX, seatY, head, p, coat) {
   for (const m of COAT_MARKS[coat] || []) {
+    if (NO_HEAD && m.h) continue;
     ctx.beginPath();
     for (let i = 0; i < m.p.length; i += 2) {
       const q = coatMarkPoint(m.p[i], m.p[i + 1], m.h, m.s, coat, seatX, seatY, head, p);
@@ -363,16 +365,18 @@ function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
     const fur = lookColor("fur"), latte = fur ? blend(fur, S_MOCHA, 0.2) : S_LATTE;
     g.addColorStop(0, css(siameseBody())); g.addColorStop(0.15, css(siameseBody())); g.addColorStop(1, css(latte));
     ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320);
-    ctx.save();
-    const yawRad = yaw * 0.5, pitchRad = pitch * 0.36;
-    ctx.translate(hc.x, hc.y); ctx.rotate(hTilt);
-    const mc = projectHead3D(0, 2.5, 27, yawRad, pitchRad);
-    ctx.translate(mc.x, mc.y);
-    ctx.scale(Math.max(0.76, Math.cos(yawRad * 0.7)) * 1.18, Math.max(0.82, Math.cos(pitchRad * 0.7)) * 0.88);
-    const mg = ctx.createRadialGradient(0, 0, 2, 0, 0, 31);
-    mg.addColorStop(0, css(S_POINT)); mg.addColorStop(0.44, css(S_POINT, 0.96)); mg.addColorStop(0.74, css(S_MOCHA, 0.7)); mg.addColorStop(1, css(S_MOCHA, 0));
-    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(0, 0, 31, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
+    if (!NO_HEAD) {   // the face's darker mask
+      ctx.save();
+      const yawRad = yaw * 0.5, pitchRad = pitch * 0.36;
+      ctx.translate(hc.x, hc.y); ctx.rotate(hTilt);
+      const mc = projectHead3D(0, 2.5, 27, yawRad, pitchRad);
+      ctx.translate(mc.x, mc.y);
+      ctx.scale(Math.max(0.76, Math.cos(yawRad * 0.7)) * 1.18, Math.max(0.82, Math.cos(pitchRad * 0.7)) * 0.88);
+      const mg = ctx.createRadialGradient(0, 0, 2, 0, 0, 31);
+      mg.addColorStop(0, css(S_POINT)); mg.addColorStop(0.44, css(S_POINT, 0.96)); mg.addColorStop(0.74, css(S_MOCHA, 0.7)); mg.addColorStop(1, css(S_MOCHA, 0));
+      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(0, 0, 31, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
     if (bodyLook) drawLookBody(ctx, seatX, seatY, hc, p);
   }
   ctx.restore();
@@ -894,7 +898,8 @@ export function catOutline(p) {
   return silhouettePath(SEAT.x + p.bodyShiftX.value, SEAT.y, p.headCenter, Math.sin(p.time * 2.1) * 1.6, p);
 }
 /** One layer of the cat as `p` holds it, with `look` on: "ears", "body" (the outline with the coat's marks and the
- *  tucked hind paws) or "face" (eyes, whiskers, a look's nose and mouth). */
+ *  tucked hind paws), "bodyNoHead" (the same without the head's own marks: the body as it is behind the head) or
+ *  "face" (eyes, whiskers, a look's nose and mouth). */
 export function drawCatLayer(ctx, p, coat, look, layer) {
   LOOK = look;
   try {
@@ -902,8 +907,9 @@ export function drawCatLayer(ctx, p, coat, look, layer) {
     const hc = p.headCenter, seatX = SEAT.x + p.bodyShiftX.value, breath = Math.sin(p.time * 2.1) * 1.6;
     if (layer === "ears") drawEars(ctx, hc, p, coat);
     else if (layer === "body") drawSilhouette(ctx, seatX, SEAT.y, hc, breath, p, coat);
+    else if (layer === "bodyNoHead") { NO_HEAD = true; drawSilhouette(ctx, seatX, SEAT.y, hc, breath, p, coat); }
     else if (layer === "face") drawHeadFeatures(ctx, hc, p, EYES[COAT_EYES[coat]], coat);
-  } finally { LOOK = null; }
+  } finally { LOOK = null; NO_HEAD = false; }
 }
 /** The colors of a cat's body, legs, paws, tail, eyes and whiskers ([r, g, b, a], 0–1), with a look's colors applied. */
 export function legColors(coat, look) {
