@@ -15,7 +15,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // Colors as [r, g, b, a] so the alpha can be replaced (like NSColor.withAlphaComponent).
 const CAT_BLACK = [0.085, 0.085, 0.095, 1];
-const CONTOUR_MINT = [0.82, 0.92, 0.89, 0.76];
+const LEG_LINE_GRAY = [154 / 255, 160 / 255, 166 / 255, 1];   // Classic black's leg lines
 const WHISKER = [0.88, 0.90, 0.92, 0.72];
 const S_CREAM = [0.945, 0.905, 0.835, 1], S_LATTE = [0.865, 0.795, 0.695, 1], S_MOCHA = [0.45, 0.34, 0.27, 1];
 const S_POINT = [0.175, 0.128, 0.105, 1], S_OUTLINE = [0.26, 0.19, 0.155, 0.88], S_WHISKER = [0.36, 0.27, 0.22, 0.68];
@@ -46,7 +46,7 @@ const siameseLine = (a = 0.88) => { const c = lookColor("outline"); return c ? [
 const limbColor = (coat) => (coat === "orangeWhite" ? h4(0xD8AA73) : bodyColor(coat));
 const pawColor = (coat) => (patterned(coat) ? h4(0xF2EEE4) : coat === "siamese" ? S_POINT : bodyColor(coat));
 const earTailColor = (coat) => (coat === "siamese" ? S_POINT : limbColor(coat));
-const creaseColor = (coat) => lookColor("outline") || (patterned(coat) ? h4(0x8B8171, 0.6) : CONTOUR_MINT);
+const creaseColor = (coat) => lookColor("outline") || (patterned(coat) ? h4(0x8B8171, 0.6) : LEG_LINE_GRAY);
 // The outline and toe lines on the front of a paw, as on the sitting paw.
 const pawLineColor = (coat) => (coat === "siamese" ? siameseLine(0.62) : creaseColor(coat));
 // The pad on the back of a paw: brown on the dark paws (black, Siamese), pink on the white ones.
@@ -119,8 +119,14 @@ function drawTail(ctx, p, coat) {
   const full = tailCurve(p);
   const [root, c1, c2, tip] = shown < 1 ? bezierPrefix(full, shown) : full;
   ctx.save();
+  const edge = lookColor("bodyOutline");   // under the tail, a little wider (the body, drawn later, covers its root)
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  if (edge) {
+    ctx.strokeStyle = css(edge); ctx.lineWidth = 11 + 2 * EDGE_WIDTH;
+    ctx.beginPath(); ctx.moveTo(root.x, root.y); ctx.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, tip.x, tip.y); ctx.stroke();
+  }
   ctx.strokeStyle = css(earTailColor(coat));
-  ctx.lineWidth = 11; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.lineWidth = 11;
   ctx.beginPath(); ctx.moveTo(root.x, root.y); ctx.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, tip.x, tip.y); ctx.stroke();
   if (patterned(coat) && shown >= 1) {
     ctx.strokeStyle = hex(coat === "shorthair" ? 0x55595A : 0xA57543, 0.5);
@@ -146,8 +152,6 @@ function drawTail(ctx, p, coat) {
     LOOK.drawBending(ctx, "tail", new LimbGrid(upper, lower, 5.5));
     ctx.restore();
   }
-  const edge = lookColor("bodyOutline");   // the body, drawn later, covers the tail's root and its line
-  if (edge) { ctx.beginPath(); strokeOutline(ctx, [root, c1, c2, tip], 5.5); strokeEdge(ctx, edge); }
   ctx.restore();
 }
 function bezierTangent(c, t) {
@@ -437,6 +441,16 @@ function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
   const cB = Math.cos(bTilt), sB = Math.sin(bTilt), sy = p.bodySquash.value, sx = 1 + (1 - sy) * 0.55;
   const path = silhouettePath(seatX, seatY, hc, breath, p);
 
+  // A look's outline round the tucked paws, drawn first (twice as wide): the body and the paws, drawn over it, leave
+  // only the part outside them.
+  const pawEdge = lookColor("bodyOutline");
+  if (pawEdge) {
+    ctx.save();
+    ctx.translate(seatX, seatY); ctx.rotate(bTilt); ctx.scale(sx, sy);
+    ctx.strokeStyle = css(pawEdge); ctx.lineWidth = 2 * EDGE_WIDTH;
+    for (const x of p.hindFootActive.value < 0.35 ? [-35, 18] : [-35]) { ctx.beginPath(); ellipse(ctx, x, 3, 17, 11); ctx.stroke(); }
+    ctx.restore();
+  }
   // A look's head and belly paint goes inside the same clip as the coat's own marks.
   const bodyLook = LOOK && (LOOK.has("head") || LOOK.has("belly"));
   ctx.save();
@@ -492,15 +506,6 @@ function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
   ctx.beginPath(); ctx.arc(-26.5, 8.5, 7.5, 0.25, Math.PI - 0.25); ctx.stroke();
   if (p.hindFootActive.value < 0.35) { ctx.beginPath(); ctx.arc(26.5, 8.5, 7.5, 0.25, Math.PI - 0.25); ctx.stroke(); }
   ctx.restore();
-  // The outline goes round the tucked paws too, where they stand out below the body.
-  const pawEdge = lookColor("bodyOutline");
-  if (pawEdge) {
-    ctx.save();
-    const outside = new Path2D(); outside.rect(-1000, -1000, 3000, 3000); outside.addPath(path); ctx.clip(outside, "evenodd");
-    ctx.translate(seatX, seatY); ctx.rotate(bTilt); ctx.scale(sx, sy);
-    for (const x of rightPawTucked ? [-35, 18] : [-35]) { ctx.beginPath(); ellipse(ctx, x, 3, 17, 11); strokeEdge(ctx, pawEdge); }
-    ctx.restore();
-  }
 }
 // A look's belly and head paint (the caller has clipped to the silhouette). The belly moves with the body, and its chest
 // turns a little with the head (chestTurn);
