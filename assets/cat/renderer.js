@@ -407,7 +407,7 @@ function drawLookBody(ctx, seatX, seatY, head, p) {
     // The head covers the body: belly paint goes round the head ball, not over it.
     ctx.save();
     ctx.beginPath(); ctx.rect(-1000, -1000, 3000, 3000);
-    LookPaint.addHeadEdge(ctx, head, p.headYaw.value * 0.5, p.headPitch.value * 0.36, p.headTilt.value);
+    LookPaint.addHeadCover(ctx, head, p.headYaw.value * 0.5, p.headPitch.value * 0.36, p.headTilt.value);
     ctx.clip("evenodd");
     LOOK.drawRigid(ctx, "belly", [sx * c, sx * s, -sy * s, sy * c, seatX, seatY]);
     ctx.restore();

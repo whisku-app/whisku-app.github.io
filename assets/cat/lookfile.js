@@ -22,7 +22,7 @@ export const LIMITS = Object.freeze({
 // yet, and its size at rest in cat units for the whole grid (u, v), which drawn points are counted with.
 export const PART_INFO = Object.freeze(Object.fromEntries(PARTS.map((part) => {
   const kind = part === "head" || part === "belly" || part === "back" ? "surface" : part.endsWith("Ear") ? "ear" : "bending";
-  const rest = part === "head" ? { u: 161, v: 93 } : kind === "surface" ? { u: 104, v: 76 } : kind === "ear" ? { u: 28, v: 45 }
+  const rest = part === "head" ? { u: 166, v: 93 } : kind === "surface" ? { u: 104, v: 76 } : kind === "ear" ? { u: 28, v: 45 }
     : part === "tail" ? { u: 70, v: 11 } : { u: 60, v: 16 };
   return [part, Object.freeze({
     kind,
