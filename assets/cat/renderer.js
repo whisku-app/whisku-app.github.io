@@ -358,20 +358,34 @@ function endFaceGroup(ctx, group, face) {
   ctx.drawImage(faceLayer, 0, 0, group.w, group.h, group.x, group.y, group.w, group.h);
   ctx.restore();
 }
-// Body colors listed before the face lie under the head, so they're clipped round it (the Shorthair's white chest);
-// the ones listed after it lie over it and are drawn whole (the Orange & white's orange patches).
+// Body colors listed before the face lie under the head, so they don't show inside it (the Shorthair's white chest): the
+// head's fur is filled over them there, source-atop (cheaper than cutting them round it, which is kept for a see-through fur, where a
+// second coat of it would show). The ones listed after the face lie over it and are drawn whole (the Orange & white's
+// orange patches).
 function drawCoatMarks(ctx, seatX, seatY, head, p, coat) {
-  const face = NO_HEAD ? null : headFace(head, p);
-  let group, aroundFace = false, afterFace = false;   // while drawing the head's marks / the body's round it / past the face
+  const face = NO_HEAD ? null : headFace(head, p), fur = bodyColor(coat), refill = fur[3] >= 1;
+  let group, aroundFace = false, under = false, afterFace = false;   // the head's marks / body marks cut round it / ...
+  // Source-atop: the fill only recolors what's there, so the outline's soft edge keeps its coverage (a plain fill would
+  // give it a second coat where the head's edge meets the outline).
+  const coverUnder = () => {
+    if (!under || !face || !refill) return;
+    ctx.save(); ctx.globalCompositeOperation = "source-atop"; ctx.fillStyle = css(fur); ctx.fill(face); ctx.restore();
+  };
   for (const m of COAT_MARKS[coat] || []) {
-    if (m.h) afterFace = true;
+    if (m.h && !afterFace) {
+      afterFace = true;
+      if (aroundFace) { ctx.restore(); aroundFace = false; }
+      coverUnder();
+    }
     if (NO_HEAD && m.h) continue;
-    if (m.h && aroundFace) { ctx.restore(); aroundFace = false; }
     if (m.h && group === undefined) group = beginFaceGroup(ctx, head);
     if (!m.h && group !== undefined) { if (group) endFaceGroup(ctx, group, face); group = undefined; }
-    if (!m.h && face && !aroundFace && !afterFace) {
-      const out = new Path2D(); out.rect(-1000, -1000, 3000, 3000); out.addPath(face);
-      ctx.save(); ctx.clip(out, "evenodd"); aroundFace = true;
+    if (!m.h && !afterFace) {
+      under = true;
+      if (face && !refill && !aroundFace) {
+        const out = new Path2D(); out.rect(-1000, -1000, 3000, 3000); out.addPath(face);
+        ctx.save(); ctx.clip(out, "evenodd"); aroundFace = true;
+      }
     }
     const g = m.h ? group?.g : ctx;
     if (!g) continue;   // the head is off the canvas
@@ -386,6 +400,7 @@ function drawCoatMarks(ctx, seatX, seatY, head, p, coat) {
   }
   if (group) endFaceGroup(ctx, group, face);
   if (aroundFace) ctx.restore();
+  if (!afterFace) coverUnder();   // a coat with no face marks after its body marks
 }
 function silhouettePath(seatX, seatY, hc, breath, p) {
   const yaw = p.headYaw.value, pitch = p.headPitch.value, hTilt = p.headTilt.value, bTilt = p.bodyTilt.value;
