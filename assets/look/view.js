@@ -15,7 +15,6 @@ export class CatView {
   constructor(parts) {
     this.parts = parts;
     this.cat = new CatPhysics();
-    this.restCat = new CatPhysics();   // the cat at rest: the body as the sheet shows it with the parts apart
     const c = document.createElement("canvas");
     c.width = Math.ceil(BOUNDS.w * RES); c.height = Math.ceil(BOUNDS.h * RES);
     this.maskCtx = c.getContext("2d", { willReadFrequently: true });
@@ -43,11 +42,7 @@ export class CatView {
     this.head = { x: hc.x, y: hc.y - this.lift };
     this.ball = new HeadView(this.yaw, this.pitch);
     this.restOutline = catOutline(cat);              // where the cat is, with its head on the body
-    // The body as the sheet shows it. Put together: as the cat is now (beside the neck, its outline moves with the head).
-    // Apart: at rest whichever way the head turns, so the body and its paint always line up; the head and ears turn alone.
-    this.bodyCat = this.lift ? this.restCat : cat;
-    this.bodyEdge = this.lift ? (this.restEdge ||= catOutline(this.restCat)) : this.restOutline;
-    this.bodyOutline = withPaws(this.bodyEdge);      // the same with the tucked paws: where the body's paint shows
+    this.bodyOutline = withPaws(this.restOutline);   // the same with the tucked paws: where the body's paint shows
     this.outline = new Path2D();                     // the same, moved up with the head when it's apart
     this.outline.addPath(this.restOutline, up);
     // Where the cat is (for "is this point on the cat?"), at the paint's resolution.
@@ -71,18 +66,15 @@ export class CatView {
       this.ears[name] = { toView, toRest: toView.inverse(), outline, covered };
     }
     // Where the head shows its paint, as a path (belly paint goes round it, as in the app): as seen, and where it sits on
-    // the body (the same place unless the head is apart). `bodyCover`: where it covers the body as the sheet shows it
-    // (apart: the head at rest, like the body).
-    const ring = (ball, c, y0) => {
+    // the body (the same place unless the head is apart).
+    const ring = (y0) => {
       const path = new Path2D();
-      ball.covered().forEach(([x, y], i) => (i ? path.lineTo(c.x + x, y0 + y) : path.moveTo(c.x + x, y0 + y)));
+      this.ball.covered().forEach(([x, y], i) => (i ? path.lineTo(hc.x + x, y0 + y) : path.moveTo(hc.x + x, y0 + y)));
       path.closePath();
       return path;
     };
-    this.cover = ring(this.ball, hc, this.head.y);
-    this.coverOnBody = ring(this.ball, hc, hc.y);
-    const rc = this.restCat.headCenter;
-    this.bodyCover = this.lift ? (this.restCover ||= ring(new HeadView(0, 0), rc, rc.y)) : this.coverOnBody;
+    this.cover = ring(this.head.y);
+    this.coverOnBody = ring(hc.y);
     this.headIndex = null;   // rebuilt for this turn when the head paint is next drawn
   }
 
