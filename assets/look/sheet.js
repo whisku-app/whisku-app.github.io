@@ -75,12 +75,12 @@ export function makeParts(outline) {
   // that edge can go (the strip `reach` adds, see fillBand), so no base fur shows there when the head turns.
   const bellyOutline = withPaws(outline);
   parts.belly = {
-    name: "belly", kind: "surface", box: { x: 128, y: BODY_TOP - 2, w: 112, h: SEAT.y + 18 - HC.y + 2 }, outline: bellyOutline,
+    name: "belly", kind: "surface", box: { x: 112, y: BODY_TOP - 2, w: 144, h: SEAT.y + 18 - HC.y + 2 }, outline: bellyOutline,
     reach: bodyReach(),
     region: (x, y) => y >= BODY_TOP,
     toGrid: (x, y) => [(x - SEAT.x + 52) / 1.04, (y - SEAT.y + 62) / 0.76],
     fromGrid: (u, v) => [SEAT.x - 52 + u * 1.04, SEAT.y - 62 + v * 0.76],
-    clip: (ctx) => { ctx.beginPath(); ctx.rect(120, BODY_TOP, 128, 200); ctx.clip(); ctx.clip(bellyOutline); },
+    clip: (ctx) => { ctx.beginPath(); ctx.rect(100, BODY_TOP, 168, 200); ctx.clip(); ctx.clip(bellyOutline); },
   };
   for (const isLeft of [true, false]) {
     const name = isLeft ? "leftEar" : "rightEar", { path, off } = earPath(isLeft), [inner, outer, tip] = restEar(isLeft);
@@ -261,19 +261,36 @@ export function dab(parts, x, y, radius, color, maxColors, skip, allow) {
   return { changed, full };
 }
 
+const EDGE_VOTE = Math.round(1.5 * RES);   // pixels: paint narrower than about this at the edge isn't carried out
+
 /** Fills a part's strip (see setUpRaster) from its edge: each strip pixel takes the paint (or no paint) of the nearest
  *  edge pixel, so paint that reaches the edge goes straight on out. Call after the part's paint changes. */
 export function fillBand(part) {
   if (!part.band) return;
   const { band, paint, w } = part, n = band.length;
   const seen = part.bandSeen || (part.bandSeen = new Uint8Array(n)), queue = part.bandQueue || (part.bandQueue = new Int32Array(n));
+  const carry = part.bandCarry || (part.bandCarry = new Uint8Array(n)), { inside } = part, h = n / w, count = new Map();
   seen.fill(0);
   for (let i = 0; i < n; i++) if (band[i]) paint[i] = 0;
   let head = 0, tail = 0;
-  for (const i of part.bandEdge) { seen[i] = 1; queue[tail++] = i; }
-  const reach = (j, c) => { if (band[j] && !seen[j]) { seen[j] = 1; paint[j] = c; queue[tail++] = j; } };
+  for (const i of part.bandEdge) {
+    // What an edge pixel passes on: the most common paint among the part's pixels within EDGE_VOTE of it (its own on a
+    // tie), so where a brush or the eraser only just touched the edge, the stray pixels don't become lines across.
+    count.clear();
+    const x0 = i % w, y0 = (i / w) | 0;
+    for (let y = Math.max(0, y0 - EDGE_VOTE); y <= Math.min(h - 1, y0 + EDGE_VOTE); y++) {
+      for (let x = Math.max(0, x0 - EDGE_VOTE); x <= Math.min(w - 1, x0 + EDGE_VOTE); x++) {
+        const j = y * w + x;
+        if (inside[j] && (x - x0) ** 2 + (y - y0) ** 2 <= EDGE_VOTE * EDGE_VOTE) count.set(paint[j], (count.get(paint[j]) || 0) + 1);
+      }
+    }
+    let best = paint[i], most = count.get(best) || 0;
+    for (const [c, k] of count) if (k > most) { most = k; best = c; }
+    seen[i] = 1; carry[i] = best; queue[tail++] = i;
+  }
+  const reach = (j, c) => { if (band[j] && !seen[j]) { seen[j] = 1; paint[j] = c; carry[j] = c; queue[tail++] = j; } };
   while (head < tail) {   // nearest first: every edge pixel spreads one step before any spreads two
-    const i = queue[head++], x = i % w, c = paint[i];
+    const i = queue[head++], x = i % w, c = carry[i];
     if (x > 0) reach(i - 1, c);
     if (x < w - 1) reach(i + 1, c);
     if (i >= w) reach(i - w, c);

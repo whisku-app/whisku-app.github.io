@@ -632,8 +632,13 @@ function start() {
   function save() {
     const paint = {};
     const sizes = {};
-    for (const name of SHEET_PARTS) if (parts[name].counts.size) { paint[name] = runs(parts[name].paint); sizes[name] = [parts[name].w, parts[name].h]; }
-    const data = { v: 1, name: state.name, base: state.base, colors: state.colors, palette: palette.slice(1), paint, sizes,
+    const boxes = {};
+    for (const name of SHEET_PARTS) {
+      const p = parts[name];
+      if (!p.counts.size) continue;
+      paint[name] = runs(p.paint); sizes[name] = [p.w, p.h]; boxes[name] = [p.box.x, p.box.y, p.box.w];
+    }
+    const data = { v: 1, name: state.name, base: state.base, colors: state.colors, palette: palette.slice(1), paint, sizes, boxes,
                    original, hidden, dirty: [...dirty], apart: state.apart };
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
   }
@@ -651,15 +656,21 @@ function start() {
       for (const [name, text] of Object.entries(data.paint || {})) {
         const p = parts[name], size = (data.sizes || {})[name];
         if (!p || !size) continue;
-        if (size[0] === p.w && size[1] === p.h) unruns(text, p.paint);
-        else if (Math.abs(size[0] * 2 - p.w) <= 2 && Math.abs(size[1] * 2 - p.h) <= 2) {   // saved at half the detail
+        // Where the part's box was when saved (saves before 12-19 didn't say: the body's box was narrower then).
+        const [bx, by, bw] = (data.boxes || {})[name] || (name === "belly" ? [128, p.box.y, 112] : [p.box.x, p.box.y, p.box.w]);
+        if (size[0] === p.w && size[1] === p.h && bx === p.box.x && by === p.box.y) unruns(text, p.paint);
+        else {
+          // Saved at this or half the detail, maybe from another box: each pixel takes the saved one at its place.
+          const r = size[0] / bw;
+          if (Math.abs(r - RES) > 0.02 && Math.abs(r - RES / 2) > 0.02) continue;   // saved by an older layout: left out
           const old = new Uint8Array(size[0] * size[1]);
           unruns(text, old);
           for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
-            const ox = Math.min(size[0] - 1, x >> 1), oy = Math.min(size[1] - 1, y >> 1);
-            p.paint[y * p.w + x] = p.inside[y * p.w + x] ? old[oy * size[0] + ox] : 0;
+            const ox = Math.floor((p.box.x - bx + (x + 0.5) / RES) * r), oy = Math.floor((p.box.y - by + (y + 0.5) / RES) * r);
+            const i = y * p.w + x;
+            p.paint[i] = p.inside[i] && ox >= 0 && oy >= 0 && ox < size[0] && oy < size[1] ? old[oy * size[0] + ox] : 0;
           }
-        } else continue;   // saved by an older layout: left out
+        }
         recount(p); refreshLayer(p, palette);
       }
       original = data.original || {}; hidden = data.hidden || {}; dirty = new Set(data.dirty || []);
