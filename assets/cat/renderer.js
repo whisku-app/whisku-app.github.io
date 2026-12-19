@@ -338,16 +338,18 @@ function endFaceGroup(ctx, group, face) {
   ctx.drawImage(faceLayer, 0, 0, group.w, group.h, group.x, group.y, group.w, group.h);
   ctx.restore();
 }
-// The head covers the body: the coat's body colors don't show inside the head either (they're clipped round it).
+// Body colors listed before the face lie under the head, so they're clipped round it (the Shorthair's white chest);
+// the ones listed after it lie over it and are drawn whole (the Orange & white's orange patches).
 function drawCoatMarks(ctx, seatX, seatY, head, p, coat) {
   const face = NO_HEAD ? null : headFace(head, p);
-  let group, aroundFace = false;   // while drawing the head's marks / the body's
+  let group, aroundFace = false, afterFace = false;   // while drawing the head's marks / the body's round it / past the face
   for (const m of COAT_MARKS[coat] || []) {
+    if (m.h) afterFace = true;
     if (NO_HEAD && m.h) continue;
     if (m.h && aroundFace) { ctx.restore(); aroundFace = false; }
     if (m.h && group === undefined) group = beginFaceGroup(ctx, head);
     if (!m.h && group !== undefined) { if (group) endFaceGroup(ctx, group, face); group = undefined; }
-    if (!m.h && face && !aroundFace) {
+    if (!m.h && face && !aroundFace && !afterFace) {
       const out = new Path2D(); out.rect(-1000, -1000, 3000, 3000); out.addPath(face);
       ctx.save(); ctx.clip(out, "evenodd"); aroundFace = true;
     }
