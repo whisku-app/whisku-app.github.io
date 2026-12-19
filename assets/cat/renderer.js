@@ -515,7 +515,7 @@ function drawLookBody(ctx, seatX, seatY, head, p) {
     ctx.clip("evenodd");
     const m = [sx * c, sx * s, -sy * s, sy * c, seatX, seatY], shift = p.headYaw.value * CHEST_TURN;
     if (shift === 0) LOOK.drawRigid(ctx, "belly", m);
-    else LOOK.drawShifted(ctx, "belly", m, (y) => shift * chestTurn(y));
+    else LOOK.drawShifted(ctx, "belly", m, shift, chestTurn);
     ctx.restore();
   }
   if (LOOK.has("head")) LOOK.drawHead(ctx, head, p.headYaw.value * 0.5, p.headPitch.value * 0.36, p.headTilt.value);
