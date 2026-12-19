@@ -4,6 +4,8 @@
 // the ears' and body's paint where they sit at rest. The sheet is symmetric about x = 184, the cat's middle.
 
 import { restEar, TUCKED_PAWS } from "../cat/lookpaint.js";
+import { CatPhysics } from "../cat/physics.js";
+import { catOutline } from "../cat/renderer.js";
 
 export const RES = 4;            // paint pixels per cat point
 export const MID = 184;          // the mirror line
@@ -68,16 +70,13 @@ export function makeParts(outline) {
     fromGrid: (u, v) => [M.x + (u / 100) * M.w, M.y + (v / 100) * M.h],
     clip: (ctx) => ctx.clip(headOutline), throughView: true,
   };
-  // The body: the cat's outline from the middle of the head down, with the tucked hind paws (both go round the same
-  // way, so they add up).
-  const bellyOutline = new Path2D(outline);
-  for (const paw of TUCKED_PAWS) {
-    const cx = SEAT.x + paw.x + paw.w / 2, cy = SEAT.y + paw.y + paw.h / 2;
-    bellyOutline.moveTo(cx + paw.w / 2, cy);
-    bellyOutline.ellipse(cx, cy, paw.w / 2, paw.h / 2, 0, 0, Math.PI * 2);
-  }
+  // The body: the cat's outline from the middle of the head down, with the tucked hind paws. Its paint moves with the
+  // body, but its edge near the neck moves with the head: paint that reaches the edge is carried on over everywhere
+  // that edge can go (the strip `reach` adds, see fillBand), so no base fur shows there when the head turns.
+  const bellyOutline = withPaws(outline);
   parts.belly = {
     name: "belly", kind: "surface", box: { x: 128, y: BODY_TOP - 2, w: 112, h: SEAT.y + 18 - HC.y + 2 }, outline: bellyOutline,
+    reach: bodyReach(),
     region: (x, y) => y >= BODY_TOP,
     toGrid: (x, y) => [(x - SEAT.x + 52) / 1.04, (y - SEAT.y + 62) / 0.76],
     fromGrid: (u, v) => [SEAT.x - 52 + u * 1.04, SEAT.y - 62 + v * 0.76],
@@ -130,8 +129,46 @@ export function makeParts(outline) {
   return parts;
 }
 
+/** A copy of the cat's outline with the tucked hind paws added (both go round the same way, so they add up). */
+export function withPaws(outline) {
+  const path = new Path2D(outline);
+  for (const paw of TUCKED_PAWS) {
+    const cx = SEAT.x + paw.x + paw.w / 2, cy = SEAT.y + paw.y + paw.h / 2;
+    path.moveTo(cx + paw.w / 2, cy);
+    path.ellipse(cx, cy, paw.w / 2, paw.h / 2, 0, 0, Math.PI * 2);
+  }
+  return path;
+}
+
+// Everywhere the cat's outline can be, seen from its body: the outline in the head turns, tilts and lifts and the body
+// leans and squashes the cat really makes (as physics.js ties them together: the head tilts with its turn and the
+// body's lean, or up to 0.18 while being petted; it drops for typing, sleep and hunting, and hunting squashes the body),
+// each brought back to the body at rest. (The body's paint moves with the body; the outline near the neck moves with
+// the head, so it can stand up to about 14 points off the body's edge at rest.)
+function bodyReach() {
+  const reach = new Path2D(), p = new CatPhysics();
+  const add = (yaw, pitch, tilt, lean, hunt, lift, breath) => {
+    p.headYaw.value = yaw; p.headPitch.value = pitch; p.headTilt.value = tilt; p.bodyTilt.value = lean;
+    p.bodySquash.value = 1 - hunt * 0.11; p.headOffsetY.value = lift; p.time = breath > 0 ? Math.PI / 4.2 : (3 * Math.PI) / 4.2;
+    const sx = 1 + (1 - p.bodySquash.value) * 0.55, seatX = SEAT.x + p.bodyShiftX.value;
+    const back = new DOMMatrix().translate(SEAT.x, SEAT.y).scale(1 / sx, 1 / p.bodySquash.value)
+      .rotate((-lean * 180) / Math.PI).translate(-seatX, -SEAT.y);
+    reach.addPath(catOutline(p), back);
+  };
+  // The outline moves smoothly between these, so its farthest places are in the set. (Checked: more steps in between
+  // give the same strip.)
+  for (const yaw of [-1, 0, 1]) for (const pitch of [-1, 1]) for (const lean of [-0.12, 0.12]) for (const breath of [-1, 1]) {
+    for (const hunt of [0, 1]) for (const lift of hunt ? [10.5] : [0, 3.5, 5]) {
+      add(yaw, pitch, lean * 0.45 + yaw * (0.11 + hunt * 0.05) - yaw * pitch * 0.04, lean, hunt, lift, breath);
+    }
+    for (const tilt of [-0.18, 0.18]) add(yaw, pitch, tilt, lean, 0, 5, breath);   // petted: the head tilts toward the hand
+  }
+  return reach;
+}
+
 // Each part's paint: one color number per pixel over its box, plus where the part is (`inside`) and where paint may be
-// grown before tracing (`growInto`: outside the cat).
+// grown before tracing (`growInto`: outside the cat). A part with a `reach` also gets `band`: the pixels its outline
+// can move over (outside it at rest), filled from the paint at its edge.
 function setUpRaster(part) {
   const w = Math.ceil(part.box.w * RES), h = Math.ceil(part.box.h * RES);
   part.w = w; part.h = h;
@@ -150,8 +187,24 @@ function setUpRaster(part) {
   // Both from the same outline, so no pixel along its soft edge is neither in the part nor free to grow into (such a
   // pixel would leave a one-pixel hole in the paint). The body is cut straight across at the middle of the head.
   const shape = maskOf(() => { ctx.fillStyle = "#000"; ctx.fill(part.outline); });
-  part.inside = shape.map((v, i) => (v && (!part.region || part.region(part.box.x + ((i % w) + 0.5) / RES, part.box.y + (((i / w) | 0) + 0.5) / RES)) ? 1 : 0));
+  const inRegion = (i) => !part.region || part.region(part.box.x + ((i % w) + 0.5) / RES, part.box.y + (((i / w) | 0) + 0.5) / RES);
+  part.inside = shape.map((v, i) => (v && inRegion(i) ? 1 : 0));
   part.growInto = shape.map((v) => 1 - v);
+  if (part.reach) {
+    const reach = maskOf(() => { ctx.fillStyle = "#000"; ctx.fill(part.reach); });
+    part.band = reach.map((v, i) => (v && !shape[i] && inRegion(i) ? 1 : 0));
+    // Its own pixels next to the strip, where the strip's paint comes from.
+    const edge = [];
+    for (let i = 0; i < w * h; i++) {
+      if (!part.inside[i]) continue;
+      const x = i % w;
+      if ((x > 0 && part.band[i - 1]) || (x < w - 1 && part.band[i + 1]) || (i >= w && part.band[i - w]) || (i + w < w * h && part.band[i + w])) edge.push(i);
+    }
+    part.bandEdge = Int32Array.from(edge);
+    // Traced with the strip as part of the part, grown on past it.
+    part.traceInside = part.inside.map((v, i) => v | part.band[i]);
+    part.traceGrow = part.growInto.map((v, i) => (part.band[i] ? 0 : v));
+  }
   part.layer = c;   // reused to show the paint
   part.counts = new Map();
 }
@@ -208,6 +261,26 @@ export function dab(parts, x, y, radius, color, maxColors, skip, allow) {
   return { changed, full };
 }
 
+/** Fills a part's strip (see setUpRaster) from its edge: each strip pixel takes the paint (or no paint) of the nearest
+ *  edge pixel, so paint that reaches the edge goes straight on out. Call after the part's paint changes. */
+export function fillBand(part) {
+  if (!part.band) return;
+  const { band, paint, w } = part, n = band.length;
+  const seen = part.bandSeen || (part.bandSeen = new Uint8Array(n)), queue = part.bandQueue || (part.bandQueue = new Int32Array(n));
+  seen.fill(0);
+  for (let i = 0; i < n; i++) if (band[i]) paint[i] = 0;
+  let head = 0, tail = 0;
+  for (const i of part.bandEdge) { seen[i] = 1; queue[tail++] = i; }
+  const reach = (j, c) => { if (band[j] && !seen[j]) { seen[j] = 1; paint[j] = c; queue[tail++] = j; } };
+  while (head < tail) {   // nearest first: every edge pixel spreads one step before any spreads two
+    const i = queue[head++], x = i % w, c = paint[i];
+    if (x > 0) reach(i - 1, c);
+    if (x < w - 1) reach(i + 1, c);
+    if (i >= w) reach(i - w, c);
+    if (i + w < n) reach(i + w, c);
+  }
+}
+
 /** Counts the colors of a part again (after undo or loading). */
 export function recount(part) {
   part.counts = new Map();
@@ -217,13 +290,14 @@ export function recount(part) {
   }
 }
 
-/** Shows a part's paint in its layer canvas (`palette[n]` = [r, g, b, a] in 0–255). */
+/** Shows a part's paint in its layer canvas (`palette[n]` = [r, g, b, a] in 0–255), its strip filled first. */
 export function refreshLayer(part, palette) {
+  fillBand(part);
   const ctx = part.layer.getContext("2d");
   const img = ctx.createImageData(part.w, part.h), d = img.data;
   for (let i = 0; i < part.paint.length; i++) {
     const c = part.paint[i];
-    if (!c || !part.inside[i]) continue;
+    if (!c || !(part.inside[i] || (part.band && part.band[i]))) continue;
     const rgba = palette[c];
     d[i * 4] = rgba[0]; d[i * 4 + 1] = rgba[1]; d[i * 4 + 2] = rgba[2]; d[i * 4 + 3] = rgba[3];
   }

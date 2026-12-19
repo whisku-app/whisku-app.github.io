@@ -101,11 +101,11 @@ function start() {
     let best = null, tried = "";
     for (const order of ["spread", "amount"]) {
       // Often both orders put the colors the same way round, and then give the same masks: tried once.
-      const key = colorOrder(p.paint, p.inside, p.w, order).join();
+      const key = colorOrder(p.paint, p.traceInside || p.inside, p.w, order).join();
       if (key === tried) continue;
       tried = key;
       // The rings don't depend on how far they're straightened: found once, straightened for each tolerance.
-      const found = colorMasks(p.paint, p.inside, p.growInto, p.w, p.h, GROW, order, SPECK)
+      const found = colorMasks(p.paint, p.traceInside || p.inside, p.traceGrow || p.growInto, p.w, p.h, GROW, order, SPECK)
         .map(({ color, mask }) => ({ color, rings: rings(mask, p.w, p.h) }));
       for (const tolerance of TOLERANCES) {
         const shapes = [];
@@ -267,15 +267,15 @@ function start() {
     // The body's paint: round the head (as in the app), or with the head apart all of it, the part behind the head
     // shown lighter inside a dashed line. Then the legs' and tail's.
     if (parts.belly.counts.size) {
-      ctx.save(); parts.belly.clip(ctx);
+      ctx.save(); bodyClip(ctx);
       if (!state.apart) { const round = new Path2D(); round.rect(0, 0, 400, 400); round.addPath(view.cover); ctx.clip(round, "evenodd"); }
       ctx.drawImage(parts.belly.layer, parts.belly.box.x, parts.belly.box.y, parts.belly.w / RES, parts.belly.h / RES); ctx.restore();
     }
     if (state.apart) {
-      ctx.save(); parts.belly.clip(ctx); ctx.clip(view.coverOnBody);
+      ctx.save(); bodyClip(ctx); ctx.clip(view.coverOnBody);
       ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.fillRect(100, BODY_TOP, 170, 60);
       ctx.restore();
-      ctx.save(); parts.belly.clip(ctx);
+      ctx.save(); bodyClip(ctx);
       ctx.setLineDash([2, 1.6]); ctx.lineWidth = 0.6; ctx.strokeStyle = "rgba(22,22,24,0.45)"; ctx.stroke(view.coverOnBody);
       ctx.restore();
     }
@@ -348,6 +348,10 @@ function start() {
       }
     }
   }
+
+  // Where the body's paint shows: below the middle of the head, inside the cat's outline as it is now (the part near
+  // the neck moves with the head, over the body's strip).
+  function bodyClip(ctx) { ctx.beginPath(); ctx.rect(0, BODY_TOP, 400, 400); ctx.clip(); ctx.clip(view.bodyOutline); }
 
   // The part under a sheet point: the head (as seen), an ear (as seen), or a part laid on the sheet.
   function pickPart(x, y) {

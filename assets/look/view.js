@@ -6,7 +6,7 @@
 import { CatPhysics } from "../cat/physics.js";
 import { catOutline, earCorners, projectHead3D } from "../cat/renderer.js";
 import { HEAD_BALL, HeadView, headBallPoint, restEar, transform } from "../cat/lookpaint.js";
-import { RES, MID, HC, BOUNDS, HEAD_MAP, LIFT } from "./sheet.js";
+import { RES, MID, HC, BOUNDS, HEAD_MAP, LIFT, withPaws } from "./sheet.js";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const HP = 6;   // head paint picture: pixels per cat point
@@ -41,6 +41,7 @@ export class CatView {
     this.head = { x: hc.x, y: hc.y - this.lift };
     this.ball = new HeadView(this.yaw, this.pitch);
     this.restOutline = catOutline(cat);              // where the cat is, with its head on the body
+    this.bodyOutline = withPaws(this.restOutline);   // the same with the tucked paws: where the body's paint shows
     this.outline = new Path2D();                     // the same, moved up with the head when it's apart
     this.outline.addPath(this.restOutline, up);
     // Where the cat is (for "is this point on the cat?"), at the paint's resolution.
