@@ -38,8 +38,12 @@ export class LookPaint {
           // begins; the tail's round tip begins past about 90), so it needs no clip.
           const uMax = part === "tail" ? 90 : 70;
           if (rings.some((r) => r.some(([u, v]) => u < 0 || u > uMax || v < 0 || v > 100))) clip = true;
-        } else if (part === "head") {
+        } else if (part === "head" && isFill) {
           piece.ball = rings.map((r) => r.map(([u, v]) => headBallPoint(u, v)));
+        } else if (part === "head") {   // a line stops at the map's edges (cut there, not moved onto them)
+          const runs = cutToMap(rings[0]);
+          piece.ball = runs.map((r) => r.points.map(([u, v]) => headBallPoint(u, v)));
+          piece.ballEnds = runs.map((r) => [r.own0, r.own1]);
         } else {
           piece.rings = rings.map((r) => r.map((g) => restPoint(part, g)));
           const path = new Path2D();
@@ -110,22 +114,30 @@ export class LookPaint {
         paintPath(ctx, piece, path);
         continue;
       }
-      // A line cut where it goes out of sight ends flat there; its own ends stay round.
+      // A line cut where it goes out of sight or off the map ends flat there; its own ends stay round.
       const dots = [];
-      for (const ring of piece.ball) {
+      piece.ball.forEach((ring, k) => {
+        const [own0, own1] = piece.ballEnds[k];
         for (const run of view.visibleRuns(ring)) {
           if (run.points.length < 2) continue;
           run.points.forEach((q, i) => { const [px, py] = place(q); if (i) path.lineTo(px, py); else path.moveTo(px, py); });
-          if (run.ownStart) dots.push(place(run.points[0]));
-          if (run.ownEnd) dots.push(place(run.points[run.points.length - 1]));
+          if (run.ownStart && own0) dots.push(place(run.points[0]));
+          if (run.ownEnd && own1) dots.push(place(run.points[run.points.length - 1]));
         }
+      });
+      // A see-through line is drawn solid on its own and laid on at its alpha, so it doesn't get darker where the line
+      // and its round ends overlap.
+      const a = piece.rgba[3], solid = `rgb(${Math.round(piece.rgba[0] * 255)},${Math.round(piece.rgba[1] * 255)},${Math.round(piece.rgba[2] * 255)})`;
+      const target = a < 1 ? scratch(ctx) : ctx;
+      target.save();
+      target.strokeStyle = solid; target.lineWidth = piece.width; target.lineCap = "butt"; target.lineJoin = "round";
+      target.stroke(path);
+      target.fillStyle = solid;
+      for (const [x, y] of dots) { target.beginPath(); target.arc(x, y, piece.width / 2, 0, Math.PI * 2); target.fill(); }
+      target.restore();
+      if (a < 1) {
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha *= a; ctx.drawImage(target.canvas, 0, 0); ctx.restore();
       }
-      ctx.save();
-      ctx.strokeStyle = piece.color; ctx.lineWidth = piece.width; ctx.lineCap = "butt"; ctx.lineJoin = "round";
-      ctx.stroke(path);
-      ctx.fillStyle = piece.color;
-      for (const [x, y] of dots) { ctx.beginPath(); ctx.arc(x, y, piece.width / 2, 0, Math.PI * 2); ctx.fill(); }
-      ctx.restore();
     }
   }
 
@@ -159,6 +171,37 @@ export function headBallPoint(u, v) {
   u = Math.min(100, Math.max(0, u)); v = Math.min(100, Math.max(0, v));
   const th = ((u / 100 - 0.5) * 2 * B.round * Math.PI) / 180, ph = ((B.top + (v / 100) * (B.bottom - B.top)) * Math.PI) / 180;
   return [B.side * Math.sin(th) * Math.cos(ph), (ph < 0 ? B.up : B.down) * Math.sin(ph), B.deep * Math.cos(th) * Math.cos(ph)];
+}
+
+/** A line (grid points) cut to the map's square: the pieces inside, each with whether its ends are the line's own. */
+export function cutToMap(line) {
+  const runs = [];
+  let run = [], own0 = true;
+  for (let i = 0; i + 1 < line.length; i++) {
+    const [ax, ay] = line[i], [bx, by] = line[i + 1], dx = bx - ax, dy = by - ay;
+    let t0 = 0, t1 = 1, seen = true;
+    for (const [p, q] of [[-dx, ax], [dx, 100 - ax], [-dy, ay], [dy, 100 - ay]]) {
+      if (p === 0) { if (q < 0) seen = false; } else if (p < 0) t0 = Math.max(t0, q / p); else t1 = Math.min(t1, q / p);
+    }
+    if (!seen || t0 > t1) { if (run.length) { runs.push({ points: run, own0, own1: false }); run = []; } continue; }
+    if (!run.length) { run = [[ax + dx * t0, ay + dy * t0]]; own0 = i === 0 && t0 === 0; }
+    run.push([ax + dx * t1, ay + dy * t1]);
+    if (t1 < 1) { runs.push({ points: run, own0, own1: false }); run = []; }
+  }
+  if (run.length) runs.push({ points: run, own0, own1: true });
+  return runs;
+}
+
+// A canvas the size of `ctx`'s, cleared and set to its transform, for drawing something solid before laying it on.
+let scratchCanvas = null;
+function scratch(ctx) {
+  if (!scratchCanvas) scratchCanvas = document.createElement("canvas");
+  const c = scratchCanvas;
+  if (c.width !== ctx.canvas.width || c.height !== ctx.canvas.height) { c.width = ctx.canvas.width; c.height = ctx.canvas.height; }
+  const s = c.getContext("2d");
+  s.setTransform(1, 0, 0, 1, 0, 0); s.clearRect(0, 0, c.width, c.height);
+  s.setTransform(ctx.getTransform());
+  return s;
 }
 
 /** The map's own edges on the ball (a point every 2.5 grid units): where the head can show paint. */

@@ -147,7 +147,15 @@ function start() {
   // While painting, the live cat catches up a few times a second; at the end of a stroke, at once.
   function traceSoon(names, now = false) {
     for (const n of names) pendingTrace.add(n);
-    const run = () => { clearTimeout(traceTimer); traceTimer = 0; for (const n of pendingTrace) traced[n] = tracePart(parts[n]); pendingTrace.clear(); changed(); };
+    // A part already over its limit is traced again only when the stroke ends (tracing it is the slow case).
+    const run = () => {
+      clearTimeout(traceTimer); traceTimer = 0;
+      for (const n of [...pendingTrace]) {
+        if (!now && stroke && traced[n] && traced[n].over) continue;
+        traced[n] = tracePart(parts[n]); pendingTrace.delete(n);
+      }
+      changed();
+    };
     if (now) run(); else if (!traceTimer) traceTimer = setTimeout(run, 140);
   }
 
