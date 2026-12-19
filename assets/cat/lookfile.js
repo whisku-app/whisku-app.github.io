@@ -539,7 +539,7 @@ class Checker {
           const sum = partSummary(key, shapes);
           if (sum.drawnPoints > info.maxDrawnPoints) {
             this.error("limit-points", path, `is drawn with ${sum.drawnPoints} points (at most ${info.maxDrawnPoints}; `
-              + "smooth curves, strokes, and every edge on legs and the tail take a point per 3 cat units, "
+              + "smooth curves, strokes, and every edge on the head, legs and the tail take a point per 3 cat units, "
               + "and a stroke's points count 6 times)");
           }
           if (sum.doubleArea > LIMITS.areaPerPart * 2 * 10000) {

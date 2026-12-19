@@ -26,8 +26,8 @@ function start() {
   const COATS = { black: "classicBlack", siamese: "siamese", shorthair: "shorthair", orangeWhite: "orangeWhite" };
   const HIDDEN = ["back", "leftHindFront", "leftHindBack", "rightHindBack"];   // no pose shows them yet: kept from opened files
   const SWATCHES = ["#F4F1EA", "#1B1B1F", "#C9742F", "#E9BE85", "#A3A6A2", "#55595A", "#5B3F2C", "#F5A3B5"];
-  const TOLERANCES = [0.7, 1, 1.4, 2, 2.8, 4];
-  const SPLIT = 165;   // where head paint ends and body paint begins (sheet.js)   // how far (in paint pixels) straightened edges may stray, tried in turn
+  const TOLERANCES = [0.7, 1, 1.4, 2, 2.8, 4];   // how far (in paint pixels) straightened edges may stray, tried in turn
+  const SPLIT = 165;   // where head paint ends and body paint begins (sheet.js)
 
   const rest = new CatPhysics();   // the cat at rest, as the sheet shows it
   const parts = makeParts(catOutline(rest));

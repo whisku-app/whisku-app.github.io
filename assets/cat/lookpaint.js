@@ -57,7 +57,8 @@ export class LookPaint {
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       for (const ring of piece.rings) for (const [x, y] of ring) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
       const h = piece.width / 2;
-      return TUCKED_PAWS.some((p) => x1 + h >= p.x && x0 - h <= p.x + p.w && y1 + h >= p.y && y0 - h <= p.y + p.h);
+      // Only touching doesn't count, as with CGRect.intersects in the app.
+      return TUCKED_PAWS.some((p) => x1 + h > p.x && x0 - h < p.x + p.w && y1 + h > p.y && y0 - h < p.y + p.h);
     });
   }
 
