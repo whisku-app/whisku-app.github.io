@@ -80,6 +80,26 @@ export class LookPaint {
     ctx.restore();
   }
 
+  /** The belly under one transform, like drawRigid, with every point first moved `dx(y)` sideways (rest units), so its
+   *  lines keep the widths drawRigid gives them. Its edges are cut into pieces at most 3 units long (once), so a long
+   *  straight edge bends with the move too. */
+  drawShifted(ctx, part, m, dx) {
+    const list = this.pieces[part];
+    if (!list) return;
+    ctx.save();
+    ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
+    for (const piece of list) {
+      piece.fine ||= piece.rings.map((ring) => fineRing(ring, !piece.isStroke, 3));
+      const path = new Path2D();
+      for (const ring of piece.fine) {
+        ring.forEach(([x, y], i) => (i ? path.lineTo(x + dx(y), y) : path.moveTo(x + dx(y), y)));
+        if (!piece.isStroke) path.closePath();
+      }
+      paintPath(ctx, piece, path);
+    }
+    ctx.restore();
+  }
+
   /** A leg or the tail: every point moved onto the bent shape. The caller clips when `needsClip` says so. */
   drawBending(ctx, part, grid) { this.drawMapped(ctx, part, (u, v) => grid.map(u, v)); }
 
@@ -306,6 +326,17 @@ export class HeadView {
   covered() { return this.visibleRing(MAP_EDGE).map(([x, y]) => [x * 0.985, y * 0.985]); }
 }
 
+/** A ring (closed) or line with every edge longer than `most` cut into equal pieces no longer than it. */
+function fineRing(ring, closed, most) {
+  const out = [];
+  const n = ring.length, last = closed ? n : n - 1;
+  for (let i = 0; i < last; i++) {
+    const a = ring[i], b = ring[(i + 1) % n], pieces = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / most));
+    for (let k = 0; k < pieces; k++) out.push([a[0] + ((b[0] - a[0]) * k) / pieces, a[1] + ((b[1] - a[1]) * k) / pieces]);
+  }
+  if (!closed && n) out.push(ring[n - 1]);
+  return out;
+}
 function paintPath(ctx, piece, path) {
   if (piece.isStroke) {
     ctx.strokeStyle = piece.color; ctx.lineWidth = piece.width; ctx.lineCap = "round"; ctx.lineJoin = "round";

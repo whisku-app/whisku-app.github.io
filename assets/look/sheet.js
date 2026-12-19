@@ -239,7 +239,8 @@ export function dab(parts, x, y, radius, color, maxColors, skip, allow) {
       // Only refuse when the dab would really land on this part.
       let lands = false;
       for (let py = y0; py <= y1 && !lands; py++) for (let px = x0; px <= x1; px++) {
-        if ((px + 0.5 - bx) ** 2 + (py + 0.5 - by) ** 2 <= r * r && p.inside[py * p.w + px]) { lands = true; break; }
+        if ((px + 0.5 - bx) ** 2 + (py + 0.5 - by) ** 2 <= r * r && p.inside[py * p.w + px]
+            && (!allow || allow(p, p.box.x + (px + 0.5) / RES, p.box.y + (py + 0.5) / RES))) { lands = true; break; }
       }
       if (lands) full.add(name);
       continue;

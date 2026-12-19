@@ -480,12 +480,9 @@ function drawLookBody(ctx, seatX, seatY, head, p) {
     ctx.beginPath(); ctx.rect(-1000, -1000, 3000, 3000);
     LookPaint.addHeadCover(ctx, head, p.headYaw.value * 0.5, p.headPitch.value * 0.36, p.headTilt.value);
     ctx.clip("evenodd");
-    const shift = p.headYaw.value * CHEST_TURN;
-    if (Math.abs(shift) < 0.01) LOOK.drawRigid(ctx, "belly", [sx * c, sx * s, -sy * s, sy * c, seatX, seatY]);
-    else LOOK.drawMapped(ctx, "belly", (x, y) => {
-      const X = (x + shift * chestTurn(y)) * sx, Y = y * sy;
-      return { x: seatX + X * c - Y * s, y: seatY + X * s + Y * c };
-    });
+    const m = [sx * c, sx * s, -sy * s, sy * c, seatX, seatY], shift = p.headYaw.value * CHEST_TURN;
+    if (shift === 0) LOOK.drawRigid(ctx, "belly", m);
+    else LOOK.drawShifted(ctx, "belly", m, (y) => shift * chestTurn(y));
     ctx.restore();
   }
   if (LOOK.has("head")) LOOK.drawHead(ctx, head, p.headYaw.value * 0.5, p.headPitch.value * 0.36, p.headTilt.value);

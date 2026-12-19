@@ -420,12 +420,16 @@ function start() {
       if (p.throughView || near(x, y) || near(x - s, y) || (state.mirror && (near(2 * MID - x, y) || near(2 * MID - x + s, y)))) stroke.before.set(name, p.paint.slice());
     }
     // Body paint only where the head doesn't cover it (there the brush paints the head); Mirror paints exactly the
-    // mirror image of what the brush paints. The body's paint is painted where it rests: s back from where it shows.
+    // mirror image of what the brush paints. The body's paint is painted where it rests, each pixel where it shows under
+    // the brush: its row's shift back (the rows of a big brush shift by different amounts, so the circle is padded).
     const shown = (p, sx, sy) => p.name !== "belly" || state.apart || !view.pickHead(sx + bellyShift(sy), sy);
-    const results = [dab(parts, x, y, r, color, maxColors, NOT_BELLY, shown), dab(parts, x - s, y, r, color, maxColors, ONLY_BELLY, shown)];
+    const onBelly = (p, sx, sy) => (sx + bellyShift(sy) - x) ** 2 + (sy - y) ** 2 <= r * r && shown(p, sx, sy);
+    const pad = Math.abs(view.hy) * CHEST_TURN * 0.02 * r + 0.25;   // chestTurn changes at most 0.02 a unit
+    const results = [dab(parts, x, y, r, color, maxColors, NOT_BELLY, shown), dab(parts, x - s, y, r + pad, color, maxColors, ONLY_BELLY, onBelly)];
     if (state.mirror) {
       const back = (p, sx, sy) => shown(p, 2 * MID - sx, sy);
-      results.push(dab(parts, 2 * MID - x, y, r, color, maxColors, NOT_BELLY_TAIL, back), dab(parts, 2 * MID - x + s, y, r, color, maxColors, ONLY_BELLY, back));
+      results.push(dab(parts, 2 * MID - x, y, r, color, maxColors, NOT_BELLY_TAIL, back),
+                   dab(parts, 2 * MID - x + s, y, r + pad, color, maxColors, ONLY_BELLY, (p, sx, sy) => onBelly(p, 2 * MID - sx, sy)));
     }
     const head = view.dabHead(x, y, r, color, maxColors, state.mirror), ears = view.dabEars(x, y, r, color, maxColors, state.mirror);
     results.push({ changed: head.changed ? ["head"] : [], full: head.full ? ["head"] : [] }, ears);
