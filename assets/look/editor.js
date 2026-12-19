@@ -3,11 +3,11 @@
 // (localStorage "whisku-look"), so a reload doesn't lose it.
 
 import { CatPhysics } from "../cat/physics.js";
-import { catOutline, drawCatLayer, legColors } from "../cat/renderer.js";
+import { CHEST_STILL, CHEST_TURN, catOutline, chestTurn, drawCatLayer, legColors } from "../cat/renderer.js";
 import { LookPaint } from "../cat/lookpaint.js";
 import { PART_INFO, LIMITS, centi, cleanName, doubleArea, partSummary, readLook, serializeLook, problemLines } from "../cat/lookfile.js";
 import { FONT } from "../cat/text.js";
-import { RES, MID, BOUNDS, BODY_TOP, LIFT, SHEET_PARTS, GROW, makeParts, partAt, dab, recount, refreshLayer, rasterizeShapes, setApart } from "./sheet.js";
+import { RES, MID, SEAT, BOUNDS, BODY_TOP, LIFT, SHEET_PARTS, GROW, makeParts, partAt, dab, recount, refreshLayer, rasterizeShapes, setApart } from "./sheet.js";
 import { CatView } from "./view.js";
 import { rings, simplify, colorMasks, colorOrder } from "./trace.js";
 import { LiveCat } from "./livecat.js";
@@ -245,6 +245,28 @@ function start() {
     }
   }
 
+  // The chest turns a little with the head (renderer.js chestTurn), as on the cat: the body's paint shows this much aside
+  // at sheet height y, and the brush paints it where it shows.
+  const bellyShift = (y) => view.hy * CHEST_TURN * chestTurn(y - SEAT.y);
+  // The body's paint, moved aside as it shows: in bands two screen pixels tall, each cut on whole pixels (so no seam
+  // shows between them) and moved by its own amount; below the hips, where nothing moves, in one piece.
+  function drawBelly(ctx) {
+    const p = parts.belly, b = p.box;
+    if (!view.hy) { ctx.drawImage(p.layer, b.x, b.y, p.w / RES, p.h / RES); return; }
+    const row = (y) => (y - BOUNDS.y) * k, atRow = (r) => BOUNDS.y + r / k;   // sheet height ↔ screen pixel row
+    const still = Math.ceil(row(SEAT.y + CHEST_STILL));   // from this row down, the paint doesn't move
+    const band = (r0, r1, dx) => {
+      const y0 = atRow(r0), y1 = atRow(r1);
+      const s0 = Math.max(0, Math.floor((y0 - b.y) * RES) - 2), s1 = Math.min(p.h, Math.ceil((y1 - b.y) * RES) + 2);
+      if (s1 <= s0) return;
+      ctx.save(); ctx.beginPath(); ctx.rect(b.x - 20, y0, b.w + 40, y1 - y0); ctx.clip();
+      ctx.drawImage(p.layer, 0, s0, p.w, s1 - s0, b.x + dx, b.y + s0 / RES, p.w / RES, (s1 - s0) / RES);
+      ctx.restore();
+    };
+    for (let r = Math.floor(row(b.y)); r < still; r += 2) band(r, Math.min(r + 2, still), bellyShift(atRow(r + 1)));
+    band(still, Math.ceil(row(b.y + b.h)) + 1, 0);
+  }
+
   let drawQueued = false;
   function drawSoon() { if (!drawQueued) { drawQueued = true; requestAnimationFrame(() => { drawQueued = false; draw(); }); } }
   function draw() {
@@ -278,7 +300,7 @@ function start() {
     if (parts.belly.counts.size) {
       ctx.save(); bodyClip(ctx);
       if (!state.apart) { const round = new Path2D(); round.rect(0, 0, 400, 400); round.addPath(view.cover); ctx.clip(round, "evenodd"); }
-      ctx.drawImage(parts.belly.layer, parts.belly.box.x, parts.belly.box.y, parts.belly.w / RES, parts.belly.h / RES); ctx.restore();
+      drawBelly(ctx); ctx.restore();
     }
     if (state.apart) {
       ctx.save(); bodyClip(ctx); ctx.clip(view.coverOnBody);
@@ -366,7 +388,10 @@ function start() {
   function pickPart(x, y) {
     if (view.pickHead(x, y)) return parts.head;
     const e = view.pickEar(x, y);
-    return e ? parts[e.name] : partAt(parts, x, y);
+    if (e) return parts[e.name];
+    if (partAt(parts, x - bellyShift(y), y) === parts.belly) return parts.belly;   // the body's paint, as it shows
+    const p = partAt(parts, x, y);
+    return p === parts.belly ? null : p;
   }
   // Where Mirror paints for a sheet point, if anywhere: the other side of the face, the other ear, or the sheet flipped.
   function mirrorPoint(x, y) {
@@ -374,7 +399,8 @@ function start() {
     if (g) return view.headPoint(100 - g[0], g[1]);
     const e = view.pickEar(x, y);
     if (e) return view.ears[e.name === "leftEar" ? "rightEar" : "leftEar"].toView.transformPoint({ x: 2 * MID - e.rest.x, y: e.rest.y });
-    const p = partAt(parts, x, y);
+    const p = pickPart(x, y);
+    if (p === parts.belly) return { x: 2 * MID - x + 2 * bellyShift(y), y };   // mirrored where it rests, then moved aside
     return p && p.name !== "tail" ? { x: 2 * MID - x, y } : null;
   }
 
@@ -384,19 +410,23 @@ function start() {
     return { x: BOUNDS.x + ((e.clientX - rect.left) / rect.width) * BOUNDS.w, y: BOUNDS.y + ((e.clientY - rect.top) / rect.height) * BOUNDS.h };
   };
   const maxColors = (p) => PART_INFO[p.name].maxShapes;
+  const NOT_BELLY = new Set(["belly"]), NOT_BELLY_TAIL = new Set(["belly", "tail"]), ONLY_BELLY = new Set(SHEET_PARTS.filter((n) => n !== "belly"));
   function paintAt(x, y) {
-    const r = state.size / 2, color = state.tool === "eraser" ? 0 : state.color;
+    const r = state.size / 2, color = state.tool === "eraser" ? 0 : state.color, s = bellyShift(y);   // the body's paint shows s aside
     for (const name of SHEET_PARTS) {   // remember a part's paint before its first change in this stroke
       const p = parts[name];
       if (stroke.before.has(name)) continue;
       const near = (px, py) => px + r >= p.box.x && px - r <= p.box.x + p.box.w && py + r >= p.box.y && py - r <= p.box.y + p.box.h;
-      if (p.throughView || near(x, y) || (state.mirror && near(2 * MID - x, y))) stroke.before.set(name, p.paint.slice());
+      if (p.throughView || near(x, y) || near(x - s, y) || (state.mirror && (near(2 * MID - x, y) || near(2 * MID - x + s, y)))) stroke.before.set(name, p.paint.slice());
     }
     // Body paint only where the head doesn't cover it (there the brush paints the head); Mirror paints exactly the
-    // mirror image of what the brush paints.
-    const shown = (p, sx, sy) => p.name !== "belly" || state.apart || !view.pickHead(sx, sy);
-    const results = [dab(parts, x, y, r, color, maxColors, null, shown)];
-    if (state.mirror) results.push(dab(parts, 2 * MID - x, y, r, color, maxColors, new Set(["tail"]), (p, sx, sy) => shown(p, 2 * MID - sx, sy)));
+    // mirror image of what the brush paints. The body's paint is painted where it rests: s back from where it shows.
+    const shown = (p, sx, sy) => p.name !== "belly" || state.apart || !view.pickHead(sx + bellyShift(sy), sy);
+    const results = [dab(parts, x, y, r, color, maxColors, NOT_BELLY, shown), dab(parts, x - s, y, r, color, maxColors, ONLY_BELLY, shown)];
+    if (state.mirror) {
+      const back = (p, sx, sy) => shown(p, 2 * MID - sx, sy);
+      results.push(dab(parts, 2 * MID - x, y, r, color, maxColors, NOT_BELLY_TAIL, back), dab(parts, 2 * MID - x + s, y, r, color, maxColors, ONLY_BELLY, back));
+    }
     const head = view.dabHead(x, y, r, color, maxColors, state.mirror), ears = view.dabEars(x, y, r, color, maxColors, state.mirror);
     results.push({ changed: head.changed ? ["head"] : [], full: head.full ? ["head"] : [] }, ears);
     const touched = new Set();

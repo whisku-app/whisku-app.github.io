@@ -296,6 +296,25 @@ function drawEars(ctx, center, p, coat) {
 }
 
 // ---- Body and head outline ----
+// The chest turns a little with the head. When the head turns, the outline beside the neck moves with it (the head's
+// center 7.5 points all the way round, its cheeks 1.2 more), so the body's colors there move along by the same amount:
+// all of it at the cheeks, none at the hips, the way the cat looks. The coat's body marks and a look's belly paint both do.
+export const CHEST_TURN = 8.7;
+const NECK_Y = [-95, -76, -48, -14];   // the outline from cheek to hip at rest (body-local heights): cheek, its 2 controls, hip
+export const CHEST_STILL = NECK_Y[3];   // from this height down (the hips), the body's colors don't move
+/** How much of the cheeks' sideways move a body point at height y (body-local, at rest) makes: the cheek-to-hip curve's
+ *  first two points move with the head and its last two with the body, so at its parameter t it moves 1 − 3t² + 2t³. */
+export function chestTurn(y) {
+  if (y <= NECK_Y[0]) return 1;
+  if (y >= NECK_Y[3]) return 0;
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 18; i++) {
+    const t = (lo + hi) / 2, u = 1 - t;
+    if (u * u * u * NECK_Y[0] + 3 * u * u * t * NECK_Y[1] + 3 * u * t * t * NECK_Y[2] + t * t * t * NECK_Y[3] < y) lo = t; else hi = t;
+  }
+  const t = (lo + hi) / 2;
+  return 1 - 3 * t * t + 2 * t * t * t;
+}
 function coatMarkPoint(x, y, onHead, skull, coat, seatX, seatY, head, p) {
   if (onHead) {
     const depth = coat === "orangeWhite" ? 29.6 * Math.sqrt(Math.max(0, 1 - (x / 46) ** 2 - (y / 40) ** 2)) : 27.5;
@@ -305,6 +324,7 @@ function coatMarkPoint(x, y, onHead, skull, coat, seatX, seatY, head, p) {
   }
   const sy = p.bodySquash.value, sx = 1 + (1 - sy) * 0.55;
   const c = Math.cos(p.bodyTilt.value), s = Math.sin(p.bodyTilt.value);
+  x += p.headYaw.value * CHEST_TURN * chestTurn(y);
   return { x: seatX + x * sx * c - y * sy * s, y: seatY + x * sx * s + y * sy * c };
 }
 let NO_HEAD = false;   // drawCatLayer "bodyNoHead": the head's own marks left out
@@ -449,7 +469,8 @@ function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
   if (p.hindFootActive.value < 0.35) { ctx.beginPath(); ctx.arc(26.5, 8.5, 7.5, 0.25, Math.PI - 0.25); ctx.stroke(); }
   ctx.restore();
 }
-// A look's belly and head paint (the caller has clipped to the silhouette). The belly moves with the body (affine);
+// A look's belly and head paint (the caller has clipped to the silhouette). The belly moves with the body, and its chest
+// turns a little with the head (chestTurn);
 // the head paint lies on the head ball (lookpaint.js headBall), which turns with the head like the eyes.
 function drawLookBody(ctx, seatX, seatY, head, p) {
   if (LOOK.has("belly")) {
@@ -459,7 +480,12 @@ function drawLookBody(ctx, seatX, seatY, head, p) {
     ctx.beginPath(); ctx.rect(-1000, -1000, 3000, 3000);
     LookPaint.addHeadCover(ctx, head, p.headYaw.value * 0.5, p.headPitch.value * 0.36, p.headTilt.value);
     ctx.clip("evenodd");
-    LOOK.drawRigid(ctx, "belly", [sx * c, sx * s, -sy * s, sy * c, seatX, seatY]);
+    const shift = p.headYaw.value * CHEST_TURN;
+    if (Math.abs(shift) < 0.01) LOOK.drawRigid(ctx, "belly", [sx * c, sx * s, -sy * s, sy * c, seatX, seatY]);
+    else LOOK.drawMapped(ctx, "belly", (x, y) => {
+      const X = (x + shift * chestTurn(y)) * sx, Y = y * sy;
+      return { x: seatX + X * c - Y * s, y: seatY + X * s + Y * c };
+    });
     ctx.restore();
   }
   if (LOOK.has("head")) LOOK.drawHead(ctx, head, p.headYaw.value * 0.5, p.headPitch.value * 0.36, p.headTilt.value);

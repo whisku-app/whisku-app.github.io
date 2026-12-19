@@ -10,7 +10,7 @@ import { catOutline } from "../cat/renderer.js";
 export const RES = 4;            // paint pixels per cat point
 export const MID = 184;          // the mirror line
 export const HC = { x: 184, y: 126 };   // the resting head center (with no breath)
-const SEAT = { x: 184, y: 226 };
+export const SEAT = { x: 184, y: 226 };
 // Where the head's paint is kept: its grid at its size at rest (166 × 93), in a space of its own off the sheet.
 export const HEAD_MAP = { x: 1000, y: 0, w: 166, h: 93 };
 export const BODY_TOP = HC.y;    // the body's paint reaches up to the middle of the head (v −50); the head covers it there
