@@ -105,6 +105,47 @@ export function simplify(ring, tolerance) {
  * sliver of the base cat (the app cuts the paint off at the outline).
  */
 export function colorMasks(paint, inside, growInto, w, h, grow, order = "spread", speck = 2) {
+  const { colors, box } = tally(paint, inside, w, order);
+  const rank = new Map(colors.map((c, i) => [c, i]));
+  const seen = new Int32Array(w * h), queue = new Int32Array(w * h);
+  let stamp = 0;
+  const result = [];
+  for (const color of colors) {
+    const r = rank.get(color), [x0, y0, x1, y1] = box.get(color);
+    const mask = new Uint8Array(w * h);
+    for (let y = y0; y <= y1; y++) for (let i = y * w + x0, end = y * w + x1; i <= end; i++) if (inside[i] && paint[i] === color) mask[i] = 1;
+    // Holes: the other pixels not connected to the edge of the picture. Every pixel outside the color's box reaches
+    // that edge, so a hole is a patch inside the box that the box's own edge doesn't reach: only the box is searched.
+    stamp++;
+    let tail = 0;
+    const seed = (i) => { if (!mask[i] && seen[i] !== stamp) { seen[i] = stamp; queue[tail++] = i; } };
+    for (let x = x0; x <= x1; x++) { seed(y0 * w + x); seed(y1 * w + x); }
+    for (let y = y0; y <= y1; y++) { seed(y * w + x0); seed(y * w + x1); }
+    floodBox(mask, seen, stamp, queue, 0, tail, w, x0, y0, x1, y1);
+    for (let y = y0; y <= y1; y++) {
+      for (let i = y * w + x0, end = y * w + x1; i <= end; i++) {
+        if (mask[i] || seen[i] === stamp) continue;
+        seen[i] = stamp; queue[0] = i;
+        const size = floodBox(mask, seen, stamp, queue, 0, 1, w, x0, y0, x1, y1);
+        let covered = true;
+        for (let k = 0; k < size && covered; k++) {
+          const j = queue[k], c = paint[j];
+          if (!inside[j] || !c || rank.get(c) <= r) covered = false;
+        }
+        // Also filled: specks of up to `speck` pixels (too small to see on the cat, but a ring costs points).
+        if (covered || size <= speck) for (let k = 0; k < size; k++) mask[queue[k]] = 1;
+      }
+    }
+    if (grow > 0) growOutside(mask, growInto, w, h, grow, x0, y0, x1, y1);
+    result.push({ color, mask });
+  }
+  return result;
+}
+
+/** The colors of a part's paint in the order colorMasks draws them (see there). */
+export const colorOrder = (paint, inside, w, order = "spread") => tally(paint, inside, w, order).colors;
+
+function tally(paint, inside, w, order) {
   const counts = new Map(), box = new Map();
   for (let i = 0; i < paint.length; i++) {
     const c = paint[i];
@@ -118,50 +159,43 @@ export function colorMasks(paint, inside, growInto, w, h, grow, order = "spread"
   const colors = [...counts.keys()].sort(order === "spread"
     ? (a, b) => spread(b) - spread(a) || counts.get(b) - counts.get(a) || a - b
     : (a, b) => counts.get(b) - counts.get(a) || a - b);
-  const rank = new Map(colors.map((c, i) => [c, i]));
-  const result = [];
-  for (const color of colors) {
-    const r = rank.get(color);
-    const mask = new Uint8Array(w * h);
-    for (let i = 0; i < mask.length; i++) if (inside[i] && paint[i] === color) mask[i] = 1;
-    // Holes: the other pixels not connected to the edge of the picture.
-    const seen = new Uint8Array(w * h), queue = new Int32Array(w * h);
-    const flood = (start, onPixel) => {
-      let head = 0, tail = 0;
-      queue[tail++] = start; seen[start] = 1;
-      while (head < tail) {
-        const i = queue[head++]; onPixel(i);
-        const x = i % w, y = (i / w) | 0;
-        for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1]) {
-          if (j >= 0 && !seen[j] && !mask[j]) { seen[j] = 1; queue[tail++] = j; }
-        }
-      }
-      return tail;
-    };
-    for (let x = 0; x < w; x++) for (const y of [0, h - 1]) { const i = y * w + x; if (!mask[i] && !seen[i]) flood(i, () => {}); }
-    for (let y = 0; y < h; y++) for (const x of [0, w - 1]) { const i = y * w + x; if (!mask[i] && !seen[i]) flood(i, () => {}); }
-    for (let i = 0; i < mask.length; i++) {
-      if (mask[i] || seen[i]) continue;
-      const pixels = [];
-      let covered = true;
-      flood(i, (j) => { pixels.push(j); const c = paint[j]; if (!inside[j] || !c || rank.get(c) <= r) covered = false; });
-      // Also filled: specks of up to `speck` pixels (too small to see on the cat, but a ring costs points).
-      if (covered || pixels.length <= speck) for (const j of pixels) mask[j] = 1;
-    }
-    if (grow > 0) growOutside(mask, growInto, w, h, grow);
-    result.push({ color, mask });
-  }
-  return result;
+  return { colors, box };
 }
 
-function growOutside(mask, growInto, w, h, steps) {
-  for (let s = 0; s < steps; s++) {
-    const add = [];
-    for (let i = 0; i < mask.length; i++) {
+/** Spreads from queue[head…tail) over unpainted pixels inside the box; returns the new tail. */
+function floodBox(mask, seen, stamp, queue, head, tail, w, x0, y0, x1, y1) {
+  while (head < tail) {
+    const i = queue[head++], x = i % w, y = (i / w) | 0;
+    if (x > x0 && !mask[i - 1] && seen[i - 1] !== stamp) { seen[i - 1] = stamp; queue[tail++] = i - 1; }
+    if (x < x1 && !mask[i + 1] && seen[i + 1] !== stamp) { seen[i + 1] = stamp; queue[tail++] = i + 1; }
+    if (y > y0 && !mask[i - w] && seen[i - w] !== stamp) { seen[i - w] = stamp; queue[tail++] = i - w; }
+    if (y < y1 && !mask[i + w] && seen[i + w] !== stamp) { seen[i + w] = stamp; queue[tail++] = i + w; }
+  }
+  return tail;
+}
+
+// Each step adds the growInto pixels next to the paint. After the first step, only pixels next to the ones the last
+// step added can be new (any other neighbor of the paint was added earlier), so only those are looked at.
+function growOutside(mask, growInto, w, h, steps, x0, y0, x1, y1) {
+  let add = [];
+  for (let y = Math.max(0, y0 - 1); y <= Math.min(h - 1, y1 + 1); y++) {
+    for (let x = Math.max(0, x0 - 1); x <= Math.min(w - 1, x1 + 1); x++) {
+      const i = y * w + x;
       if (mask[i] || !growInto[i]) continue;
-      const x = i % w, y = (i / w) | 0;
       if ((x > 0 && mask[i - 1]) || (x < w - 1 && mask[i + 1]) || (y > 0 && mask[i - w]) || (y < h - 1 && mask[i + w])) add.push(i);
     }
-    for (const i of add) mask[i] = 1;
+  }
+  for (const i of add) mask[i] = 1;
+  for (let s = 1; s < steps && add.length; s++) {
+    const next = [];
+    const take = (j) => { if (!mask[j] && growInto[j]) { mask[j] = 1; next.push(j); } };
+    for (const i of add) {
+      const x = i % w;
+      if (x > 0) take(i - 1);
+      if (x < w - 1) take(i + 1);
+      if (i >= w) take(i - w);
+      if (i + w < w * h) take(i + w);
+    }
+    add = next;
   }
 }

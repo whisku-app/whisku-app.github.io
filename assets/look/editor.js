@@ -9,7 +9,7 @@ import { PART_INFO, LIMITS, centi, cleanName, doubleArea, partSummary, readLook,
 import { FONT } from "../cat/text.js";
 import { RES, MID, BOUNDS, SHEET_PARTS, GROW, makeParts, partAt, dab, recount, refreshLayer, rasterizeShapes } from "./sheet.js";
 import { CatView } from "./view.js";
-import { rings, simplify, colorMasks } from "./trace.js";
+import { rings, simplify, colorMasks, colorOrder } from "./trace.js";
 import { LiveCat } from "./livecat.js";
 
 let T = {};
@@ -97,14 +97,20 @@ function start() {
   // hole), or the color with the most paint first; each with straighter and straighter edges.
   function tracePart(p) {
     if (!p.counts.size) return { shapes: [], summary: partSummary(p.name, []), over: false };
-    let best = null;
+    let best = null, tried = "";
     for (const order of ["spread", "amount"]) {
-      const masks = colorMasks(p.paint, p.inside, p.growInto, p.w, p.h, GROW, order, SPECK);
+      // Often both orders put the colors the same way round, and then give the same masks: tried once.
+      const key = colorOrder(p.paint, p.inside, p.w, order).join();
+      if (key === tried) continue;
+      tried = key;
+      // The rings don't depend on how far they're straightened: found once, straightened for each tolerance.
+      const found = colorMasks(p.paint, p.inside, p.growInto, p.w, p.h, GROW, order, SPECK)
+        .map(({ color, mask }) => ({ color, rings: rings(mask, p.w, p.h) }));
       for (const tolerance of TOLERANCES) {
         const shapes = [];
-        for (const { color, mask } of masks) {
+        for (const { color, rings: edges } of found) {
           const list = [];
-          for (const ring of rings(mask, p.w, p.h)) {
+          for (const ring of edges) {
             const points = toGrid(p, simplify(ring, tolerance));
             if (points) list.push(points);
           }
