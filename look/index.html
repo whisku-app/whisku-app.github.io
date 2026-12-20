@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
-  <link rel="stylesheet" href="/assets/look/look.css?v=a0003a335d">
+  <link rel="stylesheet" href="/assets/look/look.css?v=8ca3e365a0">
   <script>
     // Send a visitor to the page in their language: the one they picked before, or else their browser's.
     (function () {
@@ -138,7 +138,7 @@
             <div class="look-row">
               <span class="look-label">Paint color</span>
               <div class="look-swatches" id="look-swatches" role="group" aria-label="Paint color"></div>
-              <label class="look-other"><input id="look-pick" type="color" value="#f4f1ea"><span>Other…</span></label>
+              <span class="look-other"><button type="button" id="look-other" class="look-other-color"></button><button type="button" id="look-other-open" class="look-other-open">Other…</button><input id="look-pick" type="color" value="#f4f1ea" tabindex="-1" aria-hidden="true"></span>
             </div>
             <div class="look-row">
               <span class="look-label">Cat colors</span>

@@ -541,18 +541,22 @@ function start() {
   $("look-redo").addEventListener("click", doRedo);
   $("look-reset").addEventListener("click", () => { if (hasPaint() && !confirm(T.startOverQuestion)) return; reset(); changed({ base: true }); });
 
-  const swatches = $("look-swatches"), pick = $("look-pick");
+  const swatches = $("look-swatches"), pick = $("look-pick"), other = $("look-other");
   for (const hex of SWATCHES) {
     const b = document.createElement("button");
     b.type = "button"; b.style.setProperty("--c", hex); b.title = hex; b.setAttribute("aria-label", hex);
     b.addEventListener("click", () => setPaintColor(hex, b));
     swatches.append(b);
   }
-  pick.addEventListener("input", () => setPaintColor(pick.value, null));
+  // "Other…": the circle paints in the color last picked in the palette; the word opens the palette to pick another.
+  const showOther = () => { other.style.setProperty("--c", pick.value); other.title = pick.value; other.setAttribute("aria-label", pick.value); };
+  other.addEventListener("click", () => setPaintColor(pick.value, other));
+  $("look-other-open").addEventListener("click", () => { try { pick.showPicker(); } catch (e) { pick.click(); } });
+  pick.addEventListener("input", () => { showOther(); setPaintColor(pick.value, other); });
+  showOther();
   function setPaintColor(hex, button) {
     state.color = colorNumber(rgbaOf(hex));
-    swatches.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
-    pick.parentElement.classList.toggle("picked", !button);
+    for (const b of [...swatches.querySelectorAll("button"), other]) b.setAttribute("aria-pressed", String(b === button));
     if (state.tool === "eraser") setTool("brush");
   }
 

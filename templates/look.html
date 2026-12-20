@@ -103,7 +103,7 @@
             <div class="look-row">
               <span class="look-label">{{look.paintColor}}</span>
               <div class="look-swatches" id="look-swatches" role="group" aria-label="{{look.paintColor}}"></div>
-              <label class="look-other"><input id="look-pick" type="color" value="#f4f1ea"><span>{{look.otherColor}}</span></label>
+              <span class="look-other"><button type="button" id="look-other" class="look-other-color"></button><button type="button" id="look-other-open" class="look-other-open">{{look.otherColor}}</button><input id="look-pick" type="color" value="#f4f1ea" tabindex="-1" aria-hidden="true"></span>
             </div>
             <div class="look-row">
               <span class="look-label">{{look.catColors}}</span>

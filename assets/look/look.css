@@ -50,21 +50,26 @@
 .look-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .look-label { font-weight: 600; min-width: 7.5em; }
 .look-seg { display: inline-flex; gap: 4px; }
-.look-size, .look-check, .look-other { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.look-size, .look-check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .look-size input { width: 120px; }
 .look-end { margin-left: auto; }
 
 .look-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
-.look-swatches button {
+.look-swatches button, .look-other-color {
   width: 30px; height: 30px; padding: 0 !important; border-radius: 50% !important;
   background: var(--c) !important; box-shadow: inset 0 0 0 1px var(--swatch-ring); border: 2px solid transparent !important;
 }
-.look-swatches button[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+.look-swatches button[aria-pressed="true"], .look-other-color[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
 .look-page input[type="color"] { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
 .look-page input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
 .look-page input[type="color"]::-webkit-color-swatch { border-radius: 50%; border: 1px solid var(--swatch-ring); }
 .look-page input[type="color"]::-moz-color-swatch { border-radius: 50%; border: 1px solid var(--swatch-ring); }
-.look-other.picked input { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* "Other…": its circle paints in the color last picked there; the word opens the palette. The color input itself is
+   kept out of sight under the circle, so the palette opens next to it. */
+.look-other { position: relative; display: inline-flex; align-items: center; gap: 8px; }
+.look-page .look-other .look-other-open:not(.btn) { padding: 0; border: 0; border-radius: 0; background: none; font-weight: 400; font-size: inherit; }
+.look-page .look-other .look-other-open:not(.btn):hover { text-decoration: underline; }
+.look-other #look-pick { position: absolute; left: 0; top: 0; width: 30px; height: 30px; opacity: 0; pointer-events: none; }
 
 .look-colors { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .look-color { display: inline-flex; align-items: center; gap: 2px; }
