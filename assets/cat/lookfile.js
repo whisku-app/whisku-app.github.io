@@ -27,7 +27,8 @@ export const PART_INFO = Object.freeze(Object.fromEntries(PARTS.map((part) => {
     : part === "tail" ? { u: 70, v: 11 } : { u: 60, v: 16 };
   return [part, Object.freeze({
     kind,
-    maxShapes: kind === "surface" ? 6 : 3,
+    // No limit on shapes (colors): more than this many gets a note, as each one costs a little drawing time.
+    suggestedShapes: kind === "surface" ? 6 : 3,
     maxDrawnPoints: kind === "surface" ? 300 : kind === "ear" ? 40 : 100,
     rest: Object.freeze(rest),
     // Legs and the tail bend, and head paint wraps around the head: every edge is drawn in short pieces.
@@ -119,10 +120,10 @@ export function partSummary(part, shapes) {
   for (const s of shapes) drawn += shapeCost(s, part);
   const doubled = partDoubleArea(shapes);
   return {
-    shapes: shapes.length, maxShapes: info.maxShapes,
+    shapes: shapes.length, suggestedShapes: info.suggestedShapes,
     drawnPoints: drawn, maxDrawnPoints: info.maxDrawnPoints,
     doubleArea: doubled, area: areaText(doubled), maxArea: LIMITS.areaPerPart,
-    fits: shapes.length <= info.maxShapes && drawn <= info.maxDrawnPoints && doubled <= LIMITS.areaPerPart * 20000,
+    fits: drawn <= info.maxDrawnPoints && doubled <= LIMITS.areaPerPart * 20000,
   };
 }
 
@@ -533,7 +534,10 @@ class Checker {
             this.error("type", path, "must be a list [ ] of shapes");
             continue;
           }
-          if (value.length > info.maxShapes) this.error("limit-shapes", path, `has ${value.length} shapes (at most ${info.maxShapes})`);
+          if (value.length > info.suggestedShapes) {
+            this.note("many-shapes", path, `has ${value.length} shapes (more than ${info.suggestedShapes} can make Whisku use a `
+              + "little more CPU and battery)");
+          }
           const shapes = [];
           value.forEach((item, index) => { const s = this.shape(item, `${path}[${index}]`); if (s) shapes.push(s); });
           // Counted on the shapes without errors (the others are refused anyway).
@@ -756,7 +760,7 @@ export function checkOutput(input, size) {
       const shapes = look.parts[part];
       if (!shapes || !shapes.length) continue;
       const s = partSummary(part, shapes);
-      lines.push(`  ${part}: ${s.shapes} of ${s.maxShapes} shapes, ${s.drawnPoints} of ${s.maxDrawnPoints} drawn points, `
+      lines.push(`  ${part}: ${s.shapes} ${s.shapes === 1 ? "shape" : "shapes"}, ${s.drawnPoints} of ${s.maxDrawnPoints} drawn points, `
         + `area ${s.area} of ${s.maxArea}`);
     }
     lines.push(...problemLines(problems));

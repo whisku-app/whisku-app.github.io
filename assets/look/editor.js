@@ -413,7 +413,7 @@ function start() {
     const rect = sheet.getBoundingClientRect();
     return { x: BOUNDS.x + ((e.clientX - rect.left) / rect.width) * BOUNDS.w, y: BOUNDS.y + ((e.clientY - rect.top) / rect.height) * BOUNDS.h };
   };
-  const maxColors = (p) => PART_INFO[p.name].maxShapes;
+  const maxColors = () => Infinity;   // any number of colors: past the suggested number the status line says so
   const NOT_BELLY = new Set(["belly"]), NOT_BELLY_TAIL = new Set(["belly", "tail"]), ONLY_BELLY = new Set(SHEET_PARTS.filter((n) => n !== "belly"));
   function paintAt(x, y) {
     const r = state.size / 2, color = state.tool === "eraser" ? 0 : state.color, s = bellyShift(y);   // the body's paint shows s aside
@@ -436,12 +436,9 @@ function start() {
                    dab(parts, 2 * MID - x + s, y, r + pad, color, maxColors, ONLY_BELLY, (p, sx, sy) => onBelly(p, 2 * MID - sx, sy)));
     }
     const head = view.dabHead(x, y, r, color, maxColors, state.mirror), ears = view.dabEars(x, y, r, color, maxColors, state.mirror);
-    results.push({ changed: head.changed ? ["head"] : [], full: head.full ? ["head"] : [] }, ears);
+    results.push({ changed: head.changed ? ["head"] : [] }, ears);
     const touched = new Set();
-    for (const { changed: c, full } of results) {
-      for (const n of c) touched.add(n);
-      for (const n of full) stroke.full.add(n);
-    }
+    for (const { changed: c } of results) for (const n of c) touched.add(n);
     for (const n of touched) { dirty.add(n); stroke.changed.add(n); refreshLayer(parts[n], palette); }
     if (touched.has("head")) headDirty = true;
     if (touched.size) { traceSoon(touched); drawSoon(); }
@@ -451,7 +448,7 @@ function start() {
     if (stroke || (e.pointerType === "mouse" && e.button !== 0)) return;
     e.preventDefault();
     sheet.setPointerCapture(e.pointerId);
-    stroke = { id: e.pointerId, before: new Map(), changed: new Set(), full: new Set(), wasDirty: new Set(dirty), last: toSheet(e) };
+    stroke = { id: e.pointerId, before: new Map(), changed: new Set(), wasDirty: new Set(dirty), last: toSheet(e) };
     message("");
     paintAt(stroke.last.x, stroke.last.y);
   });
@@ -480,10 +477,6 @@ function start() {
       redo = [];
       traceSoon(s.changed, true);
     }
-    if (s.full.size) {
-      const n = [...s.full][0];
-      message(fill(T.full, { part: partName(n), max: PART_INFO[n].maxShapes }), true);
-    }
     updateButtons();
   };
   sheet.addEventListener("pointerup", endStroke);
@@ -509,18 +502,20 @@ function start() {
   function updateStatus() {
     const el = $("look-status");
     el.textContent = "";
+    // Once some part has many colors, phones keep room for the note, so the tools below don't jump as you paint.
+    el.classList.toggle("has-many", SHEET_PARTS.some((n) => parts[n].counts.size > PART_INFO[n].suggestedShapes));
     if (!focus) return;
-    const { summary, over } = summaryOf(focus), p = parts[focus];
-    el.append(fill(T.status, { part: partName(focus), colors: p.counts.size, max: summary.maxShapes }));
-    const bar = document.createElement("span"), fillBar = document.createElement("span");
-    bar.className = "bar";
-    fillBar.style.width = Math.min(100, Math.round((summary.drawnPoints / summary.maxDrawnPoints) * 100)) + "%";
-    if (over) fillBar.style.background = "#d0342c";
-    bar.append(fillBar); el.append(bar);
+    const { over } = summaryOf(focus), colors = parts[focus].counts.size;
+    el.append(fill(T.status, { part: partName(focus), colors }));
     if (over && dirty.has(focus)) {
       const o = document.createElement("span"), reason = (traced[focus] || {}).reason;
       o.className = "over"; o.textContent = " " + fill(reason === "area" ? T.tooMuchArea : T.tooMuch, { part: partName(focus) });
       el.append(o);
+    } else if (colors > PART_INFO[focus].suggestedShapes) {   // no limit, but each color costs a little drawing time
+      const note = document.createElement("span"), lead = document.createElement("b");
+      note.className = "many"; lead.textContent = fill(T.manyColors, { part: partName(focus) });
+      note.append(lead, " " + T.manyColorsWhy);
+      el.append(note);
     }
   }
   function message(text, error = false) {

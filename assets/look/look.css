@@ -80,8 +80,8 @@
 
 /* Under the sheet, on its light panel in both themes; its height is kept, so nothing moves when it fills. */
 .look-status { min-height: 36px; padding: 0 12px 12px; text-align: center; font-size: 14px; color: #5c5f66; }
-.look-status .bar { display: inline-block; width: 90px; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; vertical-align: middle; margin-left: 6px; }
-.look-status .bar span { display: block; height: 100%; background: var(--accent); }
+.look-status .many { display: block; margin-top: 2px; color: #6e6e73; }
+.look-status .many b { color: #8a6d00; font-weight: 600; }
 .look-status .over { color: #c0392b; font-weight: 600; }
 .look-message { font-size: 14px; color: var(--muted); }
 .look-message.error { color: #c0392b; white-space: pre-line; }
@@ -94,4 +94,5 @@
   .look-cat { order: -1; max-width: 360px; justify-self: center; width: 100%; }
   .look-end { margin-left: 0; }
   .look-status { min-height: 57px; }   /* long part names take 2 lines here: room kept, so the tools don't move */
+  .look-status.has-many { min-height: 104px; }   /* and the many-colors note up to 3 more (French) */
 }
