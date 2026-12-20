@@ -504,9 +504,8 @@ function start() {
         o.className = "over"; o.textContent = fill(reason === "area" ? T.tooMuchArea : T.tooMuch, { part: partName(focus) });
         el.append(o);
       } else if (colors > PART_INFO[focus].suggestedShapes) {   // no limit, but each color costs a little drawing time
-        const note = document.createElement("span"), lead = document.createElement("b");
-        note.className = "many"; lead.textContent = fill(T.manyColors, { part: partName(focus) });
-        note.append(lead, " " + T.manyColorsWhy);
+        const note = document.createElement("span");
+        note.className = "many"; note.textContent = T.manyColors;
         el.append(note);
       }
     }
