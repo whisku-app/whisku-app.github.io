@@ -181,6 +181,7 @@ function start() {
     sheet.height = Math.max(1, Math.round((rect.width * dpr * BOUNDS.h) / BOUNDS.w));
     k = sheet.width / BOUNDS.w;
     renderBase(); draw();
+    placeNote();
   }
   const place = (ctx) => ctx.setTransform(k, 0, 0, k, -BOUNDS.x * k, -BOUNDS.y * k);
   const css = (c, a) => `rgba(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)},${a === undefined ? c[3] : a})`;
@@ -510,8 +511,16 @@ function start() {
       }
     }
     el.hidden = !el.childNodes.length;
-    // A long count (3 or 4 lines in some languages) runs on over the sheet's top: the note starts below it.
-    if (!el.hidden) el.style.top = `${Math.max(6, count.getBoundingClientRect().bottom - sheet.getBoundingClientRect().top + 6)}px`;
+    placeNote();
+  }
+  // The note's left edge lines up with the count's, just right of the head buttons (but leaves it room on a narrow
+  // sheet), and its top is just under the count, which may run on over the sheet's top in some languages.
+  function placeNote() {
+    const el = $("look-status");
+    if (el.hidden) return;
+    const area = sheet.getBoundingClientRect(), buttons = editor.querySelector(".look-turn-buttons").getBoundingClientRect();
+    el.style.left = `${Math.min(buttons.right + 10 - area.left, area.width - 12 - 110)}px`;
+    el.style.top = `${Math.max(6, $("look-count").getBoundingClientRect().bottom - area.top + 6)}px`;
   }
   function message(text, error = false) {
     const el = $("look-message");
@@ -760,6 +769,8 @@ function start() {
   syncControls();
   updateButtons();
   resizeSheet();
+  // The head buttons' middle one stands right above the cat's middle (look.css .look-turn).
+  editor.querySelector(".look-sheet").style.setProperty("--cat-mid", `${((MID - BOUNDS.x) / BOUNDS.w) * 100}%`);
   new ResizeObserver(resizeSheet).observe(sheet);
   changed();
   live.kick();
