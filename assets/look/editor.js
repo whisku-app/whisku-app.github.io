@@ -43,7 +43,7 @@ function start() {
   const live = new LiveCat($("look-cat"));
 
   // ---- State ----
-  const state = { name: "", base: "blank", colors: {}, tool: "brush", size: 6, mirror: true, color: 0 };
+  const state = { name: "", base: "blank", colors: {}, tool: "brush", size: 6, mirror: false, color: 0 };
   let palette = [null], paletteIndex = new Map();   // paint number → [r, g, b, a] (0–255)
   let original = {};    // part → shapes from an opened file, used until that part is painted on
   let hidden = {};      // HIDDEN parts from an opened file
