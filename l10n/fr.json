@@ -284,5 +284,6 @@
   "lookjs.openFailed": "Ce fichier ne peut pas être ouvert :",
   "lookjs.openReplace": "Ouvrir ce fichier ? Votre peinture sera remplacée.",
   "lookjs.startOverQuestion": "Recommencer ? Votre peinture sera effacée.",
-  "lookjs.asCat": "Comme le chat"
+  "lookjs.asCat": "Comme le chat",
+  "lookjs.patternReplace": "Partir du motif de ce chat ? Votre peinture sera remplacée."
 }

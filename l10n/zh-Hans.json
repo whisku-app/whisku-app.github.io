@@ -284,5 +284,6 @@
   "lookjs.openFailed": "这个文件打不开：",
   "lookjs.openReplace": "打开这个文件吗？你现在画的会被替换掉。",
   "lookjs.startOverQuestion": "重新开始吗？你画的会被清空。",
-  "lookjs.asCat": "和小猫一样"
+  "lookjs.asCat": "和小猫一样",
+  "lookjs.patternReplace": "从这只猫的花纹开始吗？你画的会被替换掉。"
 }

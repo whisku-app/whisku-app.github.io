@@ -284,5 +284,6 @@
   "lookjs.openFailed": "このファイルは開けません：",
   "lookjs.openReplace": "このファイルを開きますか？今の塗りは置き換えられます。",
   "lookjs.startOverQuestion": "最初からやり直しますか？塗ったものは消えます。",
-  "lookjs.asCat": "猫と同じ"
+  "lookjs.asCat": "猫と同じ",
+  "lookjs.patternReplace": "この猫の模様から始めますか？今の塗りは置き換えられます。"
 }

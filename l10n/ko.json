@@ -284,5 +284,6 @@
   "lookjs.openFailed": "이 파일을 열 수 없어요:",
   "lookjs.openReplace": "이 파일을 열까요? 지금 칠한 내용이 바뀌어요.",
   "lookjs.startOverQuestion": "처음부터 다시 할까요? 칠한 내용이 지워져요.",
-  "lookjs.asCat": "고양이와 같게"
+  "lookjs.asCat": "고양이와 같게",
+  "lookjs.patternReplace": "이 고양이의 무늬로 시작할까요? 지금 칠한 내용이 바뀌어요."
 }

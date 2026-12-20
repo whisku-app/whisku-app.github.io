@@ -284,5 +284,6 @@
   "lookjs.openFailed": "This file can't be opened:",
   "lookjs.openReplace": "Open this file? Your paint will be replaced.",
   "lookjs.startOverQuestion": "Start over? Your paint will be cleared.",
-  "lookjs.asCat": "As the cat"
+  "lookjs.asCat": "As the cat",
+  "lookjs.patternReplace": "Start from this cat's pattern? Your paint will be replaced."
 }

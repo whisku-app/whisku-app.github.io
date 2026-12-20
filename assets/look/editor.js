@@ -5,7 +5,7 @@
 import { CatPhysics } from "../cat/physics.js";
 import { CHEST_STILL, CHEST_TURN, catOutline, chestTurn, drawCatLayer, legColors } from "../cat/renderer.js";
 import { BASE_COLORS, LookPaint } from "../cat/lookpaint.js";
-import { PART_INFO, LIMITS, centi, cleanName, doubleArea, partSummary, readLook, serializeLook, problemLines } from "../cat/lookfile.js";
+import { PART_INFO, LIMITS, builtinLook, centi, cleanName, doubleArea, partSummary, readLook, serializeLook, problemLines } from "../cat/lookfile.js";
 import { FONT } from "../cat/text.js";
 import { RES, MID, SEAT, BOUNDS, BODY_TOP, LIFT, SHEET_PARTS, GROW, makeParts, partAt, dab, recount, refreshLayer, rasterizeShapes } from "./sheet.js";
 import { CatView } from "./view.js";
@@ -43,7 +43,9 @@ function start() {
   const live = new LiveCat($("look-cat"));
 
   // ---- State ----
-  const state = { name: "", base: "blank", colors: {}, tool: "brush", size: 6, mirror: false, color: 0 };
+  // `start`: the cat picked under "Start from". The Shorthair and the Orange & white are the black cat with paint (their
+  // pattern, put on the sheet as paint you can change), so then `base`, the file's base cat, is "black".
+  const state = { name: "", base: "blank", start: "blank", colors: {}, tool: "brush", size: 6, mirror: false, color: 0 };
   let palette = [null], paletteIndex = new Map();   // paint number → [r, g, b, a] (0–255)
   let original = {};    // part → shapes from an opened file, used until that part is painted on
   let hidden = {};      // HIDDEN parts from an opened file
@@ -110,11 +112,16 @@ function start() {
       if (key === tried) continue;
       tried = key;
       // The rings don't depend on how far they're straightened: found once, straightened for each tolerance.
-      const found = colorMasks(p.paint, p.traceInside || p.inside, p.traceGrow || p.growInto, p.w, p.h, GROW, order, SPECK)
-        .map(({ color, mask }) => ({ color, rings: rings(mask, p.w, p.h) }));
+      const inside = p.traceInside || p.inside;
+      const masks = colorMasks(p.paint, inside, p.traceGrow || p.growInto, p.w, p.h, GROW, order, SPECK);
+      // On the head, a leg or the tail painted all over, the first color is one fill of the whole grid, the others drawn
+      // on it: the part's own outline, counted as 4 points (docs/look-format.md, "A whole part").
+      const whole = PART_INFO[p.name].cutsEveryEdge && masks.length > 0 && inside.every((v, i) => !v || p.paint[i]);
+      const found = masks.map(({ color, mask }, k) => ({ color, rings: k === 0 && whole ? null : rings(mask, p.w, p.h) }));
       for (const tolerance of TOLERANCES) {
         const shapes = [];
         for (const { color, rings: edges } of found) {
+          if (!edges) { shapes.push({ fill: toColor(palette[color]), smooth: false, points: [[0, 0], [100, 0], [100, 100], [0, 100]], holes: [] }); continue; }
           const list = [];
           for (const ring of edges) {
             const points = toGrid(p, simplify(ring, tolerance));
@@ -539,7 +546,13 @@ function start() {
   mirror.addEventListener("change", () => { state.mirror = mirror.checked; drawSoon(); });
   $("look-undo").addEventListener("click", doUndo);
   $("look-redo").addEventListener("click", doRedo);
-  $("look-reset").addEventListener("click", () => { if (hasPaint() && !confirm(T.startOverQuestion)) return; reset(); changed({ base: true }); });
+  $("look-reset").addEventListener("click", () => {
+    if (hasPaint() && !confirm(T.startOverQuestion)) return;
+    reset();
+    // Started from the Shorthair or the Orange & white: back to its pattern.
+    if (builtinLook(state.start)) load({ name: "", base: state.start, colors: {}, parts: {} });
+    changed({ base: true });
+  });
 
   const swatches = $("look-swatches"), pick = $("look-pick"), other = $("look-other");
   for (const hex of SWATCHES) {
@@ -610,8 +623,18 @@ function start() {
   nameInput.addEventListener("input", () => { state.name = nameInput.value; saveSoon(); });
   editor.querySelectorAll('input[name="look-base"]').forEach((r) => r.addEventListener("change", () => {
     if (!r.checked) return;
-    state.base = r.value;
-    live.coat = COATS[r.value]; showColors(); changed({ base: true });
+    if (builtinLook(r.value)) {   // the Shorthair or the Orange & white: its pattern goes on the sheet as paint
+      const painted = SHEET_PARTS.some((n) => parts[n].counts.size) || Object.keys(hidden).length > 0;
+      if (painted && !confirm(T.patternReplace)) { syncControls(); return; }
+      const own = { ...state.colors };
+      load(withPattern({ name: state.name, base: r.value, colors: {}, parts: {} }));
+      // The colors the pattern doesn't set (nose, mouth, eyes, outline) stay as they were.
+      for (const [key, c] of Object.entries(own)) if (!(key in state.colors)) state.colors[key] = c;
+      showColors(); changed({ base: true });
+      return;
+    }
+    state.base = state.start = r.value;
+    live.coat = COATS[state.base]; showColors(); changed({ base: true });
   }));
   editor.querySelectorAll("[data-pose]").forEach((b) => b.addEventListener("click", () => {
     live.setPose(b.dataset.pose);
@@ -657,10 +680,21 @@ function start() {
     load(look);
     message("");
   });
+  // A look on the Shorthair or Orange & white base: the black cat with that cat's pattern as paint, under the look's own
+  // (its colors under the look's own too), as the apps draw it. `start` says which cat it started from.
+  function withPattern(look) {
+    const pattern = builtinLook(look.base);
+    if (!pattern) return look;
+    const parts = {};
+    for (const source of [pattern.parts, look.parts]) for (const [name, shapes] of Object.entries(source)) parts[name] = [...(parts[name] || []), ...shapes];
+    return { ...look, base: "black", start: look.base, colors: { ...pattern.colors, ...look.colors }, parts };
+  }
   function load(look) {
     reset();
+    look = withPattern(look);
     state.name = look.name; nameInput.value = look.name;
     state.base = look.base;
+    state.start = look.start || look.base;
     state.colors = { ...look.colors };
     for (const name of SHEET_PARTS) {
       const shapes = look.parts[name];
@@ -701,7 +735,7 @@ function start() {
       if (!p.counts.size) continue;
       paint[name] = runs(p.paint); sizes[name] = [p.w, p.h]; boxes[name] = [p.box.x, p.box.y, p.box.w];
     }
-    const data = { v: 1, name: state.name, base: state.base, colors: state.colors, palette: palette.slice(1), paint, sizes, boxes,
+    const data = { v: 1, name: state.name, base: state.base, start: state.start, colors: state.colors, palette: palette.slice(1), paint, sizes, boxes,
                    original, hidden, dirty: [...dirty] };
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
   }
@@ -712,6 +746,7 @@ function start() {
     try {
       state.name = typeof data.name === "string" ? [...data.name].slice(0, 40).join("") : "";
       state.base = COATS[data.base] ? data.base : "blank";
+      state.start = COATS[data.start] && state.base === "black" ? data.start : state.base;
       state.colors = data.colors && typeof data.colors === "object" ? data.colors : {};
       // Saved before Blank was a cat of its own, its colors were set ones: the same as its own now, so they go.
       for (const [key, hex] of Object.entries(BASE_COLORS[state.base] || {})) if (sameColor(state.colors[key], hex)) delete state.colors[key];
@@ -743,6 +778,8 @@ function start() {
                                                                       parts: { ...original, ...hidden } })));
       if (!kept.look) throw new Error("saved look");
       for (const n of dirty) if (parts[n]) traced[n] = tracePart(parts[n]);
+      // Kept with the pattern underneath (before it was paint): opened again with the pattern as paint.
+      if (builtinLook(state.base)) load({ ...currentLook(), name: state.name });
       return true;
     } catch (e) { reset(); return false; }
   }
@@ -761,7 +798,7 @@ function start() {
   }
   function syncControls() {
     nameInput.value = state.name;
-    editor.querySelectorAll('input[name="look-base"]').forEach((r) => { r.checked = r.value === state.base; });
+    editor.querySelectorAll('input[name="look-base"]').forEach((r) => { r.checked = r.value === state.start; });
     live.coat = COATS[state.base];
     showColors();
   }
