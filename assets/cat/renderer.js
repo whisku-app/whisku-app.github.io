@@ -725,41 +725,45 @@ function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAl
 
 function drawIdleLeg(ctx, top, bottom, isLeft, coat) {
   const sign = isLeft ? -1 : 1;
+  // The leg's two lines (drawn last) lean from the shoulder to the paw and aren't centered on it: the leg's own colors
+  // and a look's paint lie between them, with the lines running on straight down into the paw.
+  const midY = (top.y + bottom.y) / 2, inner = [], outer = [];
+  for (let i = 0; i <= 8; i++) {
+    const t = i / 8;
+    outer.push(quadPoint({ x: top.x + sign * 8.5, y: top.y }, { x: top.x + sign * 9.5, y: midY }, { x: bottom.x + sign * 7.5, y: bottom.y - 1 }, t));
+    inner.push(quadPoint({ x: top.x - sign * 7, y: top.y + 4 }, { x: top.x - sign * 6.5, y: midY }, { x: bottom.x - sign * 6, y: bottom.y - 1 }, t));
+  }
+  const between = (downTo) => [...outer, { x: outer[8].x, y: downTo }, { x: inner[8].x, y: downTo }, ...inner.slice().reverse()];
+  const trace = (pts) => { pts.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y))); ctx.closePath(); };
   ctx.save();
   if (coat === "siamese") {
-    ctx.save(); ctx.beginPath(); roundRect(ctx, bottom.x - 7.5, top.y, 15, bottom.y - top.y + 1, 6.5); ctx.clip();
+    ctx.save(); ctx.beginPath(); trace(between(bottom.y + 6)); ctx.clip();
     const g = ctx.createLinearGradient(top.x, top.y, bottom.x, bottom.y + 2);
     g.addColorStop(0, css(S_CREAM, 0)); g.addColorStop(0.05, css(S_CREAM, 0)); g.addColorStop(0.52, css(S_MOCHA, 0.75)); g.addColorStop(0.85, css(S_POINT)); g.addColorStop(1, css(S_POINT));
     ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320); ctx.restore();
   }
   if (patterned(coat)) {
     // The arm color (gray or orange) fading in from the chest, then the white sock.
-    ctx.save(); ctx.beginPath(); roundRect(ctx, bottom.x - 7.5, top.y, 15, bottom.y - top.y + 1, 6.5); ctx.clip();
+    ctx.save(); ctx.beginPath(); trace(between(bottom.y + 6)); ctx.clip();
     const g = ctx.createLinearGradient(top.x, top.y, bottom.x, bottom.y + 2);
     g.addColorStop(0, css(limbColor(coat), 0)); g.addColorStop(0.05, css(limbColor(coat), 0)); g.addColorStop(0.42, css(limbColor(coat), 0.9)); g.addColorStop(0.7, css(limbColor(coat))); g.addColorStop(1, css(limbColor(coat)));
-    ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320); ctx.restore();
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320);
     ctx.fillStyle = css(pawColor(coat)); ctx.beginPath(); roundRect(ctx, bottom.x - 7.5, bottom.y - 13, 15, 18, 6.5); ctx.fill();
+    ctx.restore();
   }
   const pr = { x: bottom.x - 9.5, y: bottom.y - 5, w: 19, h: 12 };
   ctx.fillStyle = css(coat === "siamese" ? S_POINT : patterned(coat) ? pawColor(coat) : limbColor(coat));
   ctx.beginPath(); ellipse(ctx, pr.x, pr.y, pr.w, pr.h); ctx.fill();
-  // A look's paint on the sitting leg (its fur side) lies between the leg's two lines (drawn next): the grid runs
-  // from the top of the leg to the bottom of the paw, across from the inner line (toward the cat's middle) to the
-  // outer one, which run on straight down into the paw.
+  // A look's paint on the sitting leg (its fur side): the grid runs from the top of the leg to the bottom of the paw,
+  // across from the inner line (toward the cat's middle) to the outer one.
   const part = isLeft ? "leftArmFront" : "rightArmFront";
   if (LOOK && LOOK.has(part)) {
-    const midY = (top.y + bottom.y) / 2, pawBottom = pr.y + pr.h, inner = [], outer = [];
-    for (let i = 0; i <= 8; i++) {
-      const t = i / 8;
-      outer.push(quadPoint({ x: top.x + sign * 8.5, y: top.y }, { x: top.x + sign * 9.5, y: midY }, { x: bottom.x + sign * 7.5, y: bottom.y - 1 }, t));
-      inner.push(quadPoint({ x: top.x - sign * 7, y: top.y + 4 }, { x: top.x - sign * 6.5, y: midY }, { x: bottom.x - sign * 6, y: bottom.y - 1 }, t));
-    }
-    inner.push({ x: inner[8].x, y: pawBottom }); outer.push({ x: outer[8].x, y: pawBottom });
-    const grid = new LimbGrid(inner, outer, 0), edge = [...outer, ...inner.slice().reverse()];
+    const pawBottom = pr.y + pr.h, edge = between(pawBottom);
+    const grid = new LimbGrid([...inner, { x: inner[8].x, y: pawBottom }], [...outer, { x: outer[8].x, y: pawBottom }], 0);
     let area = 0;
     for (let i = 0; i < edge.length; i++) { const a = edge[i], b = edge[(i + 1) % edge.length]; area += a.x * b.y - b.x * a.y; }
     ctx.save();
-    clipToLimb(ctx, () => { edge.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y))); ctx.closePath(); }, area, pr);
+    clipToLimb(ctx, () => trace(edge), area, pr);
     LOOK.drawBending(ctx, part, grid);
     ctx.restore();
   }
