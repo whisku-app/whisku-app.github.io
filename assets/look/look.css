@@ -113,6 +113,6 @@
   .look-status { font-size: 11.5px; padding: 6px 7px; }
 }
 /* Too narrow for "Turn the head" beside the buttons: the buttons say what they do on their own (and to screen readers). */
-@media (max-width: 400px) {
+@media (max-width: 410px) {   /* English needs 3 lines at 401–404 px */
   .look-turn-label { display: none; }
 }
