@@ -5,7 +5,7 @@
 
 import { KEYCAPS, screenQuadPoint, keyPoint, keycapLegend } from "./keymap.js";
 import { COAT_MARKS } from "./coats.js";
-import { SEAT, MOUSE_BASE, YARN_R, YARN_Y, RIGHT_PAW_REST, smoothstep } from "./physics.js";
+import { SEAT, MOUSE_BASE, YARN_R, YARN_Y, LEFT_PAW_REST, RIGHT_PAW_REST, smoothstep } from "./physics.js";
 import { FONT } from "./text.js";
 import { LimbGrid, LookPaint, restEar, transform, TUCKED_PAWS } from "./lookpaint.js";
 
@@ -504,14 +504,6 @@ function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
   if (rightPawTucked) { ctx.beginPath(); ellipse(ctx, 18, 3, 17, 11); ctx.fill(); }
   if (LOOK && LOOK.pawPieces.length) {
     ctx.save();
-    const legs = sittingLegOutlines(p, seatX, seatY);
-    if (legs.length) {   // the sitting front legs are in front of the toes too (body units here: only round the paws, a small clip)
-      const c = Math.cos(bTilt), s = Math.sin(bTilt);
-      const toBody = (q) => { const dx = q.x - seatX, dy = q.y - seatY; return { x: (dx * c + dy * s) / sx, y: (dy * c - dx * s) / sy }; };
-      ctx.beginPath(); ctx.rect(-60, -12, 120, 34);
-      for (const ring of legs) traceRing(ctx, ring.map(toBody));
-      ctx.clip("evenodd");
-    }
     ctx.beginPath();
     for (const [i, paw] of TUCKED_PAWS.entries()) if (i === 0 || rightPawTucked) { ctx.moveTo(paw.x + paw.w, paw.y + paw.h / 2); ellipse(ctx, paw.x, paw.y, paw.w, paw.h); }
     ctx.clip();
@@ -537,16 +529,16 @@ function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
 }
 // ---- The front legs drawn sitting ----
 // drawFrontPaws draws a front leg sitting (drawIdleLeg) while its paw rests and isn't typing or on the mouse; otherwise
-// it's a moving arm (drawLimb), filled over the body.
+// it's a moving arm (drawLimb).
 function frontLegsSitting(p) {
-  const lPos = p.leftPaw.point, rPos = p.rightPaw.point;
-  return [Math.hypot(lPos.x - 164, lPos.y - 235) < 6 && !p.leftPawOnMouse && !p.leftPawTyping,
-          Math.hypot(rPos.x - 204, rPos.y - 235) < 6 && !p.rightPawTyping];
+  const l = p.leftPaw.point, r = p.rightPaw.point;
+  return [Math.hypot(l.x - LEFT_PAW_REST.x, l.y - LEFT_PAW_REST.y) < 6 && !p.leftPawOnMouse && !p.leftPawTyping,
+          Math.hypot(r.x - RIGHT_PAW_REST.x, r.y - RIGHT_PAW_REST.y) < 6 && !p.rightPawTyping];
 }
-const idleLegTop = (seatX, seatY, sign) => ({ x: seatX + sign * 18, y: seatY - 30 });
+const idleLegTop = (seatX, seatY, sign) => ({ x: seatX + sign * 18, y: seatY - 33.5 });
 const idleLegBottom = (seatX, seatY, sign) => ({ x: seatX + sign * 16, y: seatY + 12 });
 // A sitting leg's two lines (drawIdleLeg strokes them) lean from the shoulder to the paw and aren't centered on it:
-// sampled, they bound the leg's own colors, a look's paint on the leg, and the hole the belly paint leaves behind it.
+// sampled, they bound the leg's own colors and a look's paint on the leg.
 function idleLegEdges(top, bottom, sign) {
   const midY = (top.y + bottom.y) / 2, inner = [], outer = [];
   for (let i = 0; i <= 8; i++) {
@@ -558,16 +550,63 @@ function idleLegEdges(top, bottom, sign) {
 }
 // The space between the lines, running on straight down to `downTo`.
 const idleLegOutline = (e, downTo) => [...e.outer, { x: e.outer[8].x, y: downTo }, { x: e.inner[8].x, y: downTo }, ...e.inner.slice().reverse()];
-// The sitting legs' outlines (canvas points), down into their paws: they're in front of the belly, so its paint goes
-// round them.
-function sittingLegOutlines(p, seatX, seatY) {
-  const sits = frontLegsSitting(p), out = [];
-  for (const [i, sign] of [[0, -1], [1, 1]]) {
-    if (sits[i]) out.push(idleLegOutline(idleLegEdges(idleLegTop(seatX, seatY, sign), idleLegBottom(seatX, seatY, sign), sign), seatY + 12 + 6));
-  }
-  return out;
-}
 const traceRing = (ctx, ring) => { ring.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y))); ctx.closePath(); };
+// A sitting leg fades at right angles to its slanted top edge (the inner line starts lower), so the whole edge starts
+// see-through; `[x0, y0, x1, y1]` over the leg's length.
+function sittingFadeLine(top, bottom, e) {
+  const o = e.outer[0], i = e.inner[0], ex = i.x - o.x, ey = i.y - o.y, l = Math.hypot(ex, ey);
+  let nx = -ey / l, ny = ex / l;
+  if (ny < 0) { nx = -nx; ny = -ny; }
+  const len = bottom.y + 2 - top.y, mx = (o.x + i.x) / 2, my = (o.y + i.y) / 2;
+  return [mx, my, mx + nx * len, my + ny * len];
+}
+// A sitting leg's line from p0 to p2 (control p1), its first `trim` units left out: the rest is the same curve.
+function trimmedQuad(ctx, p0, p1, p2, trim) {
+  let t0 = 0, len = 0, prev = p0;
+  for (let i = 1; i <= 128; i++) {
+    const t = i / 128, q = quadPoint(p0, p1, p2, t);
+    len += Math.hypot(q.x - prev.x, q.y - prev.y); prev = q;
+    if (len >= trim) { t0 = t; break; }
+  }
+  const a = quadPoint(p0, p1, p2, t0);
+  ctx.moveTo(a.x, a.y);
+  ctx.quadraticCurveTo((1 - t0) * p1.x + t0 * p2.x, (1 - t0) * p1.y + t0 * p2.y, p2.x, p2.y);
+}
+
+// ---- The front arms' colors ----
+// An arm grows out of the chest in two layers, each fading in from see-through over its own share of the arm, from the
+// chest down: first the chest's own color (it covers a look's belly paint behind the arm), then the coat's arm color
+// (the Shorthair's gray, the Orange & white's orange, the Siamese's mocha, darkening to its point by the paw). A "soft"
+// fade is 0.9 of the way at 57% of it. Moving arms fade sooner, so an arm reaching for the mouse is solid where it
+// leaves the chest. (Tuned by the user on a test page, 2026-12-20.)
+const ARM_FADES = {
+  sitting: { chest: [0, 0.40, true], coat: [0.06, 0.47, true], siamese: [0.05, 0.52] },
+  moving: { chest: [0, 0.20], coat: [0, 0.35], siamese: [0.16, 0.49] },
+};
+function fadeIn(g, color, [start, end, soft]) {
+  g.addColorStop(0, css(color, 0)); g.addColorStop(start, css(color, 0));
+  if (soft) g.addColorStop(start + (end - start) * (0.37 / 0.65), css(color, 0.9));
+  g.addColorStop(end, css(color)); g.addColorStop(1, css(color));
+}
+// The chest's color behind the arms: the Shorthair's white chest, the Siamese body's latte, the others' fur.
+function chestColor(coat) {
+  if (coat === "shorthair") return h4(0xF2EEE4);
+  if (coat === "siamese") { const fur = lookColor("fur"); return fur ? blend(fur, S_MOCHA, 0.2) : S_LATTE; }
+  return bodyColor(coat);
+}
+// An arm's two layers (the caller has clipped to the arm), fading along `line`.
+function fillArm(ctx, coat, fades, line) {
+  const layer = (stops) => {
+    const g = ctx.createLinearGradient(line[0], line[1], line[2], line[3]);
+    stops(g); ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320);
+  };
+  layer((g) => fadeIn(g, chestColor(coat), fades.chest));
+  if (patterned(coat)) layer((g) => fadeIn(g, limbColor(coat), fades.coat));
+  else if (coat === "siamese") layer((g) => {
+    const [start, end] = fades.siamese;
+    g.addColorStop(0, css(S_MOCHA, 0)); g.addColorStop(start, css(S_MOCHA, 0)); g.addColorStop(end, css(S_MOCHA)); g.addColorStop(1, css(S_POINT));
+  });
+}
 
 // A look's belly and head paint (the caller has clipped to the silhouette). The belly moves with the body, and its chest
 // turns a little with the head (chestTurn);
@@ -575,11 +614,10 @@ const traceRing = (ctx, ring) => { ring.forEach((q, i) => (i ? ctx.lineTo(q.x, q
 function drawLookBody(ctx, seatX, seatY, head, p) {
   if (LOOK.has("belly")) {
     const sy = p.bodySquash.value, sx = 1 + (1 - sy) * 0.55, c = Math.cos(p.bodyTilt.value), s = Math.sin(p.bodyTilt.value);
-    // The head and the sitting front legs cover the body: belly paint goes round them, not over them.
+    // The head covers the body: belly paint goes round the head ball, not over it.
     ctx.save();
     ctx.beginPath(); ctx.rect(-1000, -1000, 3000, 3000);
     LookPaint.addHeadCover(ctx, head, p.headYaw.value * 0.5, p.headPitch.value * 0.36, p.headTilt.value);
-    for (const ring of sittingLegOutlines(p, seatX, seatY)) traceRing(ctx, ring);
     ctx.clip("evenodd");
     const m = [sx * c, sx * s, -sy * s, sy * c, seatX, seatY], shift = p.headYaw.value * CHEST_TURN;
     if (shift === 0) LOOK.drawRigid(ctx, "belly", m);
@@ -655,13 +693,10 @@ function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAl
   };
 
   ctx.save();
+  // The arm's colors fading in from the chest (see fillArm).
+  ctx.save(); ctx.clip(limb); fillArm(ctx, coat, ARM_FADES.moving, [start.x, start.y, end.x, end.y]); ctx.restore();
   if (coat !== "siamese") {
     if (patterned(coat)) {
-      ctx.save(); ctx.clip(limb);
-      const g = ctx.createLinearGradient(start.x, start.y, end.x, end.y);
-      // Fade in from the body (like the Siamese arm), so the arm grows out of whatever fur is behind it.
-      g.addColorStop(0, css(limbColor(coat), 0)); g.addColorStop(0.24, css(limbColor(coat))); g.addColorStop(1, css(limbColor(coat)));
-      ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320); ctx.restore();
       const first = Math.floor(steps * 0.72);
       ctx.beginPath(); ctx.moveTo(L[first].x, L[first].y);
       for (let i = first + 1; i < L.length; i++) ctx.lineTo(L[i].x, L[i].y);
@@ -669,17 +704,13 @@ function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAl
       ctx.closePath(); ctx.fillStyle = css(pawColor(coat)); ctx.fill();
       paw(); ctx.fill();
     } else {
-      ctx.fillStyle = css(limbColor(coat)); ctx.fill(limb); paw(); ctx.fill();
+      ctx.fillStyle = css(limbColor(coat)); paw(); ctx.fill();
     }
     paintLook();
   } else {
-    ctx.save(); ctx.clip(limb);
-    const g = ctx.createLinearGradient(start.x, start.y, end.x, end.y);
-    g.addColorStop(0, css(siameseBody(), 0)); g.addColorStop(0.16, css(siameseBody())); g.addColorStop(0.48, css(S_MOCHA)); g.addColorStop(0.78, css(S_POINT)); g.addColorStop(1, css(S_POINT));
-    ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320); ctx.restore();
     ctx.fillStyle = css(S_POINT); paw(); ctx.fill();
     paintLook();
-    ctx.strokeStyle = css(siameseLine(0.72)); ctx.lineWidth = 1.25; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.strokeStyle = css(siameseLine(0.62)); ctx.lineWidth = 1.45; ctx.lineCap = "round"; ctx.lineJoin = "round";   // as the sitting legs'
     const outer = outlineLeft ? R : L;
     ctx.beginPath(); ctx.moveTo(outer[3].x, outer[3].y);
     for (let i = 4; i < outer.length - 1; i++) ctx.lineTo(outer[i].x, outer[i].y);
@@ -688,7 +719,7 @@ function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAl
   // The arm's outer edge, as on the Siamese: the second line along the arm, like the first one.
   if (coat !== "siamese") {
     const outer = outlineLeft ? R : L;
-    ctx.strokeStyle = css(creaseColor(coat), outlineAlpha * 0.9); ctx.lineWidth = 1.35; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.strokeStyle = css(creaseColor(coat)); ctx.lineWidth = 1.45; ctx.lineCap = "round"; ctx.lineJoin = "round";   // as the sitting legs'
     ctx.beginPath(); ctx.moveTo(outer[3].x, outer[3].y);
     for (let i = 4; i < outer.length - 1; i++) ctx.lineTo(outer[i].x, outer[i].y);
     ctx.stroke();
@@ -732,8 +763,8 @@ function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAl
     }
   }
   const edge = outlineLeft ? L : R;
-  ctx.strokeStyle = coat === "siamese" ? css(siameseLine(outlineAlpha * 0.78)) : css(creaseColor(coat), outlineAlpha * 0.9);
-  ctx.lineWidth = 1.35; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.strokeStyle = coat === "siamese" ? css(siameseLine(0.62)) : css(creaseColor(coat));   // the sitting legs' lines
+  ctx.lineWidth = 1.45; ctx.lineCap = "round"; ctx.lineJoin = "round";
   const endIdx = Math.floor((edge.length - 1) * 0.68);
   ctx.beginPath(); ctx.moveTo(edge[2].x, edge[2].y);
   for (let i = 3; i <= endIdx; i++) ctx.lineTo(edge[i].x, edge[i].y);
@@ -773,21 +804,11 @@ function drawIdleLeg(ctx, top, bottom, isLeft, coat) {
   const between = (downTo) => idleLegOutline(edges, downTo);
   const trace = (pts) => traceRing(ctx, pts);
   ctx.save();
-  if (coat === "siamese") {
-    ctx.save(); ctx.beginPath(); trace(between(bottom.y + 6)); ctx.clip();
-    const g = ctx.createLinearGradient(top.x, top.y, bottom.x, bottom.y + 2);
-    g.addColorStop(0, css(S_CREAM, 0)); g.addColorStop(0.05, css(S_CREAM, 0)); g.addColorStop(0.52, css(S_MOCHA, 0.75)); g.addColorStop(0.85, css(S_POINT)); g.addColorStop(1, css(S_POINT));
-    ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320); ctx.restore();
-  }
-  if (patterned(coat)) {
-    // The arm color (gray or orange) fading in from the chest, then the white sock.
-    ctx.save(); ctx.beginPath(); trace(between(bottom.y + 6)); ctx.clip();
-    const g = ctx.createLinearGradient(top.x, top.y, bottom.x, bottom.y + 2);
-    g.addColorStop(0, css(limbColor(coat), 0)); g.addColorStop(0.05, css(limbColor(coat), 0)); g.addColorStop(0.42, css(limbColor(coat), 0.9)); g.addColorStop(0.7, css(limbColor(coat))); g.addColorStop(1, css(limbColor(coat)));
-    ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320);
-    ctx.fillStyle = css(pawColor(coat)); ctx.beginPath(); roundRect(ctx, bottom.x - 7.5, bottom.y - 13, 15, 18, 6.5); ctx.fill();
-    ctx.restore();
-  }
+  // The leg's colors fading in from the chest (see fillArm), then a patterned coat's white sock.
+  ctx.save(); ctx.beginPath(); trace(between(bottom.y + 6)); ctx.clip();
+  fillArm(ctx, coat, ARM_FADES.sitting, sittingFadeLine(top, bottom, edges));
+  if (patterned(coat)) { ctx.fillStyle = css(pawColor(coat)); ctx.beginPath(); roundRect(ctx, bottom.x - 7.5, bottom.y - 13, 15, 18, 6.5); ctx.fill(); }
+  ctx.restore();
   const pr = { x: bottom.x - 9.5, y: bottom.y - 5, w: 19, h: 12 };
   ctx.fillStyle = css(coat === "siamese" ? S_POINT : patterned(coat) ? pawColor(coat) : limbColor(coat));
   ctx.beginPath(); ellipse(ctx, pr.x, pr.y, pr.w, pr.h); ctx.fill();
@@ -807,10 +828,9 @@ function drawIdleLeg(ctx, top, bottom, isLeft, coat) {
   ctx.strokeStyle = coat === "siamese" ? css(siameseLine(0.62)) : css(creaseColor(coat));
   ctx.lineWidth = 1.45; ctx.lineCap = "round";
   ctx.beginPath();
-  ctx.moveTo(top.x + sign * 8.5, top.y);
-  ctx.quadraticCurveTo(top.x + sign * 9.5, (top.y + bottom.y) / 2, bottom.x + sign * 7.5, bottom.y - 1);
-  ctx.moveTo(top.x - sign * 7, top.y + 4);
-  ctx.quadraticCurveTo(top.x - sign * 6.5, (top.y + bottom.y) / 2, bottom.x - sign * 6, bottom.y - 1);
+  // The lines start 8 units down, where the leg has faded in.
+  trimmedQuad(ctx, { x: top.x + sign * 8.5, y: top.y }, { x: top.x + sign * 9.5, y: (top.y + bottom.y) / 2 }, { x: bottom.x + sign * 7.5, y: bottom.y - 1 }, 8);
+  trimmedQuad(ctx, { x: top.x - sign * 7, y: top.y + 4 }, { x: top.x - sign * 6.5, y: (top.y + bottom.y) / 2 }, { x: bottom.x - sign * 6, y: bottom.y - 1 }, 8);
   ctx.stroke();
   ctx.save(); ctx.beginPath(); ctx.rect(pr.x - 2, bottom.y - 1, pr.w + 4, pr.h); ctx.clip();
   ctx.lineWidth = 1.3; ctx.beginPath(); ellipse(ctx, pr.x, pr.y, pr.w, pr.h); ctx.stroke(); ctx.restore();
