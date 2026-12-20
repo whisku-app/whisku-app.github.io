@@ -585,7 +585,7 @@ const ARM_FADES = {
 };
 function fadeIn(g, color, [start, end, soft]) {
   g.addColorStop(0, css(color, 0)); g.addColorStop(start, css(color, 0));
-  if (soft) g.addColorStop(start + (end - start) * (0.37 / 0.65), css(color, 0.9));
+  if (soft) g.addColorStop(start + (end - start) * (0.37 / 0.65), css(color, (color[3] ?? 1) * 0.9));
   g.addColorStop(end, css(color)); g.addColorStop(1, css(color));
 }
 // The chest's color behind the arms: the Shorthair's white chest, the Siamese body's latte, the others' fur.
