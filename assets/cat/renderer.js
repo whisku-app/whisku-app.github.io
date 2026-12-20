@@ -4,10 +4,9 @@
 // with the Shorthair and Orange & white coats by andyforfun168.
 
 import { KEYCAPS, screenQuadPoint, keyPoint, keycapLegend } from "./keymap.js";
-import { COAT_MARKS } from "./coats.js";
 import { SEAT, MOUSE_BASE, YARN_R, YARN_Y, LEFT_PAW_REST, RIGHT_PAW_REST, smoothstep } from "./physics.js";
 import { FONT } from "./text.js";
-import { LimbGrid, LookPaint, restEar, transform, TUCKED_PAWS } from "./lookpaint.js";
+import { LimbGrid, LookPaint, restEar, transform, TUCKED_PAWS, builtinPaint } from "./lookpaint.js";
 
 const C = (r, g, b, a = 1) => `rgba(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)},${a})`;
 const hex = (h, a = 1) => C(((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255, a);
@@ -38,26 +37,24 @@ const lookColor = (key) => (LOOK && LOOK.colors[key]) || null;
 // own lines). EDGE_WIDTH as the Siamese's line round its body, which the outline replaces on a Siamese.
 const EDGE_WIDTH = 1.5;
 function strokeEdge(ctx, color, path) { ctx.strokeStyle = css(color); ctx.lineWidth = EDGE_WIDTH; if (path) ctx.stroke(path); else ctx.stroke(); }
-const patterned = (coat) => coat === "shorthair" || coat === "orangeWhite";
-// A coat's own fur color. Its pattern's shapes in this color are fur too, so a look's Fur recolors them (the Shorthair's
-// gray head, the Orange & white's white blaze).
-const COAT_FUR = { shorthair: 0xC2C5C1, orangeWhite: 0xF2EEE4 };
-const bodyColor = (coat) => lookColor("fur") || (COAT_FUR[coat] ? h4(COAT_FUR[coat]) : CAT_BLACK);
+// The Shorthair and the Orange & white are drawn as looks on the black cat's shape (builtinPaint), so only the black cat
+// and the Siamese have colors of their own here.
+const bodyColor = (coat) => lookColor("fur") || CAT_BLACK;
 // The Siamese body's cream, and its outline at the given opacity (a look's colors replace them, keeping the fade).
 const siameseBody = () => lookColor("fur") || S_CREAM;
 const siameseLine = (a = 0.88) => { const c = lookColor("outline"); return c ? [c[0], c[1], c[2], (c[3] * a) / 0.88] : [S_OUTLINE[0], S_OUTLINE[1], S_OUTLINE[2], a]; };
-const limbColor = (coat) => (coat === "orangeWhite" ? h4(0xD8AA73) : bodyColor(coat));
-const pawColor = (coat) => (patterned(coat) ? h4(0xF2EEE4) : coat === "siamese" ? S_POINT : bodyColor(coat));
-const earTailColor = (coat) => (coat === "siamese" ? S_POINT : limbColor(coat));
-const creaseColor = (coat) => lookColor("outline") || (patterned(coat) ? h4(0x8B8171, 0.6) : LEG_LINE_GRAY);
+const limbColor = (coat) => bodyColor(coat);
+const pawColor = (coat) => (coat === "siamese" ? S_POINT : bodyColor(coat));
+const earTailColor = (coat) => (coat === "siamese" ? S_POINT : bodyColor(coat));
+const creaseColor = (coat) => lookColor("outline") || LEG_LINE_GRAY;
 // The outline and toe lines on the front of a paw, as on the sitting paw.
 const pawLineColor = (coat) => (coat === "siamese" ? siameseLine(0.62) : creaseColor(coat));
 // The pad on the back of a paw: brown on the dark paws (black, Siamese), pink on the white ones.
-const padColor = (coat) => lookColor("pads") || (patterned(coat) ? h4(0xF5A3B5) : h4(0x8F6352));
+const padColor = (coat) => lookColor("pads") || h4(0x8F6352);
 const padEdgeColor = (coat) => {
   const pads = lookColor("pads");
   if (pads) { const c = blend(pads, [0, 0, 0, 1], 0.3); return [c[0], c[1], c[2], 0.6]; }
-  return patterned(coat) ? h4(0xC9788A, 0.6) : h4(0x5E3E33, 0.6);
+  return h4(0x5E3E33, 0.6);
 };
 // Whether the cat may be waving now (the AI agent demo). The paw's height says how far.
 const mayWave = (p) => p.wantsAttention;
@@ -133,17 +130,6 @@ function drawTail(ctx, p, coat) {
   ctx.strokeStyle = css(earTailColor(coat));
   ctx.lineWidth = 11;
   ctx.beginPath(); ctx.moveTo(root.x, root.y); ctx.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, tip.x, tip.y); ctx.stroke();
-  if (patterned(coat) && shown >= 1) {
-    ctx.strokeStyle = hex(coat === "shorthair" ? 0x55595A : 0xA57543, 0.5);
-    ctx.lineWidth = 3.5; ctx.lineCap = "butt";
-    for (const t of [0.5, 0.78]) {
-      const u = 1 - t, q = bezierPoint([root, c1, c2, tip], t);
-      const dx = 3 * u * u * (c1.x - root.x) + 6 * u * t * (c2.x - c1.x) + 3 * t * t * (tip.x - c2.x);
-      const dy = 3 * u * u * (c1.y - root.y) + 6 * u * t * (c2.y - c1.y) + 3 * t * t * (tip.y - c2.y);
-      const len = Math.max(0.001, Math.hypot(dx, dy)), nx = (-dy / len) * 5.5, ny = (dx / len) * 5.5;
-      ctx.beginPath(); ctx.moveTo(q.x + nx, q.y + ny); ctx.lineTo(q.x - nx, q.y - ny); ctx.stroke();
-    }
-  }
   // A look's tail paint sits on the whole tail, so it slides out of sight as the tail tucks away.
   if (LOOK && LOOK.has("tail")) {
     ctx.save();
@@ -333,94 +319,12 @@ export function chestTurn(y) {
   const t = (lo + hi) / 2;
   return 1 - 3 * t * t + 2 * t * t * t;
 }
-function coatMarkPoint(x, y, onHead, skull, coat, seatX, seatY, head, p) {
-  if (onHead) {
-    const depth = coat === "orangeWhite" ? 29.6 * Math.sqrt(Math.max(0, 1 - (x / 46) ** 2 - (y / 40) ** 2)) : 27.5;
-    const q = skull ? { x, y } : projectHead3D(x, y, depth, p.headYaw.value * 0.5, p.headPitch.value * 0.36);
-    const c = Math.cos(p.headTilt.value), s = Math.sin(p.headTilt.value);
-    return { x: head.x + q.x * c - q.y * s, y: head.y + q.x * s + q.y * c };
-  }
-  const sy = p.bodySquash.value, sx = 1 + (1 - sy) * 0.55;
-  const c = Math.cos(p.bodyTilt.value), s = Math.sin(p.bodyTilt.value);
-  x += p.headYaw.value * CHEST_TURN * chestTurn(y);
-  return { x: seatX + x * sx * c - y * sy * s, y: seatY + x * sx * s + y * sy * c };
-}
-let NO_HEAD = false;   // drawCatLayer "bodyNoHead": the head's own marks left out
-/** The head ball's outline as seen now: the coat's own face colors end there, like a look's head paint. */
+let NO_HEAD = false;   // drawCatLayer "bodyNoHead": the head's own paint left out
+// Where the head can show paint, this frame (the head cover).
 function headFace(head, p) {
   const path = new Path2D();
   LookPaint.addHeadCover(path, head, p.headYaw.value * 0.5, p.headPitch.value * 0.36, p.headTilt.value);
   return path;
-}
-// The head's marks are cut as one group, so their soft edges along the cut don't leave a hairline of the color underneath
-// (as clipping each one would, in browsers that soften clip edges): they're drawn on this canvas, then copied in, clipped.
-let faceLayer = null;
-function beginFaceGroup(ctx, head) {
-  const t = ctx.getTransform(), xs = [], ys = [];
-  for (const [dx, dy] of [[-64, -64], [64, -64], [-64, 64], [64, 64]]) {
-    const q = t.transformPoint({ x: head.x + dx, y: head.y + dy }); xs.push(q.x); ys.push(q.y);
-  }
-  const x = Math.max(0, Math.floor(Math.min(...xs))), y = Math.max(0, Math.floor(Math.min(...ys)));
-  const w = Math.min(ctx.canvas.width, Math.ceil(Math.max(...xs))) - x, h = Math.min(ctx.canvas.height, Math.ceil(Math.max(...ys))) - y;
-  if (w <= 0 || h <= 0) return null;
-  faceLayer ||= document.createElement("canvas");
-  if (faceLayer.width < w) faceLayer.width = w;
-  if (faceLayer.height < h) faceLayer.height = h;
-  const g = faceLayer.getContext("2d");
-  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
-  g.setTransform(t.a, t.b, t.c, t.d, t.e - x, t.f - y);
-  return { g, x, y, w, h };
-}
-function endFaceGroup(ctx, group, face) {
-  ctx.save(); ctx.clip(face); ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(faceLayer, 0, 0, group.w, group.h, group.x, group.y, group.w, group.h);
-  ctx.restore();
-}
-// Body colors listed before the face lie under the head, so they don't show inside it (the Shorthair's white chest): the
-// head's fur is filled over them there, source-atop (cheaper than cutting them round it, which is kept for a see-through fur, where a
-// second coat of it would show). The ones listed after the face lie over it and are drawn whole (the Orange & white's
-// orange patches).
-function drawCoatMarks(ctx, seatX, seatY, head, p, coat) {
-  const face = NO_HEAD ? null : headFace(head, p), fur = bodyColor(coat), refill = fur[3] >= 1;
-  const furMark = lookColor("fur") ? COAT_FUR[coat] : undefined;   // the pattern's fur-colored shapes take the look's Fur
-  let group, aroundFace = false, under = false, afterFace = false;   // the head's marks / body marks cut round it / ...
-  // Source-atop: the fill only recolors what's there, so the outline's soft edge keeps its coverage (a plain fill would
-  // give it a second coat where the head's edge meets the outline).
-  const coverUnder = () => {
-    if (!under || !face || !refill) return;
-    ctx.save(); ctx.globalCompositeOperation = "source-atop"; ctx.fillStyle = css(fur); ctx.fill(face); ctx.restore();
-  };
-  for (const m of COAT_MARKS[coat] || []) {
-    if (m.h && !afterFace) {
-      afterFace = true;
-      if (aroundFace) { ctx.restore(); aroundFace = false; }
-      coverUnder();
-    }
-    if (NO_HEAD && m.h) continue;
-    if (m.h && group === undefined) group = beginFaceGroup(ctx, head);
-    if (!m.h && group !== undefined) { if (group) endFaceGroup(ctx, group, face); group = undefined; }
-    if (!m.h && !afterFace) {
-      under = true;
-      if (face && !refill && !aroundFace) {
-        const out = new Path2D(); out.rect(-1000, -1000, 3000, 3000); out.addPath(face);
-        ctx.save(); ctx.clip(out, "evenodd"); aroundFace = true;
-      }
-    }
-    const g = m.h ? group?.g : ctx;
-    if (!g) continue;   // the head is off the canvas
-    g.beginPath();
-    for (let i = 0; i < m.p.length; i += 2) {
-      const q = coatMarkPoint(m.p[i], m.p[i + 1], m.h, m.s, coat, seatX, seatY, head, p);
-      if (i === 0) g.moveTo(q.x, q.y); else g.lineTo(q.x, q.y);
-    }
-    const rgb = parseInt(m.c.slice(1), 16);
-    const color = rgb === furMark ? css([fur[0], fur[1], fur[2], fur[3] * m.a]) : hex(rgb, m.a);
-    if (m.w === 0) { g.closePath(); g.fillStyle = color; g.fill(); }
-    else { g.strokeStyle = color; g.lineWidth = m.w; g.lineCap = "round"; g.lineJoin = "round"; g.stroke(); }
-  }
-  if (group) endFaceGroup(ctx, group, face);
-  if (aroundFace) ctx.restore();
-  if (!afterFace) coverUnder();   // a coat with no face marks after its body marks
 }
 function silhouettePath(seatX, seatY, hc, breath, p) {
   const yaw = p.headYaw.value, pitch = p.headPitch.value, hTilt = p.headTilt.value, bTilt = p.bodyTilt.value;
@@ -465,12 +369,7 @@ function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
   ctx.save();
   if (coat !== "siamese") {
     ctx.fillStyle = css(bodyColor(coat)); ctx.fill(path);
-    if (patterned(coat) || bodyLook) {
-      ctx.save(); ctx.clip(path);
-      if (patterned(coat)) drawCoatMarks(ctx, seatX, seatY, hc, p, coat);
-      if (bodyLook) drawLookBody(ctx, seatX, seatY, hc, p);
-      ctx.restore();
-    }
+    if (bodyLook) { ctx.save(); ctx.clip(path); drawLookBody(ctx, seatX, seatY, hc, p); ctx.restore(); }
   } else {
     ctx.clip(path);
     const g = ctx.createLinearGradient(seatX, hc.y - 34, seatX, seatY + 18);
@@ -588,9 +487,8 @@ function fadeIn(g, color, [start, end, soft]) {
   if (soft) g.addColorStop(start + (end - start) * (0.37 / 0.65), css(color, (color[3] ?? 1) * 0.9));
   g.addColorStop(end, css(color)); g.addColorStop(1, css(color));
 }
-// The chest's color behind the arms: the Shorthair's white chest, the Siamese body's latte, the others' fur.
+// The chest's color behind the arms: the Siamese body's latte, the others' fur.
 function chestColor(coat) {
-  if (coat === "shorthair") return h4(0xF2EEE4);
   if (coat === "siamese") { const fur = lookColor("fur"); return fur ? blend(fur, S_MOCHA, 0.2) : S_LATTE; }
   return bodyColor(coat);
 }
@@ -603,15 +501,50 @@ function fillArm(ctx, coat, fades, line) {
   // A plain cat (no pattern, not the Siamese, opaque fur, no paint on its belly): the chest layer is the fur over the same
   // fur, so a plain fill draws the same picture without a gradient (as the apps do; there it saves time on every frame).
   const chest = chestColor(coat);
-  if (!patterned(coat) && coat !== "siamese" && chest[3] >= 1 && !(LOOK && LOOK.has("belly"))) {
+  if (coat !== "siamese" && chest[3] >= 1 && !(LOOK && LOOK.has("belly"))) {
     ctx.fillStyle = css(chest); ctx.fillRect(0, 0, 360, 320); return;
   }
   layer((g) => fadeIn(g, chest, fades.chest));
-  if (patterned(coat)) layer((g) => fadeIn(g, limbColor(coat), fades.coat));
-  else if (coat === "siamese") layer((g) => {
+  if (coat === "siamese") layer((g) => {
     const [start, end] = fades.siamese;
     g.addColorStop(0, css(S_MOCHA, 0)); g.addColorStop(start, css(S_MOCHA, 0)); g.addColorStop(end, css(S_MOCHA)); g.addColorStop(1, css(S_POINT));
   });
+}
+
+// An arm with a look's paint on it: one layer. The arm's own colors (solid), its paw and its paint are drawn on a canvas
+// of their own, then faded in from the chest together and laid on, so the paint fades in like the arm (one fade for every
+// cat: the chest fade; the Siamese: its mocha fade, over its latte chest drawn first on the cat). `clip(g)` clips to the
+// arm. Returns { ctx: the canvas to draw on, end(): fade and lay it on, giving back the cat's own context }.
+let armCanvas = null;
+function armLayer(ctx, coat, fades, line, clip) {
+  if (coat === "siamese") {
+    ctx.save(); clip(ctx);
+    const g = ctx.createLinearGradient(line[0], line[1], line[2], line[3]); fadeIn(g, chestColor(coat), fades.chest);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320); ctx.restore();
+  }
+  armCanvas ||= document.createElement("canvas");
+  const c = armCanvas;
+  if (c.width !== ctx.canvas.width || c.height !== ctx.canvas.height) { c.width = ctx.canvas.width; c.height = ctx.canvas.height; }
+  const g = c.getContext("2d");
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(ctx.getTransform());
+  return {
+    ctx: g,
+    end() {
+      g.save(); g.globalCompositeOperation = "destination-in";
+      const m = g.createLinearGradient(line[0], line[1], line[2], line[3]), W = [0, 0, 0, 1];
+      if (coat === "siamese") { const [a, b] = fades.siamese; m.addColorStop(0, css(W, 0)); m.addColorStop(a, css(W, 0)); m.addColorStop(b, css(W)); m.addColorStop(1, css(W)); }
+      else fadeIn(m, W, fades.chest);
+      g.fillStyle = m; g.fillRect(-1000, -1000, 3000, 3000); g.restore();
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0); ctx.restore();
+      return ctx;
+    },
+  };
+}
+// The Siamese arm's own colors, solid (armLayer fades them in): mocha, darkening to its point by the paw.
+function siameseSolid(ctx, fades, line) {
+  const g = ctx.createLinearGradient(line[0], line[1], line[2], line[3]);
+  g.addColorStop(0, css(S_MOCHA)); g.addColorStop(fades.siamese[1], css(S_MOCHA)); g.addColorStop(1, css(S_POINT));
+  return g;
 }
 
 // A look's belly and head paint (the caller has clipped to the silhouette). The belly moves with the body, and its chest
@@ -630,7 +563,7 @@ function drawLookBody(ctx, seatX, seatY, head, p) {
     else LOOK.drawShifted(ctx, "belly", m, shift, chestTurn);
     ctx.restore();
   }
-  if (LOOK.has("head")) LOOK.drawHead(ctx, head, p.headYaw.value * 0.5, p.headPitch.value * 0.36, p.headTilt.value);
+  if (LOOK.has("head") && !NO_HEAD) LOOK.drawHead(ctx, head, p.headYaw.value * 0.5, p.headPitch.value * 0.36, p.headTilt.value);
 }
 // A clip for paint on a leg: the leg and its paw together. The paw ellipse goes round the same way as the leg's
 // outline (`area` is the outline's signed area), so the two add up instead of cancelling where they overlap.
@@ -700,36 +633,26 @@ function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAl
   };
 
   ctx.save();
-  // A front arm's colors fade in from the chest (see fillArm).
-  if (frontArm) { ctx.save(); ctx.clip(limb); fillArm(ctx, coat, ARM_FADES.moving, [start.x, start.y, end.x, end.y]); ctx.restore(); }
+  // A front arm's colors fade in from the chest (see fillArm). With a look's paint on it, the arm's own colors and the
+  // paint fade in together, as one layer (armLayer): the paint fades in from the chest too.
+  const shownPart = lookParts && LOOK && (palm > 0.5 ? lookParts.back : lookParts.front);
+  const group = frontArm && shownPart && LOOK.has(shownPart) ? armLayer(ctx, coat, ARM_FADES.moving, [start.x, start.y, end.x, end.y], (g) => g.clip(limb)) : null;
+  if (group) ctx = group.ctx;
+  else if (frontArm) { ctx.save(); ctx.clip(limb); fillArm(ctx, coat, ARM_FADES.moving, [start.x, start.y, end.x, end.y]); ctx.restore(); }
   if (coat !== "siamese") {
-    if (patterned(coat)) {
-      if (!frontArm) {
-        ctx.save(); ctx.clip(limb);
-        const g = ctx.createLinearGradient(start.x, start.y, end.x, end.y);
-        // Fade in from the body, so the leg grows out of whatever fur is behind it.
-        g.addColorStop(0, css(limbColor(coat), 0)); g.addColorStop(0.24, css(limbColor(coat))); g.addColorStop(1, css(limbColor(coat)));
-        ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320); ctx.restore();
-      }
-      const first = Math.floor(steps * 0.72);
-      ctx.beginPath(); ctx.moveTo(L[first].x, L[first].y);
-      for (let i = first + 1; i < L.length; i++) ctx.lineTo(L[i].x, L[i].y);
-      for (let i = R.length - 1; i >= first; i--) ctx.lineTo(R[i].x, R[i].y);
-      ctx.closePath(); ctx.fillStyle = css(pawColor(coat)); ctx.fill();
-      paw(); ctx.fill();
-    } else {
-      ctx.fillStyle = css(limbColor(coat)); if (!frontArm) ctx.fill(limb); paw(); ctx.fill();
-    }
+    ctx.fillStyle = css(limbColor(coat)); if (!frontArm || group) ctx.fill(limb); paw(); ctx.fill();
     paintLook();
+    if (group) ctx = group.end();
   } else {
     if (!frontArm) {
       ctx.save(); ctx.clip(limb);
       const g = ctx.createLinearGradient(start.x, start.y, end.x, end.y);
       g.addColorStop(0, css(siameseBody(), 0)); g.addColorStop(0.16, css(siameseBody())); g.addColorStop(0.48, css(S_MOCHA)); g.addColorStop(0.78, css(S_POINT)); g.addColorStop(1, css(S_POINT));
       ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320); ctx.restore();
-    }
+    } else if (group) { ctx.save(); ctx.clip(limb); ctx.fillStyle = siameseSolid(ctx, ARM_FADES.moving, [start.x, start.y, end.x, end.y]); ctx.fillRect(0, 0, 360, 320); ctx.restore(); }
     ctx.fillStyle = css(S_POINT); paw(); ctx.fill();
     paintLook();
+    if (group) ctx = group.end();
     // A front arm's lines are the sitting legs'.
     ctx.strokeStyle = css(siameseLine(frontArm ? 0.62 : 0.72)); ctx.lineWidth = frontArm ? 1.45 : 1.25; ctx.lineCap = "round"; ctx.lineJoin = "round";
     const outer = outlineLeft ? R : L;
@@ -827,17 +750,20 @@ function drawIdleLeg(ctx, top, bottom, isLeft, coat) {
   const between = (downTo) => idleLegOutline(edges, downTo);
   const trace = (pts) => traceRing(ctx, pts);
   ctx.save();
-  // The leg's colors fading in from the chest (see fillArm), then a patterned coat's white sock.
-  ctx.save(); ctx.beginPath(); trace(between(bottom.y + 6)); ctx.clip();
-  fillArm(ctx, coat, ARM_FADES.sitting, sittingFadeLine(top, bottom, edges));
-  if (patterned(coat)) { ctx.fillStyle = css(pawColor(coat)); ctx.beginPath(); roundRect(ctx, bottom.x - 7.5, bottom.y - 13, 15, 18, 6.5); ctx.fill(); }
+  const pr = { x: bottom.x - 9.5, y: bottom.y - 5, w: 19, h: 12 }, part = isLeft ? "leftArmFront" : "rightArmFront";
+  const line = sittingFadeLine(top, bottom, edges), clipLeg = (g) => { g.beginPath(); traceRing(g, between(bottom.y + 6)); g.clip(); };
+  // The leg's colors fading in from the chest (see fillArm). With a look's paint on it, the leg's own colors, its paw
+  // and the paint fade in together, as one layer (armLayer).
+  const group = LOOK && LOOK.has(part) ? armLayer(ctx, coat, ARM_FADES.sitting, line, clipLeg) : null;
+  if (group) ctx = group.ctx;
+  ctx.save(); clipLeg(ctx);
+  if (group) { ctx.fillStyle = coat === "siamese" ? siameseSolid(ctx, ARM_FADES.sitting, line) : css(limbColor(coat)); ctx.fillRect(0, 0, 360, 320); }
+  else fillArm(ctx, coat, ARM_FADES.sitting, line);
   ctx.restore();
-  const pr = { x: bottom.x - 9.5, y: bottom.y - 5, w: 19, h: 12 };
-  ctx.fillStyle = css(coat === "siamese" ? S_POINT : patterned(coat) ? pawColor(coat) : limbColor(coat));
+  ctx.fillStyle = css(coat === "siamese" ? S_POINT : limbColor(coat));
   ctx.beginPath(); ellipse(ctx, pr.x, pr.y, pr.w, pr.h); ctx.fill();
   // A look's paint on the sitting leg (its fur side): the grid runs from the top of the leg to the bottom of the paw,
   // across from the inner line (toward the cat's middle) to the outer one.
-  const part = isLeft ? "leftArmFront" : "rightArmFront";
   if (LOOK && LOOK.has(part)) {
     const pawBottom = pr.y + pr.h, edge = between(pawBottom);
     const grid = new LimbGrid([...inner, { x: inner[8].x, y: pawBottom }], [...outer, { x: outer[8].x, y: pawBottom }], 0);
@@ -848,6 +774,7 @@ function drawIdleLeg(ctx, top, bottom, isLeft, coat) {
     LOOK.drawBending(ctx, part, grid);
     ctx.restore();
   }
+  if (group) ctx = group.end();
   ctx.strokeStyle = coat === "siamese" ? css(siameseLine(0.62)) : css(creaseColor(coat));
   ctx.lineWidth = 1.45; ctx.lineCap = "round";
   ctx.beginPath();
@@ -911,7 +838,7 @@ function drawEye(ctx, isLeft, yawRad, pitchRad, p, eye, coat) {
   ctx.save();
   ctx.translate(pr.x, pr.y); ctx.scale(fX, fY);
   if (p.coverLevel > 0.55) {   // closed while the paws cover them (a password field)
-    const line = coat === "orangeWhite" ? h4(0x6B4426) : coat === "shorthair" ? h4(0x45484A) : eyeColor;
+    const face = FACE_COAT || coat, line = face === "orangeWhite" ? h4(0x6B4426) : face === "shorthair" ? h4(0x45484A) : eyeColor;
     ctx.strokeStyle = css(line); ctx.lineWidth = 2.6; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(-10.5, 0.5); ctx.quadraticCurveTo(0, 3, 10.5, 0.5); ctx.stroke();
     ctx.restore(); return;
@@ -962,7 +889,7 @@ function drawEye(ctx, isLeft, yawRad, pitchRad, p, eye, coat) {
 }
 function drawWhiskers(ctx, yawRad, pitchRad, p, coat) {
   const wiggle = Math.sin(p.time * 4.5) * Math.max(p.petHeadIntensity, p.petBodyIntensity) * 1.2;
-  ctx.strokeStyle = css(lookColor("whiskers") || (coat === "siamese" ? S_WHISKER : [...(patterned(coat) ? h4(0x8D8170) : WHISKER).slice(0, 3), 0.68]));
+  ctx.strokeStyle = css(lookColor("whiskers") || (coat === "siamese" ? S_WHISKER : [...WHISKER.slice(0, 3), 0.68]));
   ctx.lineWidth = 1; ctx.lineCap = "round";
   ctx.beginPath();
   for (const sign of [-1, 1]) {
@@ -1089,11 +1016,15 @@ function drawYarn(ctx, x, y, spin) {
 /** Draw the whole cat. ctx must already be scaled so 1 unit = 1 canvas point (360×320). `look` (a LookPaint) puts a
  *  look on it; the look's base cat replaces `coat`. */
 export function drawCat(ctx, p, coat, look = null) {
-  LOOK = look;
-  try { drawWholeCat(ctx, p, look ? look.coat : coat); } finally { LOOK = null; }
+  look ||= builtinPaint(coat);   // the Shorthair and the Orange & white are looks
+  LOOK = look; FACE_COAT = look ? look.baseCoat : coat;
+  try { drawWholeCat(ctx, p, look ? look.coat : coat); } finally { LOOK = null; FACE_COAT = null; }
 }
+// The cat a look starts from, for its face (eye colors, the line of a closed eye): the Shorthair and the Orange & white
+// are drawn as the black cat with their look on, but keep their own eyes.
+let FACE_COAT = null;
 function drawWholeCat(ctx, p, coat) {
-  const eye = EYES[COAT_EYES[coat]];
+  const eye = EYES[COAT_EYES[FACE_COAT || coat]];
   const breath = Math.sin(p.time * 2.1) * 1.6;
   const seatX = SEAT.x + p.bodyShiftX.value, seatY = SEAT.y;
   const hc = p.headCenter;
@@ -1120,24 +1051,27 @@ export function catOutline(p) {
  *  tucked hind paws), "bodyNoHead" (the same without the head's own marks: the body as it is behind the head) or
  *  "face" (eyes, whiskers, a look's nose and mouth). */
 export function drawCatLayer(ctx, p, coat, look, layer) {
-  LOOK = look;
+  look ||= builtinPaint(coat);
+  LOOK = look; FACE_COAT = look ? look.baseCoat : coat;
   try {
     if (look) coat = look.coat;
     const hc = p.headCenter, seatX = SEAT.x + p.bodyShiftX.value, breath = Math.sin(p.time * 2.1) * 1.6;
     if (layer === "ears") drawEars(ctx, hc, p, coat);
     else if (layer === "body") drawSilhouette(ctx, seatX, SEAT.y, hc, breath, p, coat);
     else if (layer === "bodyNoHead") { NO_HEAD = true; drawSilhouette(ctx, seatX, SEAT.y, hc, breath, p, coat); }
-    else if (layer === "face") drawHeadFeatures(ctx, hc, p, EYES[COAT_EYES[coat]], coat);
-  } finally { LOOK = null; NO_HEAD = false; }
+    else if (layer === "face") drawHeadFeatures(ctx, hc, p, EYES[COAT_EYES[FACE_COAT || coat]], coat);
+  } finally { LOOK = null; NO_HEAD = false; FACE_COAT = null; }
 }
 /** The colors of a cat's body, legs, paws, tail, eyes and whiskers ([r, g, b, a], 0–1), with a look's colors applied. */
 export function legColors(coat, look) {
+  const face = (look || builtinPaint(coat))?.baseCoat || coat;
+  look ||= builtinPaint(coat);
   LOOK = look;
   try {
     if (look) coat = look.coat;
-    return { coat, patterned: patterned(coat), body: coat === "siamese" ? siameseBody() : bodyColor(coat), limb: limbColor(coat),
-             paw: pawColor(coat), earTail: earTailColor(coat), eyes: lookColor("eyes") || EYES[COAT_EYES[coat]].primary,
-             whiskers: lookColor("whiskers") || (coat === "siamese" ? S_WHISKER : [...(patterned(coat) ? h4(0x8D8170) : WHISKER).slice(0, 3), 0.68]),
+    return { coat, patterned: false, body: coat === "siamese" ? siameseBody() : bodyColor(coat), limb: limbColor(coat),
+             paw: pawColor(coat), earTail: earTailColor(coat), eyes: lookColor("eyes") || EYES[COAT_EYES[face]].primary,
+             whiskers: lookColor("whiskers") || (coat === "siamese" ? S_WHISKER : [...WHISKER.slice(0, 3), 0.68]),
              crease: coat === "siamese" ? siameseLine(0.62) : creaseColor(coat), pad: padColor(coat), padEdge: padEdgeColor(coat),
              siameseBody: siameseBody(), mocha: S_MOCHA, point: S_POINT,
              tailRing: coat === "shorthair" ? h4(0x55595A, 0.5) : h4(0xA57543, 0.5) };

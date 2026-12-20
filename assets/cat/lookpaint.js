@@ -3,7 +3,8 @@
 // and ears with one affine transform each, the head point by point as a ball that turns (headBall), legs and the tail
 // point by point along their bent shape.
 
-import { centi, pieces, headPieces, wholeFill, PART_INFO, HEAD_BALL, headBallPoint } from "./lookfile.js";
+import { centi, pieces, headPieces, wholeFill, PART_INFO, HEAD_BALL, headBallPoint, readLook } from "./lookfile.js";
+import { BUILTIN_LOOKS } from "./builtinlooks.js";
 export { HEAD_BALL, headBallPoint };
 
 const COATS = { black: "classicBlack", siamese: "siamese", shorthair: "shorthair", orangeWhite: "orangeWhite", blank: "classicBlack" };
@@ -12,21 +13,46 @@ const COATS = { black: "classicBlack", siamese: "siamese", shorthair: "shorthair
 export const BASE_COLORS = { blank: { fur: "#FFFFFF", whiskers: "#8A8F96", outline: "#B4B9BF", bodyOutline: "#9AA0A6" } };
 const rgbaOf = (hex) => ({ r: parseInt(hex.slice(1, 3), 16), g: parseInt(hex.slice(3, 5), 16), b: parseInt(hex.slice(5, 7), 16), a: 255 });
 const toRGBA = (c) => [c.r / 255, c.g / 255, c.b / 255, c.a / 255];
+
+// The built-in Shorthair and Orange & white are looks (fur + paint; builtinlooks.js, generated with the apps' files),
+// read once when first needed.
+let builtinRead = null;
+function builtinLook(base) {
+  if (!BUILTIN_LOOKS[base]) return null;
+  builtinRead ||= Object.fromEntries(Object.entries(BUILTIN_LOOKS).map(([k, v]) => [k, readLook(new TextEncoder().encode(JSON.stringify(v))).look]));
+  return builtinRead[base];
+}
+const builtinPaints = {};
+/** The Shorthair's or the Orange & white's built-in look as a LookPaint (kept), or null for the other cats. */
+export function builtinPaint(coat) {
+  if (!BUILTIN_LOOKS[coat]) return null;
+  if (!builtinPaints[coat]) { const paint = new LookPaint(builtinLook(coat)); paint.baseCoat = coat; builtinPaints[coat] = paint; }
+  return builtinPaints[coat];
+}
 const cssOf = (c) => `rgba(${c.r},${c.g},${c.b},${c.a / 255})`;
 
 export class LookPaint {
   constructor(look) {
     this.look = look;
-    this.coat = COATS[look.base];
+    // On a Shorthair or Orange & white base, the built-in look's colors and paint come first (their pattern is paint),
+    // and the cat is drawn as the black cat's shape in those colors. `baseCoat` is the cat it starts from (its face).
+    const builtin = builtinLook(look.base);
+    this.baseCoat = COATS[look.base];
+    this.coat = builtin ? "classicBlack" : this.baseCoat;
     /** The look's colors (fur, nose, mouth, whiskers, outline, pads, eyes) as [r, g, b, a], 0–1, over its base's own. */
     this.colors = {};
+    for (const [key, c] of Object.entries(builtin?.colors || {})) this.colors[key] = toRGBA(c);
     for (const [key, hex] of Object.entries(BASE_COLORS[look.base] || {})) this.colors[key] = toRGBA(rgbaOf(hex));
     for (const [key, c] of Object.entries(look.colors || {})) this.colors[key] = toRGBA(c);
     /** part → pieces: { rings, isStroke, width, color (css), path (belly, back, ears: Path2D in rest units) } */
     this.pieces = {};
     /** Legs and tail: true when some paint could fall outside the drawn part, so it has to be clipped. */
     this.needsClip = {};
-    for (const [part, shapes] of Object.entries(look.parts || {})) {
+    const parts = {};
+    for (const source of [builtin?.parts || {}, look.parts || {}]) {
+      for (const [part, shapes] of Object.entries(source)) parts[part] = [...(parts[part] || []), ...shapes];
+    }
+    for (const [part, shapes] of Object.entries(parts)) {
       if (!shapes.length) continue;
       const info = PART_INFO[part], bending = info.kind === "bending";
       const list = [];
@@ -159,6 +185,9 @@ export class LookPaint {
           path.closePath();
         }
         paintPath(ctx, piece, path);
+        // Over a whole-head fill, an opaque fill also gets a thin edge in its own color: where it meets the head's edge,
+        // its soft edge would let the fill under it show through as a hairline (the group is cut once, below).
+        if (whole && piece.rgba[3] >= 1) { ctx.strokeStyle = piece.color; ctx.lineWidth = 0.6; ctx.lineJoin = "round"; ctx.stroke(path); }
         continue;
       }
       // A line cut where it goes out of sight or off the map ends flat there; its own ends stay round.
