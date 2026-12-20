@@ -3,7 +3,8 @@
 // and ears with one affine transform each, the head point by point as a ball that turns (headBall), legs and the tail
 // point by point along their bent shape.
 
-import { centi, pieces, PART_INFO } from "./lookfile.js";
+import { centi, pieces, headPieces, wholeFill, PART_INFO, HEAD_BALL, headBallPoint } from "./lookfile.js";
+export { HEAD_BALL, headBallPoint };
 
 const COATS = { black: "classicBlack", siamese: "siamese", shorthair: "shorthair", orangeWhite: "orangeWhite", blank: "classicBlack" };
 /** A base cat's own colors where it has some besides its coat's: Blank is the black cat in white, with gray whiskers,
@@ -31,10 +32,18 @@ export class LookPaint {
       const list = [];
       let clip = false;
       for (const shape of shapes) {
+        if (wholeFill(shape, part)) {
+          // The whole part: drawn as one fill of the part's own outline (on the head, where head paint shows). Its 4
+          // corners are all it keeps; the caller's clip (legs, tail) or the head's cover gives the outline.
+          list.push({ rings: [shape.points], isStroke: false, width: 0, color: cssOf(shape.fill), rgba: toRGBA(shape.fill), path: null, whole: true });
+          if (bending) clip = true;
+          continue;
+        }
         const isFill = !!shape.fill;
         const split = shape.smooth || info.cutsEveryEdge || !isFill;   // as the checker counts drawn points
-        let rings = [flatten(shape.points, isFill, shape.smooth, split, info.rest)];
-        for (const hole of shape.holes || []) rings.push(flatten(hole, true, shape.smooth, split, info.rest));
+        const head = part === "head";
+        let rings = [flatten(shape.points, isFill, shape.smooth, split, info.rest, head)];
+        for (const hole of shape.holes || []) rings.push(flatten(hole, true, shape.smooth, split, info.rest, head));
         if (!isFill) clip = true;
         const piece = { rings, isStroke: !isFill, width: isFill ? 0 : shape.width, color: cssOf(isFill ? shape.fill : shape.stroke),
                         rgba: toRGBA(isFill ? shape.fill : shape.stroke), path: null };
@@ -115,6 +124,7 @@ export class LookPaint {
   /** The head, a leg or the tail: every grid point moved by `map` (canvas points), this frame. */
   drawMapped(ctx, part, map) {
     for (const piece of this.pieces[part] || []) {
+      if (piece.whole) { ctx.fillStyle = piece.color; ctx.fillRect(-1000, -1000, 3000, 3000); continue; }   // inside the caller's clip
       const path = new Path2D();
       for (const ring of piece.rings) {
         ring.forEach((g, i) => { const q = map(g[0], g[1]); if (i) path.lineTo(q.x, q.y); else path.moveTo(q.x, q.y); });
@@ -129,9 +139,17 @@ export class LookPaint {
   drawHead(ctx, center, yaw, pitch, tilt) {
     const list = this.pieces.head;
     if (!list) return;
+    // A whole-head fill: the head's paint is drawn as one group and cut once to where head paint shows, so no hairline
+    // is left where the paint meets that edge.
+    const whole = list.some((piece) => piece.whole), real = ctx;
+    if (whole) ctx = headGroup(real);
     const view = new HeadView(yaw, pitch), c = Math.cos(tilt), s = Math.sin(tilt);
     const place = ([x, y]) => [center.x + x * c - y * s, center.y + x * s + y * c];
     for (const piece of list) {
+      if (piece.whole) {
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = piece.color; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore();
+        continue;
+      }
       const path = new Path2D();
       if (!piece.isStroke) {
         for (const ring of piece.ball) {
@@ -168,6 +186,11 @@ export class LookPaint {
         ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha *= a; ctx.drawImage(target.canvas, 0, 0); ctx.restore();
       }
     }
+    if (whole) {
+      const cover = new Path2D();
+      LookPaint.addHeadCover(cover, center, yaw, pitch, tilt);
+      real.save(); real.clip(cover); real.setTransform(1, 0, 0, 1, 0, 0); real.drawImage(ctx.canvas, 0, 0); real.restore();
+    }
   }
 
   /** Where the head can show paint this frame, added to the path being built (belly paint goes round it). */
@@ -188,20 +211,6 @@ export class LookPaint {
  *  painted toes have no gap above that line. Part of the look format: they show the belly's paint. */
 export const TUCKED_PAWS = [{ x: -35, y: 1, w: 17, h: 15 }, { x: 18, y: 1, w: 17, h: 15 }];
 
-/** The head paint's ball (see the app's LookPaint.swift HeadBall: part of the look format): an egg shape round the head
- *  center, 47.5 to each side, 40 up, 30 down to under the chin, 29.6 deep (the eyes sit on it). Laid out flat, u runs round
- *  it from 100° left of the middle of the face (0) to 100° right (100), v from 75° up (0) to under the chin (100); paint
- *  past the map's edges stops at them. */
-export const HEAD_BALL = { side: 47.5, up: 40, down: 30, deep: 29.6, round: 100, top: -75, bottom: 90 };
-
-/** A head grid point on the ball, head-local [x, y, z] (z toward the viewer). */
-export function headBallPoint(u, v) {
-  const B = HEAD_BALL;
-  u = Math.min(100, Math.max(0, u)); v = Math.min(100, Math.max(0, v));
-  const th = ((u / 100 - 0.5) * 2 * B.round * Math.PI) / 180, ph = ((B.top + (v / 100) * (B.bottom - B.top)) * Math.PI) / 180;
-  return [B.side * Math.sin(th) * Math.cos(ph), (ph < 0 ? B.up : B.down) * Math.sin(ph), B.deep * Math.cos(th) * Math.cos(ph)];
-}
-
 /** A line (grid points) cut to the map's square: the pieces inside, each with whether its ends are the line's own. */
 export function cutToMap(line) {
   const runs = [];
@@ -219,6 +228,18 @@ export function cutToMap(line) {
   }
   if (run.length) runs.push({ points: run, own0, own1: true });
   return runs;
+}
+
+// The head's paint drawn as one group (a whole-head fill): a canvas the size of `ctx`'s, cleared, set to its transform.
+let headGroupCanvas = null;
+function headGroup(ctx) {
+  if (!headGroupCanvas) headGroupCanvas = document.createElement("canvas");
+  const c = headGroupCanvas;
+  if (c.width !== ctx.canvas.width || c.height !== ctx.canvas.height) { c.width = ctx.canvas.width; c.height = ctx.canvas.height; }
+  const g = c.getContext("2d");
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
+  g.setTransform(ctx.getTransform());
+  return g;
 }
 
 // A canvas the size of `ctx`'s, cleared and set to its transform, for drawing something solid before laying it on.
@@ -371,14 +392,14 @@ function paintPath(ctx, piece, path) {
 
 /** The points a ring or line is drawn with: smooth curves (uniform Catmull-Rom) and, where `split`, straight edges are
  *  cut into `pieces` pieces each; other straight edges keep their points. The count is always the checker's. */
-export function flatten(ring, closed, smooth, split, size) {
+export function flatten(ring, closed, smooth, split, size, head = false) {
   const n = ring.length;
   if (!split || n < 2) return ring;
   const at = (i) => (closed ? ring[((i % n) + n) % n] : ring[Math.max(0, Math.min(n - 1, i))]);
   const out = [];
   for (let i = 0; i < (closed ? n : n - 1); i++) {
     const p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
-    const k = pieces(centi(p2[0]) - centi(p1[0]), centi(p2[1]) - centi(p1[1]), size);
+    const k = head ? headPieces(p1, p2) : pieces(centi(p2[0]) - centi(p1[0]), centi(p2[1]) - centi(p1[1]), size);
     for (let j = 0; j < k; j++) {
       const t = j / k;
       if (smooth) {

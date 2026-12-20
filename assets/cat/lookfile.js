@@ -47,37 +47,82 @@ export function centi(x) {
   return r === 0 ? 0 : r;
 }
 
-/** How many pieces a segment (du, dv in hundredths) is drawn with: each at most 3 cat units long, at least 1. */
-export function pieces(du, dv, size) {
+/** How many pieces a segment (du, dv in hundredths) is drawn with: each at most 3 cat units long (`step`, in 1/10,000
+ *  cat units), at least 1. */
+export function pieces(du, dv, size, step = 30000) {
   const a = du * size.u, b = dv * size.v;   // 1/10,000 cat units
   const d = a * a + b * b;
-  const step = 30000;                        // 3 cat units
   let k = Math.max(1, Math.ceil(Math.sqrt(d) / step));
   while (step * k * step * k < d) k++;
   while (k > 1 && step * (k - 1) * step * (k - 1) >= d) k--;
   return k;
 }
 
-/** Points a ring (closed) or line is drawn with. Where `split`, every edge is cut into `pieces`; a line gets one more
- *  point for its end. Unsplit rings count their own points. */
-export function drawnPoints(ring, closed, split, size) {
+/** The head paint's ball (part of the look format; the app's LookPaint.swift HeadBall): an egg shape round the head
+ *  center, 47.5 to each side, 40 up, 30 down to under the chin, 29.6 deep (the eyes sit on it). Laid out flat, u runs round
+ *  it from 100° left of the middle of the face (0) to 100° right (100), v from 75° up (0) to under the chin (100); paint
+ *  past the map's edges stops at them. */
+export const HEAD_BALL = { side: 47.5, up: 40, down: 30, deep: 29.6, round: 100, top: -75, bottom: 90 };
+
+/** A head grid point on the ball, head-local [x, y, z] (z toward the viewer). */
+export function headBallPoint(u, v) {
+  const B = HEAD_BALL;
+  u = Math.min(100, Math.max(0, u)); v = Math.min(100, Math.max(0, v));
+  const th = ((u / 100 - 0.5) * 2 * B.round * Math.PI) / 180, ph = ((B.top + (v / 100) * (B.bottom - B.top)) * Math.PI) / 180;
+  return [B.side * Math.sin(th) * Math.cos(ph), (ph < 0 ? B.up : B.down) * Math.sin(ph), B.deep * Math.cos(th) * Math.cos(ph)];
+}
+
+/** How many pieces a head edge from p to q is drawn with: its true length on the head ball, in pieces of at most 3 cat
+ *  units, at least 1 (the flat map is stretched near the top of the head, so it would cut more than needed there). Every
+ *  checker measures it the same way: the edge in 1-unit steps of the flat map (as `pieces` cuts), the straight
+ *  distances between their ends on the ball added up. */
+export function headPieces(p, q) {
+  const pu = centi(p[0]), pv = centi(p[1]), qu = centi(q[0]), qv = centi(q[1]);
+  const m = pieces(qu - pu, qv - pv, PART_INFO.head.rest, 10000);
+  let len = 0, a = headBallPoint(pu / 100, pv / 100);
+  for (let j = 1; j <= m; j++) {
+    const b = headBallPoint((pu + ((qu - pu) * j) / m) / 100, (pv + ((qv - pv) * j) / m) / 100);
+    const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+    len += Math.sqrt(dx * dx + dy * dy + dz * dz);
+    a = b;
+  }
+  return Math.max(1, Math.ceil(len / 3 - 1e-9));
+}
+
+/** Whether a fill paints a whole part: on the head, a leg or the tail, a four-cornered rectangle (no holes) that covers
+ *  the part's whole 0–100 grid. It's drawn as one fill of the part's own outline (on the head, where head paint
+ *  shows), so it counts as its 4 points. */
+export function wholeFill(shape, part) {
+  if (!shape.fill || !PART_INFO[part].cutsEveryEdge || (shape.holes || []).length || shape.points.length !== 4) return false;
+  const us = [...new Set(shape.points.map((q) => centi(q[0])))].sort((a, b) => a - b);
+  const vs = [...new Set(shape.points.map((q) => centi(q[1])))].sort((a, b) => a - b);
+  const corners = new Set(shape.points.map((q) => centi(q[0]) + "," + centi(q[1])));
+  return us.length === 2 && vs.length === 2 && corners.size === 4 && us[0] <= 0 && us[1] >= 10000 && vs[0] <= 0 && vs[1] >= 10000;
+}
+
+/** Points a ring (closed) or line is drawn with. Where `split`, every edge is cut into `pieces` (on the head, by its
+ *  length on the ball); a line gets one more point for its end. Unsplit rings count their own points. */
+export function drawnPoints(ring, closed, split, size, head = false) {
   const n = ring.length;
   if (!split || n < 2) return n;
   let total = 0;
   for (let i = 0; i < (closed ? n : n - 1); i++) {
     const p = ring[i], q = ring[(i + 1) % n];
-    total += pieces(centi(q[0]) - centi(p[0]), centi(q[1]) - centi(p[1]), size);
+    total += head ? headPieces(p, q) : pieces(centi(q[0]) - centi(p[0]), centi(q[1]) - centi(p[1]), size);
   }
   return total + (closed ? 0 : 1);
 }
 
 /** A shape's drawn points: smooth curves, strokes and every edge on the head, legs and the tail are split; straight
- *  edges of fills on the belly, back and ears are not. `smooth` left out counts as true, as in the file. */
+ *  edges of fills on the belly, back and ears are not; a whole-part fill counts its 4 points. `smooth` left out counts
+ *  as true, as in the file. */
 export function shapeDrawnPoints(shape, part) {
+  if (wholeFill(shape, part)) return 4;
   const info = PART_INFO[part], isFill = !!shape.fill;
   const split = shape.smooth !== false || info.cutsEveryEdge || !isFill;
-  let n = drawnPoints(shape.points, isFill, split, info.rest);
-  if (isFill) for (const hole of shape.holes || []) n += drawnPoints(hole, true, split, info.rest);
+  const head = part === "head";
+  let n = drawnPoints(shape.points, isFill, split, info.rest, head);
+  if (isFill) for (const hole of shape.holes || []) n += drawnPoints(hole, true, split, info.rest, head);
   return n;
 }
 
