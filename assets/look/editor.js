@@ -591,12 +591,17 @@ function start() {
     input.addEventListener("input", () => { state.colors[key] = toColor(rgbaOf(input.value)); showColors(); changed({ base: true }); });
     row.querySelector(".look-color-reset").addEventListener("click", () => { delete state.colors[key]; showColors(); changed({ base: true }); });
     // While off, a click on the "+" or the name adds the part (rather than opening the hidden color picker).
-    if (add) row.querySelector("label").addEventListener("click", (e) => {
-      if (!row.classList.contains("none")) return;
-      e.preventDefault();
+    if (!add) continue;
+    const addPart = () => {
       const hadFocus = document.activeElement === add;   // keep the keyboard on this row
       state.colors[key] = toColor(startColor(key)); showColors(); changed({ base: true });
       if (hadFocus) input.focus();
+    };
+    add.addEventListener("click", addPart);
+    row.querySelector("label").addEventListener("click", (e) => {
+      if (!row.classList.contains("none")) return;
+      e.preventDefault();
+      addPart();
     });
   }
 
