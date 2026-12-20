@@ -81,6 +81,7 @@
 /* Under the sheet, on its light panel in both themes; its height is kept, so nothing moves when it fills. */
 .look-status { min-height: 36px; padding: 0 12px 12px; text-align: center; font-size: 14px; color: #5c5f66; }
 .look-status .many { display: block; margin-top: 2px; color: #6e6e73; }
+.look-status.has-many { min-height: 81px; }   /* once a part has many colors: room for the note, so the card keeps its size */
 .look-status .many b { color: #8a6d00; font-weight: 600; }
 .look-status .over { color: #c0392b; font-weight: 600; }
 .look-message { font-size: 14px; color: var(--muted); }
@@ -94,5 +95,5 @@
   .look-cat { order: -1; max-width: 360px; justify-self: center; width: 100%; }
   .look-end { margin-left: 0; }
   .look-status { min-height: 57px; }   /* long part names take 2 lines here: room kept, so the tools don't move */
-  .look-status.has-many { min-height: 104px; }   /* and the many-colors note up to 3 more (French) */
+  .look-status.has-many { min-height: 104px; }   /* and the many-colors note up to 3 more lines (French) */
 }

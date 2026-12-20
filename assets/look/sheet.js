@@ -174,7 +174,7 @@ function bodyReach() {
 function setUpRaster(part) {
   const w = Math.ceil(part.box.w * RES), h = Math.ceil(part.box.h * RES);
   part.w = w; part.h = h;
-  part.paint = new Uint8Array(w * h);
+  part.paint = new Uint16Array(w * h);   // palette numbers: colors aren't limited, so more than 255 of them
   const c = document.createElement("canvas");
   c.width = w; c.height = h;
   const ctx = c.getContext("2d", { willReadFrequently: true });
@@ -272,7 +272,7 @@ export function fillBand(part) {
   if (!part.band) return;
   const { band, paint, w } = part, n = band.length;
   const seen = part.bandSeen || (part.bandSeen = new Uint8Array(n)), queue = part.bandQueue || (part.bandQueue = new Int32Array(n));
-  const carry = part.bandCarry || (part.bandCarry = new Uint8Array(n)), { inside } = part, h = n / w, count = new Map();
+  const carry = part.bandCarry || (part.bandCarry = new Uint16Array(n)), { inside } = part, h = n / w, count = new Map();
   seen.fill(0);
   for (let i = 0; i < n; i++) if (band[i]) paint[i] = 0;
   let head = 0, tail = 0;

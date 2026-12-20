@@ -60,7 +60,8 @@ function start() {
     const key = c.join(",");
     let i = paletteIndex.get(key);
     if (i) return i;
-    if (palette.length >= 255) compactPalette();
+    // Paint is 16-bit. A file holds at most about 700 shapes (the points limits), so opening one never compacts midway.
+    if (palette.length >= 65535) compactPalette();
     i = palette.length; palette.push(c); paletteIndex.set(key, i);
     return i;
   }
@@ -732,7 +733,7 @@ function start() {
           // Saved at this or half the detail, maybe from another box: each pixel takes the saved one at its place.
           const r = size[0] / bw;
           if (Math.abs(r - RES) > 0.02 && Math.abs(r - RES / 2) > 0.02) continue;   // saved by an older layout: left out
-          const old = new Uint8Array(size[0] * size[1]);
+          const old = new Uint16Array(size[0] * size[1]);
           unruns(text, old);
           for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
             const ox = Math.floor((p.box.x - bx + (x + 0.5) / RES) * r), oy = Math.floor((p.box.y - by + (y + 0.5) / RES) * r);
