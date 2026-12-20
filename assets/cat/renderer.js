@@ -743,15 +743,23 @@ function drawIdleLeg(ctx, top, bottom, isLeft, coat) {
   const pr = { x: bottom.x - 9.5, y: bottom.y - 5, w: 19, h: 12 };
   ctx.fillStyle = css(coat === "siamese" ? S_POINT : patterned(coat) ? pawColor(coat) : limbColor(coat));
   ctx.beginPath(); ellipse(ctx, pr.x, pr.y, pr.w, pr.h); ctx.fill();
-  // A look's paint on the sitting leg (its fur side): the grid runs from the top of the leg to the bottom of the paw,
-  // across from the inner edge (toward the cat's middle) to the outer edge.
+  // A look's paint on the sitting leg (its fur side) lies between the leg's two lines (drawn next): the grid runs
+  // from the top of the leg to the bottom of the paw, across from the inner line (toward the cat's middle) to the
+  // outer one, which run on straight down into the paw.
   const part = isLeft ? "leftArmFront" : "rightArmFront";
   if (LOOK && LOOK.has(part)) {
-    const leg = { x: bottom.x - 7.5, y: top.y, w: 15, h: bottom.y - top.y + 1 };
-    const innerX = isLeft ? leg.x + leg.w : leg.x, outerX = isLeft ? leg.x : leg.x + leg.w, pawBottom = pr.y + pr.h;
-    const grid = new LimbGrid([{ x: innerX, y: top.y }, { x: innerX, y: pawBottom }], [{ x: outerX, y: top.y }, { x: outerX, y: pawBottom }], 0);
+    const midY = (top.y + bottom.y) / 2, pawBottom = pr.y + pr.h, inner = [], outer = [];
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8;
+      outer.push(quadPoint({ x: top.x + sign * 8.5, y: top.y }, { x: top.x + sign * 9.5, y: midY }, { x: bottom.x + sign * 7.5, y: bottom.y - 1 }, t));
+      inner.push(quadPoint({ x: top.x - sign * 7, y: top.y + 4 }, { x: top.x - sign * 6.5, y: midY }, { x: bottom.x - sign * 6, y: bottom.y - 1 }, t));
+    }
+    inner.push({ x: inner[8].x, y: pawBottom }); outer.push({ x: outer[8].x, y: pawBottom });
+    const grid = new LimbGrid(inner, outer, 0), edge = [...outer, ...inner.slice().reverse()];
+    let area = 0;
+    for (let i = 0; i < edge.length; i++) { const a = edge[i], b = edge[(i + 1) % edge.length]; area += a.x * b.y - b.x * a.y; }
     ctx.save();
-    clipToLimb(ctx, () => roundRect(ctx, leg.x, leg.y, leg.w, leg.h, 6.5), 1, pr);
+    clipToLimb(ctx, () => { edge.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y))); ctx.closePath(); }, area, pr);
     LOOK.drawBending(ctx, part, grid);
     ctx.restore();
   }
