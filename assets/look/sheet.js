@@ -1,7 +1,8 @@
 // The paint sheet, in cat points (as on the cat's 360 × 320 canvas): the resting cat itself in the middle (its head,
 // ears and body, painted as they look; the editor turns the head), and the legs and the tail laid out straight beside
 // it. The head's paint is kept on its ball's map (HEAD_MAP, not shown: the editor maps the brush onto the turned ball),
-// the ears' and body's paint where they sit at rest. The sheet is symmetric about x = 184, the cat's middle.
+// the ears' and body's paint where they sit at rest. The parts are symmetric about x = 184, the cat's middle; the frame
+// isn't (only the right side has a hind leg).
 
 import { restEar, TUCKED_PAWS } from "../cat/lookpaint.js";
 import { CatPhysics } from "../cat/physics.js";
@@ -24,7 +25,8 @@ const LEG = { w: 16, h: 60, top: 128 }, TAIL = { x: 149, y: 256, w: 70, h: 11 };
 // The paw, as in the poses: it fills the last quarter of the leg (u 76–100) and is about a quarter wider than the leg
 // (the sitting paw is 19 points wide on a 15-point leg), so paint there reaches past the leg's edges (v below 0, above 100).
 const PAW = { from: 0.76, wide: 1.26 };
-export const BOUNDS = { x: 50, y: 20 - EAR_GAP, w: 268, h: 254 + EAR_GAP };   // the sheet's frame (parts apart; see setApart)
+// The sheet's frame (parts apart; see setApart): 6 points past the outer paws on each side.
+export const BOUNDS = { x: 74, y: 20 - EAR_GAP, w: 244, h: 254 + EAR_GAP };
 /** Sets the sheet's frame for the parts apart (reaching LIFT + EAR_GAP higher, for the ears) or put together. */
 export function setApart(apart) { Object.assign(BOUNDS, apart ? { y: 20 - EAR_GAP, h: 254 + EAR_GAP } : { y: 60, h: 214 }); }
 const GROW = 6;                  // pixels paint is grown past the part's outline before tracing (1.5 points)
