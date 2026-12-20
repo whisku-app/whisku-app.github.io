@@ -256,6 +256,7 @@
   "look.color.legLines": "Traits des pattes",
   "look.color.pads": "Coussinets",
   "look.colorReset": "Revenir à la couleur du chat",
+  "look.colorAdd": "Ajouter",
   "look.open": "Ouvrir un fichier…",
   "look.download": "Télécharger",
   "look.privacy": "Tout reste dans votre navigateur : rien n'est envoyé.",
@@ -284,6 +285,5 @@
   "lookjs.openFailed": "Ce fichier ne peut pas être ouvert :",
   "lookjs.openReplace": "Ouvrir ce fichier ? Votre peinture sera remplacée.",
   "lookjs.startOverQuestion": "Recommencer ? Votre peinture sera effacée.",
-  "lookjs.asCat": "Comme le chat",
-  "lookjs.none": "Aucune"
+  "lookjs.asCat": "Comme le chat"
 }

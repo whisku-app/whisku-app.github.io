@@ -256,6 +256,7 @@
   "look.color.legLines": "足の線",
   "look.color.pads": "肉球",
   "look.colorReset": "猫の元の色に戻す",
+  "look.colorAdd": "追加",
   "look.open": "ファイルを開く…",
   "look.download": "ダウンロード",
   "look.privacy": "すべてブラウザーの中だけで行われ、何もアップロードされません。",
@@ -284,6 +285,5 @@
   "lookjs.openFailed": "このファイルは開けません：",
   "lookjs.openReplace": "このファイルを開きますか？今の塗りは置き換えられます。",
   "lookjs.startOverQuestion": "最初からやり直しますか？塗ったものは消えます。",
-  "lookjs.asCat": "猫と同じ",
-  "lookjs.none": "なし"
+  "lookjs.asCat": "猫と同じ"
 }

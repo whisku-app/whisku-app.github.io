@@ -256,6 +256,7 @@
   "look.color.legLines": "다리 선",
   "look.color.pads": "발바닥",
   "look.colorReset": "고양이 원래 색으로 되돌리기",
+  "look.colorAdd": "추가",
   "look.open": "파일 열기…",
   "look.download": "다운로드",
   "look.privacy": "모든 작업은 브라우저 안에서만 이루어지고, 아무것도 업로드되지 않아요.",
@@ -284,6 +285,5 @@
   "lookjs.openFailed": "이 파일을 열 수 없어요:",
   "lookjs.openReplace": "이 파일을 열까요? 지금 칠한 내용이 바뀌어요.",
   "lookjs.startOverQuestion": "처음부터 다시 할까요? 칠한 내용이 지워져요.",
-  "lookjs.asCat": "고양이와 같게",
-  "lookjs.none": "없음"
+  "lookjs.asCat": "고양이와 같게"
 }

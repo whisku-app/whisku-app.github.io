@@ -256,6 +256,7 @@
   "look.color.legLines": "腿部線條",
   "look.color.pads": "肉球",
   "look.colorReset": "改回貓咪原本的顏色",
+  "look.colorAdd": "新增",
   "look.open": "開啟檔案…",
   "look.download": "下載",
   "look.privacy": "一切都留在你的瀏覽器裡，不會上傳任何東西。",
@@ -284,6 +285,5 @@
   "lookjs.openFailed": "這個檔案無法開啟：",
   "lookjs.openReplace": "要開啟這個檔案嗎？你現在畫的會被取代。",
   "lookjs.startOverQuestion": "要重新開始嗎？你畫的會被清除。",
-  "lookjs.asCat": "和貓咪一樣",
-  "lookjs.none": "無"
+  "lookjs.asCat": "和貓咪一樣"
 }

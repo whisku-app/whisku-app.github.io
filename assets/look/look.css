@@ -66,7 +66,16 @@
 .look-color { display: inline-flex; align-items: center; gap: 2px; }
 .look-color label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .look-color.auto input[type="color"] { opacity: 0.55; }
-.look-color.none input[type="color"] { opacity: 0.2; }
+/* A part the cat can go without (nose, mouth, outline): while it's off, a dashed "+" circle stands in for the color. */
+.look-color.none input[type="color"] { display: none; }
+.look-color.none label > span { color: var(--muted); }
+.look-page .look-color .look-color-add:not(.btn) {
+  width: 30px; height: 30px; padding: 0; display: inline-grid; place-items: center;
+  border: 1.5px dashed var(--muted); background: none; color: var(--muted);
+}
+.look-page .look-color .look-color-add:not(.btn):hover { border-color: var(--sky); color: var(--ink); }
+.look-color-add[hidden] { display: none !important; }
+.look-color-add svg { display: block; }
 .look-color .look-color-reset { padding: 0 6px !important; border: 0 !important; background: none !important; color: var(--muted) !important; font-size: 16px !important; }
 
 /* Under the sheet, on its light panel in both themes; its height is kept, so nothing moves when it fills. */

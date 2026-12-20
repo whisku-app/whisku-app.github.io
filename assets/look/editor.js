@@ -560,26 +560,44 @@ function start() {
     if (state.tool === "eraser") setTool("brush");
   }
 
-  // Cat colors: each one either the base cat's own (shown faded) or the look's.
+  // Cat colors: each one either the base cat's own (shown faded) or the look's. The nose, the mouth and the outline
+  // aren't on the cat until added: one click on their "+" puts them on in a starting color, × takes them off again.
   const colorRows = [...editor.querySelectorAll(".look-color")];
+  const OPTIONAL = new Set(["nose", "mouth", "bodyOutline"]);
+  function startColor(key) {
+    if (key === "nose") return rgbaOf("#E8A0A8");
+    if (key === "bodyOutline") return rgbaOf(BLANK.bodyOutline);
+    const w = state.colors.whiskers;   // the mouth: the whiskers' color, made to show on the cat's fur
+    return w ? [w.r, w.g, w.b, 255] : [...legColors(COATS[state.base], null).whiskers.slice(0, 3).map((v) => Math.round(v * 255)), 255];
+  }
   function showColors() {
     const lc = legColors(COATS[state.base], null);
     const own = { fur: lc.body, eyes: lc.eyes, whiskers: lc.whiskers, outline: lc.crease, pads: lc.pad };
     for (const row of colorRows) {
       const key = row.dataset.key, input = row.querySelector("input"), set = state.colors[key];
-      const none = !set && (key === "nose" || key === "mouth" || key === "bodyOutline");   // off until a color is picked
+      const none = !set && OPTIONAL.has(key);
       input.value = set ? hexOf([set.r, set.g, set.b]) : own[key] ? hexOf(own[key].map((v, i) => (i < 3 ? v * 255 : v)))
-        : key === "bodyOutline" ? BLANK.bodyOutline.toLowerCase() : "#e8a0a8";
+        : hexOf(startColor(key));
       row.classList.toggle("auto", !set && !none);
       row.classList.toggle("none", none);
       row.querySelector(".look-color-reset").hidden = !set;
-      input.title = set ? input.value : none ? T.none : T.asCat;
+      const add = row.querySelector(".look-color-add");
+      if (add) add.hidden = !none;
+      input.title = set ? input.value : T.asCat;
     }
   }
   for (const row of colorRows) {
-    const key = row.dataset.key, input = row.querySelector("input");
+    const key = row.dataset.key, input = row.querySelector("input"), add = row.querySelector(".look-color-add");
     input.addEventListener("input", () => { state.colors[key] = toColor(rgbaOf(input.value)); showColors(); changed({ base: true }); });
     row.querySelector(".look-color-reset").addEventListener("click", () => { delete state.colors[key]; showColors(); changed({ base: true }); });
+    // While off, a click on the "+" or the name adds the part (rather than opening the hidden color picker).
+    if (add) row.querySelector("label").addEventListener("click", (e) => {
+      if (!row.classList.contains("none")) return;
+      e.preventDefault();
+      const hadFocus = document.activeElement === add;   // keep the keyboard on this row
+      state.colors[key] = toColor(startColor(key)); showColors(); changed({ base: true });
+      if (hadFocus) input.focus();
+    });
   }
 
   const nameInput = $("look-name");

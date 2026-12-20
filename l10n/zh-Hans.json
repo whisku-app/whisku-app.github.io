@@ -256,6 +256,7 @@
   "look.color.legLines": "腿部线条",
   "look.color.pads": "肉垫",
   "look.colorReset": "改回小猫原来的颜色",
+  "look.colorAdd": "添加",
   "look.open": "打开文件…",
   "look.download": "下载",
   "look.privacy": "一切都留在你的浏览器里，不会上传任何东西。",
@@ -284,6 +285,5 @@
   "lookjs.openFailed": "这个文件打不开：",
   "lookjs.openReplace": "打开这个文件吗？你现在画的会被替换掉。",
   "lookjs.startOverQuestion": "重新开始吗？你画的会被清空。",
-  "lookjs.asCat": "和小猫一样",
-  "lookjs.none": "没有"
+  "lookjs.asCat": "和小猫一样"
 }

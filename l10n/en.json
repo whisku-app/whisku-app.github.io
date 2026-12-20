@@ -256,6 +256,7 @@
   "look.color.legLines": "Leg lines",
   "look.color.pads": "Pads",
   "look.colorReset": "Back to the cat's own color",
+  "look.colorAdd": "Add",
   "look.open": "Open file…",
   "look.download": "Download",
   "look.privacy": "Everything stays in your browser: nothing is uploaded.",
@@ -284,6 +285,5 @@
   "lookjs.openFailed": "This file can't be opened:",
   "lookjs.openReplace": "Open this file? Your paint will be replaced.",
   "lookjs.startOverQuestion": "Start over? Your paint will be cleared.",
-  "lookjs.asCat": "As the cat",
-  "lookjs.none": "None"
+  "lookjs.asCat": "As the cat"
 }

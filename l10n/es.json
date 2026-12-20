@@ -256,6 +256,7 @@
   "look.color.legLines": "Líneas de las patas",
   "look.color.pads": "Almohadillas",
   "look.colorReset": "Volver al color del gato",
+  "look.colorAdd": "Añadir",
   "look.open": "Abrir archivo…",
   "look.download": "Descargar",
   "look.privacy": "Todo se queda en tu navegador: no se sube nada.",
@@ -284,6 +285,5 @@
   "lookjs.openFailed": "Este archivo no se puede abrir:",
   "lookjs.openReplace": "¿Abrir este archivo? Tu pintura se reemplazará.",
   "lookjs.startOverQuestion": "¿Empezar de nuevo? Tu pintura se borrará.",
-  "lookjs.asCat": "Como el gato",
-  "lookjs.none": "Ninguno"
+  "lookjs.asCat": "Como el gato"
 }
