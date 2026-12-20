@@ -5,7 +5,8 @@
 
 export const PARTS = ["head", "leftEar", "rightEar", "belly", "back", "leftArmFront", "leftArmBack", "rightArmFront",
   "rightArmBack", "leftHindFront", "leftHindBack", "rightHindFront", "rightHindBack", "tail"];
-export const BASES = ["black", "siamese", "shorthair", "orangeWhite"];
+// "blank": the black cat's shape with its own colors (BASE_COLORS in lookpaint.js), a cat to paint from scratch.
+export const BASES = ["black", "siamese", "shorthair", "orangeWhite", "blank"];
 export const COLOR_KEYS = ["fur", "nose", "mouth", "whiskers", "outline", "bodyOutline", "pads", "eyes"];
 
 export const LIMITS = Object.freeze({
@@ -489,12 +490,12 @@ class Checker {
     if (bv !== undefined) {
       if (typeof bv === "string") {
         if (BASES.includes(bv)) base = bv;
-        else this.error("base", "base", `"${shown(bv)}" isn't a base cat: use black, siamese, shorthair or orangeWhite`);
+        else this.error("base", "base", `"${shown(bv)}" isn't a base cat: use black, siamese, shorthair, orangeWhite or blank`);
       } else {
         this.error("type", "base", "must be a string");
       }
     } else {
-      this.error("base", "base", "missing: use black, siamese, shorthair or orangeWhite");
+      this.error("base", "base", "missing: use black, siamese, shorthair, orangeWhite or blank");
     }
 
     const colors = {};

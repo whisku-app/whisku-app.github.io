@@ -5,7 +5,11 @@
 
 import { centi, pieces, PART_INFO } from "./lookfile.js";
 
-const COATS = { black: "classicBlack", siamese: "siamese", shorthair: "shorthair", orangeWhite: "orangeWhite" };
+const COATS = { black: "classicBlack", siamese: "siamese", shorthair: "shorthair", orangeWhite: "orangeWhite", blank: "classicBlack" };
+/** A base cat's own colors where it has some besides its coat's: Blank is the black cat in white, with gray whiskers,
+ *  leg lines and outline. A look's own colors replace them. Same as LookPaint.baseColors in the app. */
+export const BASE_COLORS = { blank: { fur: "#FFFFFF", whiskers: "#8A8F96", outline: "#B4B9BF", bodyOutline: "#9AA0A6" } };
+const rgbaOf = (hex) => ({ r: parseInt(hex.slice(1, 3), 16), g: parseInt(hex.slice(3, 5), 16), b: parseInt(hex.slice(5, 7), 16), a: 255 });
 const toRGBA = (c) => [c.r / 255, c.g / 255, c.b / 255, c.a / 255];
 const cssOf = (c) => `rgba(${c.r},${c.g},${c.b},${c.a / 255})`;
 
@@ -13,8 +17,9 @@ export class LookPaint {
   constructor(look) {
     this.look = look;
     this.coat = COATS[look.base];
-    /** The look's colors (fur, nose, mouth, whiskers, outline, pads, eyes) as [r, g, b, a], 0–1. */
+    /** The look's colors (fur, nose, mouth, whiskers, outline, pads, eyes) as [r, g, b, a], 0–1, over its base's own. */
     this.colors = {};
+    for (const [key, hex] of Object.entries(BASE_COLORS[look.base] || {})) this.colors[key] = toRGBA(rgbaOf(hex));
     for (const [key, c] of Object.entries(look.colors || {})) this.colors[key] = toRGBA(c);
     /** part → pieces: { rings, isStroke, width, color (css), path (belly, back, ears: Path2D in rest units) } */
     this.pieces = {};
