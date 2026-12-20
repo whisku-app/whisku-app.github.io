@@ -39,7 +39,10 @@ const lookColor = (key) => (LOOK && LOOK.colors[key]) || null;
 const EDGE_WIDTH = 1.5;
 function strokeEdge(ctx, color, path) { ctx.strokeStyle = css(color); ctx.lineWidth = EDGE_WIDTH; if (path) ctx.stroke(path); else ctx.stroke(); }
 const patterned = (coat) => coat === "shorthair" || coat === "orangeWhite";
-const bodyColor = (coat) => lookColor("fur") || (coat === "shorthair" ? h4(0xC2C5C1) : coat === "orangeWhite" ? h4(0xF2EEE4) : CAT_BLACK);
+// A coat's own fur color. Its pattern's shapes in this color are fur too, so a look's Fur recolors them (the Shorthair's
+// gray head, the Orange & white's white blaze).
+const COAT_FUR = { shorthair: 0xC2C5C1, orangeWhite: 0xF2EEE4 };
+const bodyColor = (coat) => lookColor("fur") || (COAT_FUR[coat] ? h4(COAT_FUR[coat]) : CAT_BLACK);
 // The Siamese body's cream, and its outline at the given opacity (a look's colors replace them, keeping the fade).
 const siameseBody = () => lookColor("fur") || S_CREAM;
 const siameseLine = (a = 0.88) => { const c = lookColor("outline"); return c ? [c[0], c[1], c[2], (c[3] * a) / 0.88] : [S_OUTLINE[0], S_OUTLINE[1], S_OUTLINE[2], a]; };
@@ -379,6 +382,7 @@ function endFaceGroup(ctx, group, face) {
 // orange patches).
 function drawCoatMarks(ctx, seatX, seatY, head, p, coat) {
   const face = NO_HEAD ? null : headFace(head, p), fur = bodyColor(coat), refill = fur[3] >= 1;
+  const furMark = lookColor("fur") ? COAT_FUR[coat] : undefined;   // the pattern's fur-colored shapes take the look's Fur
   let group, aroundFace = false, under = false, afterFace = false;   // the head's marks / body marks cut round it / ...
   // Source-atop: the fill only recolors what's there, so the outline's soft edge keeps its coverage (a plain fill would
   // give it a second coat where the head's edge meets the outline).
@@ -409,7 +413,8 @@ function drawCoatMarks(ctx, seatX, seatY, head, p, coat) {
       const q = coatMarkPoint(m.p[i], m.p[i + 1], m.h, m.s, coat, seatX, seatY, head, p);
       if (i === 0) g.moveTo(q.x, q.y); else g.lineTo(q.x, q.y);
     }
-    const color = hex(parseInt(m.c.slice(1), 16), m.a);
+    const rgb = parseInt(m.c.slice(1), 16);
+    const color = rgb === furMark ? css([fur[0], fur[1], fur[2], fur[3] * m.a]) : hex(rgb, m.a);
     if (m.w === 0) { g.closePath(); g.fillStyle = color; g.fill(); }
     else { g.strokeStyle = color; g.lineWidth = m.w; g.lineCap = "round"; g.lineJoin = "round"; g.stroke(); }
   }
