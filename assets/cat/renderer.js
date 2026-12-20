@@ -140,7 +140,12 @@ function drawTail(ctx, p, coat) {
       const len = Math.max(0.001, Math.hypot(d.x, d.y)), nx = (-d.y / len) * 5.5, ny = (d.x / len) * 5.5;
       upper.push({ x: q.x - nx, y: q.y - ny }); lower.push({ x: q.x + nx, y: q.y + ny });
     }
-    LOOK.drawBending(ctx, "tail", new LimbGrid(upper, lower, 5.5));
+    // A whole-tail fill is the tail's own stroke in its color: the clip's soft edge alone would reach a little past the
+    // drawn tail's (a faint fringe round its tip).
+    LOOK.drawBending(ctx, "tail", new LimbGrid(upper, lower, 5.5), (color) => {
+      ctx.strokeStyle = color; ctx.lineWidth = 11; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(root.x, root.y); ctx.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, tip.x, tip.y); ctx.stroke();
+    });
     ctx.restore();
   }
   if (edge && !under) { ctx.beginPath(); strokeOutline(ctx, [root, c1, c2, tip], 5.5); strokeEdge(ctx, edge); }
@@ -473,14 +478,14 @@ function trimmedQuad(ctx, p0, p1, p2, trim) {
 }
 
 // ---- The front arms' colors ----
-// An arm grows out of the chest in two layers, each fading in from see-through over its own share of the arm, from the
-// chest down: first the chest's own color (it covers a look's belly paint behind the arm), then the coat's arm color
-// (the Shorthair's gray, the Orange & white's orange, the Siamese's mocha, darkening to its point by the paw). A "soft"
-// fade is 0.9 of the way at 57% of it. Moving arms fade sooner, so an arm reaching for the mouse is solid where it
-// leaves the chest. (Tuned by the user on a test page, 2026-12-20.)
+// An arm grows out of the chest, fading in from see-through over a share of the arm from the chest down: the chest's own
+// color (it covers a look's belly paint behind the arm), or, on an arm with a look's paint, the arm and its paint
+// together (armLayer); one fade for every cat. The Siamese's mocha fades in over its latte chest, darkening to its point
+// by the paw. A "soft" fade is 0.9 of the way at 57% of it. Moving arms fade sooner, so an arm reaching for the mouse is
+// solid where it leaves the chest. (Tuned by the user on a test page, 2026-12-20.)
 const ARM_FADES = {
-  sitting: { chest: [0, 0.40, true], coat: [0.06, 0.47, true], siamese: [0.05, 0.52] },
-  moving: { chest: [0, 0.20], coat: [0, 0.35], siamese: [0.16, 0.49] },
+  sitting: { chest: [0, 0.40, true], siamese: [0.05, 0.52] },
+  moving: { chest: [0, 0.20], siamese: [0.16, 0.49] },
 };
 function fadeIn(g, color, [start, end, soft]) {
   g.addColorStop(0, css(color, 0)); g.addColorStop(start, css(color, 0));

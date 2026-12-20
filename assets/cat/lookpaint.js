@@ -137,12 +137,17 @@ export class LookPaint {
   }
 
   /** A leg or the tail: every point moved onto the bent shape. The caller clips when `needsClip` says so. */
-  drawBending(ctx, part, grid) { this.drawMapped(ctx, part, (u, v) => grid.map(u, v)); }
+  drawBending(ctx, part, grid, fillWhole) { this.drawMapped(ctx, part, (u, v) => grid.map(u, v), fillWhole); }
 
-  /** The head, a leg or the tail: every grid point moved by `map` (canvas points), this frame. */
-  drawMapped(ctx, part, map) {
+  /** The head, a leg or the tail: every grid point moved by `map` (canvas points), this frame. A whole-part fill fills
+   *  the caller's clip, or calls `fillWhole(color)` to draw the part itself in that color. */
+  drawMapped(ctx, part, map, fillWhole) {
     for (const piece of this.pieces[part] || []) {
-      if (piece.whole) { ctx.fillStyle = piece.color; ctx.fillRect(-1000, -1000, 3000, 3000); continue; }   // inside the caller's clip
+      if (piece.whole) {   // inside the caller's clip
+        if (fillWhole) fillWhole(piece.color);
+        else { ctx.fillStyle = piece.color; ctx.fillRect(-1000, -1000, 3000, 3000); }
+        continue;
+      }
       const path = new Path2D();
       for (const ring of piece.rings) {
         ring.forEach((g, i) => { const q = map(g[0], g[1]); if (i) path.lineTo(q.x, q.y); else path.moveTo(q.x, q.y); });
