@@ -652,7 +652,8 @@ function strokeToeEnd(ctx, end, angle, pawR) {
   ctx.restore();
 }
 
-function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAlpha, coat, coverOutline = 0, palm = 0, lookParts = null) {
+// `frontArm`: a front arm (fillArm's two layers, the sitting legs' lines); otherwise the hind leg, as it was.
+function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAlpha, coat, coverOutline = 0, palm = 0, lookParts = null, frontArm = false) {
   const steps = 14, L = [], R = [];
   for (let i = 0; i <= steps; i++) {
     const t = i / steps, q = quadPoint(start, control, end, t), tan = quadTangent(start, control, end, t);
@@ -693,10 +694,17 @@ function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAl
   };
 
   ctx.save();
-  // The arm's colors fading in from the chest (see fillArm).
-  ctx.save(); ctx.clip(limb); fillArm(ctx, coat, ARM_FADES.moving, [start.x, start.y, end.x, end.y]); ctx.restore();
+  // A front arm's colors fade in from the chest (see fillArm).
+  if (frontArm) { ctx.save(); ctx.clip(limb); fillArm(ctx, coat, ARM_FADES.moving, [start.x, start.y, end.x, end.y]); ctx.restore(); }
   if (coat !== "siamese") {
     if (patterned(coat)) {
+      if (!frontArm) {
+        ctx.save(); ctx.clip(limb);
+        const g = ctx.createLinearGradient(start.x, start.y, end.x, end.y);
+        // Fade in from the body, so the leg grows out of whatever fur is behind it.
+        g.addColorStop(0, css(limbColor(coat), 0)); g.addColorStop(0.24, css(limbColor(coat))); g.addColorStop(1, css(limbColor(coat)));
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320); ctx.restore();
+      }
       const first = Math.floor(steps * 0.72);
       ctx.beginPath(); ctx.moveTo(L[first].x, L[first].y);
       for (let i = first + 1; i < L.length; i++) ctx.lineTo(L[i].x, L[i].y);
@@ -704,13 +712,20 @@ function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAl
       ctx.closePath(); ctx.fillStyle = css(pawColor(coat)); ctx.fill();
       paw(); ctx.fill();
     } else {
-      ctx.fillStyle = css(limbColor(coat)); paw(); ctx.fill();
+      ctx.fillStyle = css(limbColor(coat)); if (!frontArm) ctx.fill(limb); paw(); ctx.fill();
     }
     paintLook();
   } else {
+    if (!frontArm) {
+      ctx.save(); ctx.clip(limb);
+      const g = ctx.createLinearGradient(start.x, start.y, end.x, end.y);
+      g.addColorStop(0, css(siameseBody(), 0)); g.addColorStop(0.16, css(siameseBody())); g.addColorStop(0.48, css(S_MOCHA)); g.addColorStop(0.78, css(S_POINT)); g.addColorStop(1, css(S_POINT));
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320); ctx.restore();
+    }
     ctx.fillStyle = css(S_POINT); paw(); ctx.fill();
     paintLook();
-    ctx.strokeStyle = css(siameseLine(0.62)); ctx.lineWidth = 1.45; ctx.lineCap = "round"; ctx.lineJoin = "round";   // as the sitting legs'
+    // A front arm's lines are the sitting legs'.
+    ctx.strokeStyle = css(siameseLine(frontArm ? 0.62 : 0.72)); ctx.lineWidth = frontArm ? 1.45 : 1.25; ctx.lineCap = "round"; ctx.lineJoin = "round";
     const outer = outlineLeft ? R : L;
     ctx.beginPath(); ctx.moveTo(outer[3].x, outer[3].y);
     for (let i = 4; i < outer.length - 1; i++) ctx.lineTo(outer[i].x, outer[i].y);
@@ -719,7 +734,8 @@ function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAl
   // The arm's outer edge, as on the Siamese: the second line along the arm, like the first one.
   if (coat !== "siamese") {
     const outer = outlineLeft ? R : L;
-    ctx.strokeStyle = css(creaseColor(coat)); ctx.lineWidth = 1.45; ctx.lineCap = "round"; ctx.lineJoin = "round";   // as the sitting legs'
+    ctx.strokeStyle = frontArm ? css(creaseColor(coat)) : css(creaseColor(coat), outlineAlpha * 0.9);
+    ctx.lineWidth = frontArm ? 1.45 : 1.35; ctx.lineCap = "round"; ctx.lineJoin = "round";
     ctx.beginPath(); ctx.moveTo(outer[3].x, outer[3].y);
     for (let i = 4; i < outer.length - 1; i++) ctx.lineTo(outer[i].x, outer[i].y);
     ctx.stroke();
@@ -763,8 +779,9 @@ function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAl
     }
   }
   const edge = outlineLeft ? L : R;
-  ctx.strokeStyle = coat === "siamese" ? css(siameseLine(0.62)) : css(creaseColor(coat));   // the sitting legs' lines
-  ctx.lineWidth = 1.45; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.strokeStyle = frontArm ? (coat === "siamese" ? css(siameseLine(0.62)) : css(creaseColor(coat)))
+    : coat === "siamese" ? css(siameseLine(outlineAlpha * 0.78)) : css(creaseColor(coat), outlineAlpha * 0.9);
+  ctx.lineWidth = frontArm ? 1.45 : 1.35; ctx.lineCap = "round"; ctx.lineJoin = "round";
   const endIdx = Math.floor((edge.length - 1) * 0.68);
   ctx.beginPath(); ctx.moveTo(edge[2].x, edge[2].y);
   for (let i = 3; i <= endIdx; i++) ctx.lineTo(edge[i].x, edge[i].y);
@@ -859,17 +876,17 @@ function drawFrontPaws(ctx, seatX, seatY, breath, p, coat) {
   // A raised arm starts partway up from the chest (shorter forearm) and out toward the side (room for the face).
   const root = (sh, paw, sign) => ({ x: sh.x + (paw.x - sh.x) * 0.32 * cover + sign * 12 * cover, y: sh.y + (paw.y - sh.y) * 0.32 * cover });
   const lr = root(ls, lPos, -1), rr = root(rs, rPos, 1);
-  const [leftSits, rightSits] = frontLegsSitting(p);   // the belly paint's holes use the same test
+  const [leftSits, rightSits] = frontLegsSitting(p);
   if (leftSits) drawIdleLeg(ctx, idleLegTop(seatX, seatY, -1), idleLegBottom(seatX, seatY, -1), true, coat);
   else drawLimb(ctx, lr, elbow({ x: (ls.x + lPos.x) / 2 - (p.leftPawOnMouse ? 8 : 4), y: (ls.y + lPos.y) / 2 - 6 }, lr, lPos, -1), lPos, armW, pawW, false, 0.78, coat, cover, 0,
-                { front: "leftArmFront", back: "leftArmBack", innerIsLeftEdge: false });
+                { front: "leftArmFront", back: "leftArmBack", innerIsLeftEdge: false }, true);
   if (rightSits) drawIdleLeg(ctx, idleLegTop(seatX, seatY, 1), idleLegBottom(seatX, seatY, 1), false, coat);
   else {
     // Waving: the palm turns to the viewer as the paw rises (0 at rest, 1 raised; physics.js's wave raises the paw
     // to y = 146).
     const raised = mayWave(p) && cover < 0.01 ? clamp((RIGHT_PAW_REST.y - rPos.y) / (RIGHT_PAW_REST.y - 146), 0, 1) : 0;
     drawLimb(ctx, rr, elbow({ x: (rs.x + rPos.x) / 2 + 4, y: (rs.y + rPos.y) / 2 - 6 }, rr, rPos, 1), rPos, armW, pawW, true, 0.78, coat, cover,
-             smoothstep(0.35, 0.85, raised), { front: "rightArmFront", back: "rightArmBack", innerIsLeftEdge: true });
+             smoothstep(0.35, 0.85, raised), { front: "rightArmFront", back: "rightArmBack", innerIsLeftEdge: true }, true);
   }
 }
 
