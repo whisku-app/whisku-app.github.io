@@ -3,6 +3,8 @@
 // prints what `Whisku --look-check` prints, byte for byte. The rules are in the app repo's docs/look-format.md.
 // Whisku is GPL-3.0 (© 2026 mmccqq). https://github.com/whisku-app/whisku
 
+import { BUILTIN_LOOKS } from "./builtinlooks.js";
+
 export const PARTS = ["head", "leftEar", "rightEar", "belly", "back", "leftArmFront", "leftArmBack", "rightArmFront",
   "rightArmBack", "leftHindFront", "leftHindBack", "rightHindFront", "rightHindBack", "tail"];
 // "blank": the black cat's shape with its own colors (BASE_COLORS in lookpaint.js), a cat to paint from scratch.
@@ -97,7 +99,13 @@ export function wholeFill(shape, part) {
   const us = [...new Set(shape.points.map((q) => centi(q[0])))].sort((a, b) => a - b);
   const vs = [...new Set(shape.points.map((q) => centi(q[1])))].sort((a, b) => a - b);
   const corners = new Set(shape.points.map((q) => centi(q[0]) + "," + centi(q[1])));
-  return us.length === 2 && vs.length === 2 && corners.size === 4 && us[0] <= 0 && us[1] >= 10000 && vs[0] <= 0 && vs[1] >= 10000;
+  // Corners in order round the rectangle: each one shares u or v with the next (not a bow tie).
+  const inOrder = shape.points.every((a, i) => {
+    const b = shape.points[(i + 1) % 4];
+    return centi(a[0]) === centi(b[0]) || centi(a[1]) === centi(b[1]);
+  });
+  return us.length === 2 && vs.length === 2 && corners.size === 4 && inOrder
+    && us[0] <= 0 && us[1] >= 10000 && vs[0] <= 0 && vs[1] >= 10000;
 }
 
 /** Points a ring (closed) or line is drawn with. Where `split`, every edge is cut into `pieces` (on the head, by its
@@ -158,18 +166,32 @@ export function areaText(doubled) {
   return `${(tenths - (tenths % 10)) / 10}.${tenths % 10}`;
 }
 
-/** A part's numbers, as `--look-check` prints them, and whether they're within its limits. */
-export function partSummary(part, shapes) {
+/** A part's numbers, as `--look-check` prints them, and whether they're within its limits. `underneath`: the base
+ *  cat's own paint on this part (builtinLook), drawn under the shapes and counted with them. */
+export function partSummary(part, shapes, underneath = []) {
   const info = PART_INFO[part];
-  let drawn = 0;
+  let drawn = 0, baseDrawn = 0;
   for (const s of shapes) drawn += shapeCost(s, part);
-  const doubled = partDoubleArea(shapes);
+  for (const s of underneath) baseDrawn += shapeCost(s, part);
+  const baseDoubled = partDoubleArea(underneath), doubled = partDoubleArea(shapes) + baseDoubled;
   return {
     shapes: shapes.length, suggestedShapes: info.suggestedShapes,
-    drawnPoints: drawn, maxDrawnPoints: info.maxDrawnPoints,
+    drawnPoints: drawn + baseDrawn, maxDrawnPoints: info.maxDrawnPoints,
     doubleArea: doubled, area: areaText(doubled), maxArea: LIMITS.areaPerPart,
-    fits: drawn <= info.maxDrawnPoints && doubled <= LIMITS.areaPerPart * 20000,
+    baseShapes: underneath.length, baseDrawnPoints: baseDrawn, baseDoubleArea: baseDoubled, baseArea: areaText(baseDoubled),
+    fits: drawn + baseDrawn <= info.maxDrawnPoints && doubled <= LIMITS.areaPerPart * 20000,
   };
+}
+
+// The built-in Shorthair and Orange & white as looks (fur + paint, base black; builtinlooks.js, generated with the apps'
+// files), read once when first needed. A look on either base gets their paint under its own, and the two count together
+// toward the limits.
+let builtinRead = null;
+/** The Shorthair's or the Orange & white's built-in look (as readLook gives it), or null for the other bases. */
+export function builtinLook(base) {
+  if (!BUILTIN_LOOKS[base]) return null;
+  builtinRead ||= Object.fromEntries(Object.entries(BUILTIN_LOOKS).map(([k, v]) => [k, readLook(new TextEncoder().encode(JSON.stringify(v))).look]));
+  return builtinRead[base];
 }
 
 // MARK: Names, colors, numbers in messages
@@ -585,15 +607,19 @@ class Checker {
           }
           const shapes = [];
           value.forEach((item, index) => { const s = this.shape(item, `${path}[${index}]`); if (s) shapes.push(s); });
-          // Counted on the shapes without errors (the others are refused anyway).
-          const sum = partSummary(key, shapes);
+          // Counted on the shapes without errors (the others are refused anyway), with the base cat's own paint (the
+          // Shorthair's, the Orange & white's) drawn under them.
+          const underneath = (base !== "black" && builtinLook(base)?.parts[key]) || [];
+          const sum = partSummary(key, shapes, underneath);
           if (sum.drawnPoints > info.maxDrawnPoints) {
-            this.error("limit-points", path, `is drawn with ${sum.drawnPoints} points (at most ${info.maxDrawnPoints}; `
+            const withBase = sum.baseDrawnPoints > 0 ? `, ${sum.baseDrawnPoints} of them the base cat's own pattern` : "";
+            this.error("limit-points", path, `is drawn with ${sum.drawnPoints} points${withBase} (at most ${info.maxDrawnPoints}; `
               + "smooth curves, strokes, and every edge on the head, legs and the tail take a point per 3 cat units, "
               + "and a stroke's points count 6 times)");
           }
           if (sum.doubleArea > LIMITS.areaPerPart * 2 * 10000) {
-            this.error("limit-area", path, `paints an area of ${sum.area} (at most ${LIMITS.areaPerPart}, `
+            const withBase = sum.baseDoubleArea > 0 ? `, ${sum.baseArea} of it the base cat's own pattern` : "";
+            this.error("limit-area", path, `paints an area of ${sum.area}${withBase} (at most ${LIMITS.areaPerPart}, `
               + "1.5 times the part's grid; holes count too)");
           }
           if (value.length && !info.shown) this.note("hidden-part", path, "no pose shows this part yet; it's kept for later poses");
@@ -804,9 +830,11 @@ export function checkOutput(input, size) {
     for (const part of PARTS) {
       const shapes = look.parts[part];
       if (!shapes || !shapes.length) continue;
-      const s = partSummary(part, shapes);
+      // With the base cat's own pattern drawn under it (the Shorthair's, the Orange & white's), as checked.
+      const s = partSummary(part, shapes, builtinLook(look.base)?.parts[part] || []);
+      const withBase = s.baseShapes ? ` (the base cat's own pattern: ${s.baseDrawnPoints} points, area ${s.baseArea})` : "";
       lines.push(`  ${part}: ${s.shapes} ${s.shapes === 1 ? "shape" : "shapes"}, ${s.drawnPoints} of ${s.maxDrawnPoints} drawn points, `
-        + `area ${s.area} of ${s.maxArea}`);
+        + `area ${s.area} of ${s.maxArea}${withBase}`);
     }
     lines.push(...problemLines(problems));
     return { text: lines.join("\n") + "\n", exitCode: 0 };

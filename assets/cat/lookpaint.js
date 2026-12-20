@@ -3,8 +3,7 @@
 // and ears with one affine transform each, the head point by point as a ball that turns (headBall), legs and the tail
 // point by point along their bent shape.
 
-import { centi, pieces, headPieces, wholeFill, PART_INFO, HEAD_BALL, headBallPoint, readLook } from "./lookfile.js";
-import { BUILTIN_LOOKS } from "./builtinlooks.js";
+import { centi, pieces, headPieces, wholeFill, PART_INFO, HEAD_BALL, headBallPoint, builtinLook } from "./lookfile.js";
 export { HEAD_BALL, headBallPoint };
 
 const COATS = { black: "classicBlack", siamese: "siamese", shorthair: "shorthair", orangeWhite: "orangeWhite", blank: "classicBlack" };
@@ -14,18 +13,11 @@ export const BASE_COLORS = { blank: { fur: "#FFFFFF", whiskers: "#8A8F96", outli
 const rgbaOf = (hex) => ({ r: parseInt(hex.slice(1, 3), 16), g: parseInt(hex.slice(3, 5), 16), b: parseInt(hex.slice(5, 7), 16), a: 255 });
 const toRGBA = (c) => [c.r / 255, c.g / 255, c.b / 255, c.a / 255];
 
-// The built-in Shorthair and Orange & white are looks (fur + paint; builtinlooks.js, generated with the apps' files),
-// read once when first needed.
-let builtinRead = null;
-function builtinLook(base) {
-  if (!BUILTIN_LOOKS[base]) return null;
-  builtinRead ||= Object.fromEntries(Object.entries(BUILTIN_LOOKS).map(([k, v]) => [k, readLook(new TextEncoder().encode(JSON.stringify(v))).look]));
-  return builtinRead[base];
-}
+// The built-in Shorthair and Orange & white are looks (lookfile.js builtinLook).
 const builtinPaints = {};
 /** The Shorthair's or the Orange & white's built-in look as a LookPaint (kept), or null for the other cats. */
 export function builtinPaint(coat) {
-  if (!BUILTIN_LOOKS[coat]) return null;
+  if (!builtinLook(coat)) return null;
   if (!builtinPaints[coat]) { const paint = new LookPaint(builtinLook(coat)); paint.baseCoat = coat; builtinPaints[coat] = paint; }
   return builtinPaints[coat];
 }
