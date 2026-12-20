@@ -504,6 +504,14 @@ function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
   if (rightPawTucked) { ctx.beginPath(); ellipse(ctx, 18, 3, 17, 11); ctx.fill(); }
   if (LOOK && LOOK.pawPieces.length) {
     ctx.save();
+    const legs = sittingLegOutlines(p, seatX, seatY);
+    if (legs.length) {   // the sitting front legs are in front of the toes too (body units here: only round the paws, a small clip)
+      const c = Math.cos(bTilt), s = Math.sin(bTilt);
+      const toBody = (q) => { const dx = q.x - seatX, dy = q.y - seatY; return { x: (dx * c + dy * s) / sx, y: (dy * c - dx * s) / sy }; };
+      ctx.beginPath(); ctx.rect(-60, -12, 120, 34);
+      for (const ring of legs) traceRing(ctx, ring.map(toBody));
+      ctx.clip("evenodd");
+    }
     ctx.beginPath();
     for (const [i, paw] of TUCKED_PAWS.entries()) if (i === 0 || rightPawTucked) { ctx.moveTo(paw.x + paw.w, paw.y + paw.h / 2); ellipse(ctx, paw.x, paw.y, paw.w, paw.h); }
     ctx.clip();
@@ -527,16 +535,51 @@ function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
     ctx.restore();
   }
 }
+// ---- The front legs drawn sitting ----
+// drawFrontPaws draws a front leg sitting (drawIdleLeg) while its paw rests and isn't typing or on the mouse; otherwise
+// it's a moving arm (drawLimb), filled over the body.
+function frontLegsSitting(p) {
+  const lPos = p.leftPaw.point, rPos = p.rightPaw.point;
+  return [Math.hypot(lPos.x - 164, lPos.y - 235) < 6 && !p.leftPawOnMouse && !p.leftPawTyping,
+          Math.hypot(rPos.x - 204, rPos.y - 235) < 6 && !p.rightPawTyping];
+}
+const idleLegTop = (seatX, seatY, sign) => ({ x: seatX + sign * 18, y: seatY - 30 });
+const idleLegBottom = (seatX, seatY, sign) => ({ x: seatX + sign * 16, y: seatY + 12 });
+// A sitting leg's two lines (drawIdleLeg strokes them) lean from the shoulder to the paw and aren't centered on it:
+// sampled, they bound the leg's own colors, a look's paint on the leg, and the hole the belly paint leaves behind it.
+function idleLegEdges(top, bottom, sign) {
+  const midY = (top.y + bottom.y) / 2, inner = [], outer = [];
+  for (let i = 0; i <= 8; i++) {
+    const t = i / 8;
+    outer.push(quadPoint({ x: top.x + sign * 8.5, y: top.y }, { x: top.x + sign * 9.5, y: midY }, { x: bottom.x + sign * 7.5, y: bottom.y - 1 }, t));
+    inner.push(quadPoint({ x: top.x - sign * 7, y: top.y + 4 }, { x: top.x - sign * 6.5, y: midY }, { x: bottom.x - sign * 6, y: bottom.y - 1 }, t));
+  }
+  return { inner, outer };
+}
+// The space between the lines, running on straight down to `downTo`.
+const idleLegOutline = (e, downTo) => [...e.outer, { x: e.outer[8].x, y: downTo }, { x: e.inner[8].x, y: downTo }, ...e.inner.slice().reverse()];
+// The sitting legs' outlines (canvas points), down into their paws: they're in front of the belly, so its paint goes
+// round them.
+function sittingLegOutlines(p, seatX, seatY) {
+  const sits = frontLegsSitting(p), out = [];
+  for (const [i, sign] of [[0, -1], [1, 1]]) {
+    if (sits[i]) out.push(idleLegOutline(idleLegEdges(idleLegTop(seatX, seatY, sign), idleLegBottom(seatX, seatY, sign), sign), seatY + 12 + 6));
+  }
+  return out;
+}
+const traceRing = (ctx, ring) => { ring.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y))); ctx.closePath(); };
+
 // A look's belly and head paint (the caller has clipped to the silhouette). The belly moves with the body, and its chest
 // turns a little with the head (chestTurn);
 // the head paint lies on the head ball (lookpaint.js headBall), which turns with the head like the eyes.
 function drawLookBody(ctx, seatX, seatY, head, p) {
   if (LOOK.has("belly")) {
     const sy = p.bodySquash.value, sx = 1 + (1 - sy) * 0.55, c = Math.cos(p.bodyTilt.value), s = Math.sin(p.bodyTilt.value);
-    // The head covers the body: belly paint goes round the head ball, not over it.
+    // The head and the sitting front legs cover the body: belly paint goes round them, not over them.
     ctx.save();
     ctx.beginPath(); ctx.rect(-1000, -1000, 3000, 3000);
     LookPaint.addHeadCover(ctx, head, p.headYaw.value * 0.5, p.headPitch.value * 0.36, p.headTilt.value);
+    for (const ring of sittingLegOutlines(p, seatX, seatY)) traceRing(ctx, ring);
     ctx.clip("evenodd");
     const m = [sx * c, sx * s, -sy * s, sy * c, seatX, seatY], shift = p.headYaw.value * CHEST_TURN;
     if (shift === 0) LOOK.drawRigid(ctx, "belly", m);
@@ -725,16 +768,10 @@ function drawLimb(ctx, start, control, end, startW, endW, outlineLeft, outlineAl
 
 function drawIdleLeg(ctx, top, bottom, isLeft, coat) {
   const sign = isLeft ? -1 : 1;
-  // The leg's two lines (drawn last) lean from the shoulder to the paw and aren't centered on it: the leg's own colors
-  // and a look's paint lie between them, with the lines running on straight down into the paw.
-  const midY = (top.y + bottom.y) / 2, inner = [], outer = [];
-  for (let i = 0; i <= 8; i++) {
-    const t = i / 8;
-    outer.push(quadPoint({ x: top.x + sign * 8.5, y: top.y }, { x: top.x + sign * 9.5, y: midY }, { x: bottom.x + sign * 7.5, y: bottom.y - 1 }, t));
-    inner.push(quadPoint({ x: top.x - sign * 7, y: top.y + 4 }, { x: top.x - sign * 6.5, y: midY }, { x: bottom.x - sign * 6, y: bottom.y - 1 }, t));
-  }
-  const between = (downTo) => [...outer, { x: outer[8].x, y: downTo }, { x: inner[8].x, y: downTo }, ...inner.slice().reverse()];
-  const trace = (pts) => { pts.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y))); ctx.closePath(); };
+  // The leg's own colors and a look's paint lie between its two lines (drawn last), running on down into the paw.
+  const edges = idleLegEdges(top, bottom, sign), { inner, outer } = edges;
+  const between = (downTo) => idleLegOutline(edges, downTo);
+  const trace = (pts) => traceRing(ctx, pts);
   ctx.save();
   if (coat === "siamese") {
     ctx.save(); ctx.beginPath(); trace(between(bottom.y + 6)); ctx.clip();
@@ -785,7 +822,6 @@ function drawIdleLeg(ctx, top, bottom, isLeft, coat) {
 
 function drawFrontPaws(ctx, seatX, seatY, breath, p, coat) {
   const lPos = p.leftPaw.point, rPos = p.rightPaw.point;
-  const lDist = Math.hypot(lPos.x - 164, lPos.y - 235), rDist = Math.hypot(rPos.x - 204, rPos.y - 235);
   const shoulder = (x) => {
     const sy = p.bodySquash.value, sx = 1 + (1 - sy) * 0.55, c = Math.cos(p.bodyTilt.value), s = Math.sin(p.bodyTilt.value);
     const faceBottom = 126 + p.headOffsetY.value + p.headPitch.value * 4.8 + breath * 1.1 + 52;
@@ -803,10 +839,11 @@ function drawFrontPaws(ctx, seatX, seatY, breath, p, coat) {
   // A raised arm starts partway up from the chest (shorter forearm) and out toward the side (room for the face).
   const root = (sh, paw, sign) => ({ x: sh.x + (paw.x - sh.x) * 0.32 * cover + sign * 12 * cover, y: sh.y + (paw.y - sh.y) * 0.32 * cover });
   const lr = root(ls, lPos, -1), rr = root(rs, rPos, 1);
-  if (lDist < 6 && !p.leftPawOnMouse && !p.leftPawTyping) drawIdleLeg(ctx, { x: seatX - 18, y: seatY - 30 }, { x: seatX - 16, y: seatY + 12 }, true, coat);
+  const [leftSits, rightSits] = frontLegsSitting(p);   // the belly paint's holes use the same test
+  if (leftSits) drawIdleLeg(ctx, idleLegTop(seatX, seatY, -1), idleLegBottom(seatX, seatY, -1), true, coat);
   else drawLimb(ctx, lr, elbow({ x: (ls.x + lPos.x) / 2 - (p.leftPawOnMouse ? 8 : 4), y: (ls.y + lPos.y) / 2 - 6 }, lr, lPos, -1), lPos, armW, pawW, false, 0.78, coat, cover, 0,
                 { front: "leftArmFront", back: "leftArmBack", innerIsLeftEdge: false });
-  if (rDist < 6 && !p.rightPawTyping) drawIdleLeg(ctx, { x: seatX + 18, y: seatY - 30 }, { x: seatX + 16, y: seatY + 12 }, false, coat);
+  if (rightSits) drawIdleLeg(ctx, idleLegTop(seatX, seatY, 1), idleLegBottom(seatX, seatY, 1), false, coat);
   else {
     // Waving: the palm turns to the viewer as the paw rises (0 at rest, 1 raised; physics.js's wave raises the paw
     // to y = 146).
