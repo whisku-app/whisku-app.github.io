@@ -514,6 +514,10 @@ function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
   ctx.lineWidth = 1.3; ctx.lineCap = "round";
   ctx.beginPath(); ctx.arc(-26.5, 8.5, 7.5, 0.25, Math.PI - 0.25); ctx.stroke();
   if (p.hindFootActive.value < 0.35) { ctx.beginPath(); ctx.arc(26.5, 8.5, 7.5, 0.25, Math.PI - 0.25); ctx.stroke(); }
+  // Two toe lines in each tucked paw's curve, placed like the front paws' (in the curve's color).
+  ctx.lineWidth = 1.2; ctx.beginPath();
+  for (const x of rightPawTucked ? [-26.5, 26.5] : [-26.5]) for (const k of [-1, 1]) { ctx.moveTo(x + k * 2.55, 11.65); ctx.lineTo(x + k * 2.55, 14.5); }
+  ctx.stroke();
   ctx.restore();
   if (pawEdge && !pawsUnder) {
     ctx.save();
