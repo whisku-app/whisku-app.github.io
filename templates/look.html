@@ -48,11 +48,11 @@
           <label class="look-name"><span>{{look.name}}</span><input id="look-name" type="text" maxlength="40" autocomplete="off" spellcheck="false"></label>
           <fieldset class="look-base">
             <legend>{{look.startFrom}}</legend>
-          <label><input type="radio" name="look-base" value="black" checked> {{coat.classicBlack}}</label>
+          <label><input type="radio" name="look-base" value="blank" checked> {{look.base.blank}}</label>
+          <label><input type="radio" name="look-base" value="black"> {{coat.classicBlack}}</label>
           <label><input type="radio" name="look-base" value="siamese"> {{coat.siamese}}</label>
           <label><input type="radio" name="look-base" value="shorthair"> {{coat.shorthair}}</label>
           <label><input type="radio" name="look-base" value="orangeWhite"> {{coat.orangeWhite}}</label>
-          <label><input type="radio" name="look-base" value="blank"> {{look.base.blank}}</label>
           </fieldset>
         </div>
 

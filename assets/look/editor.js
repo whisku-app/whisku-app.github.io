@@ -43,7 +43,7 @@ function start() {
   const live = new LiveCat($("look-cat"));
 
   // ---- State ----
-  const state = { name: "", base: "black", colors: {}, tool: "brush", size: 6, mirror: true, color: 0, apart: true };
+  const state = { name: "", base: "blank", colors: {}, tool: "brush", size: 6, mirror: true, color: 0, apart: true };
   let palette = [null], paletteIndex = new Map();   // paint number → [r, g, b, a] (0–255)
   let original = {};    // part → shapes from an opened file, used until that part is painted on
   let hidden = {};      // HIDDEN parts from an opened file
@@ -720,7 +720,7 @@ function start() {
     if (!data || data.v !== 1) return false;
     try {
       state.name = typeof data.name === "string" ? [...data.name].slice(0, 40).join("") : "";
-      state.base = COATS[data.base] ? data.base : "black";
+      state.base = COATS[data.base] ? data.base : "blank";
       state.colors = data.colors && typeof data.colors === "object" ? data.colors : {};
       // Saved before Blank was a cat of its own, its colors were set ones: the same as its own now, so they go.
       for (const [key, hex] of Object.entries(BASE_COLORS[state.base] || {})) if (sameColor(state.colors[key], hex)) delete state.colors[key];
