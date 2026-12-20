@@ -600,7 +600,13 @@ function fillArm(ctx, coat, fades, line) {
     const g = ctx.createLinearGradient(line[0], line[1], line[2], line[3]);
     stops(g); ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320);
   };
-  layer((g) => fadeIn(g, chestColor(coat), fades.chest));
+  // A plain cat (no pattern, not the Siamese, opaque fur, no paint on its belly): the chest layer is the fur over the same
+  // fur, so a plain fill draws the same picture without a gradient (as the apps do; there it saves time on every frame).
+  const chest = chestColor(coat);
+  if (!patterned(coat) && coat !== "siamese" && chest[3] >= 1 && !(LOOK && LOOK.has("belly"))) {
+    ctx.fillStyle = css(chest); ctx.fillRect(0, 0, 360, 320); return;
+  }
+  layer((g) => fadeIn(g, chest, fades.chest));
   if (patterned(coat)) layer((g) => fadeIn(g, limbColor(coat), fades.coat));
   else if (coat === "siamese") layer((g) => {
     const [start, end] = fades.siamese;
