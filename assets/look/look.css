@@ -18,14 +18,17 @@
 .look-main > .look-sheet { grid-row: 1 / span 2; }
 .look-main > .look-tools { grid-column: 2; }
 .look-tools .look-label { flex-basis: 100%; }
-/* The panels stay light in both themes, so their own controls (the "Put together" box) are drawn light too. */
+/* The panels stay light in both themes, so their own controls are drawn light too. */
 .look-sheet, .look-cat { background: var(--panel); color-scheme: light; }
 .look-sheet canvas { display: block; width: 100%; aspect-ratio: 244 / 280; touch-action: none; cursor: none; }
 .look-cat canvas { display: block; width: 100%; aspect-ratio: 320 / 276; }
-.look-turn { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; padding: 12px 10px 0; font-size: 13px; color: #5c5f66; }
-.look-turn span { margin-right: 4px; font-weight: 600; }
-.look-turn .look-together { margin-left: 10px; }
-.look-turn .look-together span { margin-right: 0; font-weight: 400; }
+/* Above the sheet: the head buttons in the middle, "Turn the head" on their left, the color count of the part under the
+   pointer on their right. The row keeps its height (a long count runs on over the sheet's empty top corner), and the
+   buttons stay put however long the count is. */
+.look-turn { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: 32px; align-items: center; gap: 10px; padding: 12px 12px 0; font-size: 13px; color: #5c5f66; }
+.look-turn-label { justify-self: end; text-align: right; font-weight: 600; }
+.look-turn-buttons { display: flex; gap: 6px; }
+.look-count { justify-self: start; align-self: start; min-height: 32px; display: flex; align-items: center; line-height: 1.3; pointer-events: none; }   /* more lines grow down */
 /* :not(.btn) outweighs the general button rule below (its padding pushed the icons off center). */
 .look-page .look-turn button:not(.btn) { background: rgba(255, 255, 255, 0.85); color: #161618; border-color: rgba(0, 0, 0, 0.12); width: 32px; height: 32px; padding: 0; display: inline-grid; place-items: center; }
 .look-turn button svg { display: block; }
@@ -78,10 +81,11 @@
 .look-color-add svg { display: block; }
 .look-color .look-color-reset { padding: 0 6px !important; border: 0 !important; background: none !important; color: var(--muted) !important; font-size: 16px !important; }
 
-/* Under the sheet, on its light panel in both themes; its height is kept, so nothing moves when it fills. */
-.look-status { min-height: 36px; padding: 0 12px 12px; text-align: center; font-size: 14px; color: #5c5f66; }
-.look-status .many { display: block; margin-top: 2px; color: #6e6e73; }
-.look-status.has-many { min-height: 81px; }   /* once a part has many colors: room for the note, so the card keeps its size */
+/* A note about the part being painted (many colors, too full) floats over the sheet's empty top-right corner, so the
+   sheet never moves when it shows; painting goes on through it. */
+.look-sheet-area { position: relative; }
+.look-status { position: absolute; top: 6px; right: 1.5%; width: 27%; padding: 7px 9px; border-radius: 10px; background: rgba(255, 255, 255, 0.92); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); font-size: 12px; line-height: 1.35; color: #6e6e73; pointer-events: none; }
+.look-status[hidden] { display: none; }
 .look-status .many b { color: #8a6d00; font-weight: 600; }
 .look-status .over { color: #c0392b; font-weight: 600; }
 .look-message { font-size: 14px; color: var(--muted); }
@@ -94,6 +98,10 @@
   .look-main > .look-tools { grid-column: auto; }
   .look-cat { order: -1; max-width: 360px; justify-self: center; width: 100%; }
   .look-end { margin-left: 0; }
-  .look-status { min-height: 57px; }   /* long part names take 2 lines here: room kept, so the tools don't move */
-  .look-status.has-many { min-height: 104px; }   /* and the many-colors note up to 3 more lines (French) */
+}
+/* A narrow sheet: the count gets a row of its own under the buttons, two lines high. */
+@media (max-width: 560px) {
+  .look-turn { grid-template-columns: auto auto; grid-template-rows: 32px 34px; justify-content: center; row-gap: 6px; }
+  .look-count { grid-column: 1 / -1; justify-self: center; min-height: 0; text-align: center; }
+  .look-status { width: 30%; font-size: 11.5px; padding: 6px 7px; }
 }

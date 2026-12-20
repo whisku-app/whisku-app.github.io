@@ -15,20 +15,19 @@ export const SEAT = { x: 184, y: 226 };
 // Where the head's paint is kept: its grid at its size at rest (166 × 93), in a space of its own off the sheet.
 export const HEAD_MAP = { x: 1000, y: 0, w: 166, h: 93 };
 export const BODY_TOP = HC.y;    // the body's paint reaches up to the middle of the head (v −50); the head covers it there
-// With the head apart (the editor's default), the head and ears are shown this much higher, so the body is seen whole:
+// The head is shown apart from the body: the head and ears this much higher, so the body is seen whole:
 // its paint behind the head too. 35 points is as far below its middle as the head ever reaches, plus a gap of 7.
 export const LIFT = 42;
-// With the head apart, the ears are shown this much higher again, so they're seen whole, with the part the head covers.
+// The ears are shown this much higher again, so they're seen whole, with the part the head covers.
 // 26 points clears the head's edge under the ears' lowest corners, with a small gap.
 export const EAR_GAP = 26;
 const LEG = { w: 16, h: 60, top: 128 }, TAIL = { x: 149, y: 256, w: 70, h: 11 };
 // The paw, as in the poses: it fills the last quarter of the leg (u 76–100) and is about a quarter wider than the leg
 // (the sitting paw is 19 points wide on a 15-point leg), so paint there reaches past the leg's edges (v below 0, above 100).
 const PAW = { from: 0.76, wide: 1.26 };
-// The sheet's frame (parts apart; see setApart): 6 points past the outer paws on each side.
+// The sheet's frame, with the parts apart (reaching LIFT + EAR_GAP higher, for the ears): 6 points past the outer paws on
+// each side.
 export const BOUNDS = { x: 74, y: 20 - EAR_GAP, w: 244, h: 254 + EAR_GAP };
-/** Sets the sheet's frame for the parts apart (reaching LIFT + EAR_GAP higher, for the ears) or put together. */
-export function setApart(apart) { Object.assign(BOUNDS, apart ? { y: 20 - EAR_GAP, h: 254 + EAR_GAP } : { y: 60, h: 214 }); }
 const GROW = 6;                  // pixels paint is grown past the part's outline before tracing (1.5 points)
 
 // Only the right hind leg: it's the one that stretches out to press a key. (No pose shows the left one.)
