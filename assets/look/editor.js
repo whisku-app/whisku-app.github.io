@@ -7,7 +7,7 @@ import { CHEST_STILL, CHEST_TURN, catOutline, chestTurn, drawCatLayer, legColors
 import { BASE_COLORS, LookPaint } from "../cat/lookpaint.js";
 import { PART_INFO, LIMITS, builtinLook, centi, cleanName, doubleArea, partSummary, readLook, serializeLook, problemLines } from "../cat/lookfile.js";
 import { FONT } from "../cat/text.js";
-import { RES, MID, SEAT, BOUNDS, BODY_TOP, LIFT, SHEET_PARTS, GROW, makeParts, partAt, dab, recount, refreshLayer, rasterizeShapes } from "./sheet.js";
+import { RES, MID, HC, SEAT, BOUNDS, BODY_TOP, LIFT, SHEET_PARTS, GROW, makeParts, partAt, dab, recount, refreshLayer, rasterizeShapes } from "./sheet.js";
 import { CatView } from "./view.js";
 import { rings, simplify, colorMasks, colorOrder } from "./trace.js";
 import { LiveCat } from "./livecat.js";
@@ -530,8 +530,8 @@ function start() {
   function placeNote() {
     const el = $("look-status");
     if (el.hidden) return;
-    const area = sheet.getBoundingClientRect(), ball = $("look-turn-ball").getBoundingClientRect();
-    el.style.left = `${Math.min(ball.left + ball.width / 2 + 102 - area.left, area.width - 12 - 110)}px`;
+    const area = sheet.getBoundingClientRect(), mid = ((MID - BOUNDS.x) / BOUNDS.w) * area.width;
+    el.style.left = `${Math.min(mid + 102, area.width - 12 - 110)}px`;
     el.style.top = `${Math.max(6, $("look-count").getBoundingClientRect().bottom - area.top + 6)}px`;
   }
   function message(text, error = false) {
@@ -676,11 +676,16 @@ function start() {
     editor.querySelectorAll("[data-pose]").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
   }));
 
-  // ---- Turning the head (to paint its sides): a ball with a dot where the face points, dragged ----
+  // ---- Turning the head (to paint its sides): a ball shaped like the head, with a dot where the face points, dragged ----
   const turnStep = 0.5;   // the arrow keys: two steps reach as far as the cat ever turns
   function turnHead(hy, hp) { view.set(hy, hp); headDirty = true; renderBase(); drawSoon(); drawBall(); }
   const ball = $("look-turn-ball");
-  const DOT_REACH = 0.72;   // the dot's farthest place, as a share of the ball's radius (so it stays on the ball)
+  const DOT_REACH = 0.72;   // the dot's farthest place, as a share of the ball's radii (so it stays on the ball)
+  // It sits in the sheet's empty space right of the head: its left edge 8 points past the head's (at rest), its middle a
+  // little above the head's middle (clear of the right ear and the legs' labels).
+  const TURN_AT = { x: HC.x + 60, y: HC.y - LIFT - 6 };
+  sheet.parentElement.style.setProperty("--turn-x", `${((TURN_AT.x - BOUNDS.x) / BOUNDS.w) * 100}%`);
+  sheet.parentElement.style.setProperty("--turn-y", `${((TURN_AT.y - BOUNDS.y) / BOUNDS.h) * 100}%`);
   const DOT = 7.5;          // its radius, in CSS pixels
   const within = (x) => Math.max(-1, Math.min(1, x));
   // The turns (each −1…1) as a place on the disk and back: the square is stretched onto the disk, so its edge reaches
@@ -691,27 +696,31 @@ function start() {
     return [within((root(a + k * u) - root(a - k * u)) / 2), within((root(b + k * v) - root(b - k * v)) / 2)];
   }
   function drawBall() {
-    const dpr = window.devicePixelRatio || 1, size = ball.clientWidth || 60, c = size / 2, R = c - 2;
-    if (ball.width !== Math.round(size * dpr)) ball.width = ball.height = Math.round(size * dpr);
+    const dpr = window.devicePixelRatio || 1, w = ball.clientWidth || 84, h = ball.clientHeight || 62;
+    const cx = w / 2, cy = h / 2, rx = cx - 2, ry = cy - 2;
+    if (ball.width !== Math.round(w * dpr) || ball.height !== Math.round(h * dpr)) { ball.width = Math.round(w * dpr); ball.height = Math.round(h * dpr); }
     const g = ball.getContext("2d");
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, size, size);
-    const shade = g.createRadialGradient(c - R * 0.3, c - R * 0.35, R * 0.1, c, c, R);
+    g.clearRect(0, 0, w, h);
+    g.save(); g.translate(cx, cy); g.scale(rx, ry);   // the shading on a unit circle, stretched to the ellipse
+    const shade = g.createRadialGradient(-0.3, -0.35, 0.1, 0, 0, 1);
     shade.addColorStop(0, "#ffffff"); shade.addColorStop(0.7, "#e6ebf1"); shade.addColorStop(1, "#c3ccd7");
-    g.beginPath(); g.arc(c, c, R, 0, 2 * Math.PI); g.fillStyle = shade; g.fill();
+    g.beginPath(); g.arc(0, 0, 1, 0, 2 * Math.PI); g.fillStyle = shade; g.fill();
+    g.restore();
+    g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 2 * Math.PI);
     g.strokeStyle = "rgba(0, 0, 0, 0.18)"; g.lineWidth = 1; g.stroke();
     // Lines of longitude and latitude, turned so that where they cross in the middle (the face) is under the dot.
     const [u, v] = toDisk(view.hy, view.hp), px = u * DOT_REACH, py = v * DOT_REACH;
     const B = Math.asin(py), A = Math.asin(within(px / Math.cos(B))), cb = Math.cos(B), sb = Math.sin(B), ca = Math.cos(A), sa = Math.sin(A);
     const turned = (x, y, z) => { const y1 = y * cb + z * sb, z1 = z * cb - y * sb; return [x * ca + z1 * sa, y1, z1 * ca - x * sa]; };
-    g.save(); g.beginPath(); g.arc(c, c, R, 0, 2 * Math.PI); g.clip();
+    g.save(); g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 2 * Math.PI); g.clip();
     g.strokeStyle = "rgba(60, 72, 92, 0.28)"; g.lineWidth = 1;
     const line = (at) => {   // the front half only
       g.beginPath();
       let on = false;
       for (let i = 0; i <= 48; i++) {
         const [x, y, z] = turned(...at(i / 48));
-        if (z > 0) { if (on) g.lineTo(c + x * R, c + y * R); else g.moveTo(c + x * R, c + y * R); on = true; } else on = false;
+        if (z > 0) { if (on) g.lineTo(cx + x * rx, cy + y * ry); else g.moveTo(cx + x * rx, cy + y * ry); on = true; } else on = false;
       }
       g.stroke();
     };
@@ -724,9 +733,9 @@ function start() {
       line((t) => { const l = t * 2 * Math.PI; return [Math.cos(m) * Math.sin(l), Math.sin(m), Math.cos(m) * Math.cos(l)]; });
     }
     g.restore();
-    const dx = c + px * R, dy = c + py * R;
+    const dx = cx + px * rx, dy = cy + py * ry;
     g.strokeStyle = "rgba(10, 100, 216, 0.35)"; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(c, c); g.lineTo(dx, dy); g.stroke();
+    g.beginPath(); g.moveTo(cx, cy); g.lineTo(dx, dy); g.stroke();
     g.beginPath(); g.arc(dx + 0.8, dy + 1.2, DOT, 0, 2 * Math.PI); g.fillStyle = "rgba(0, 0, 0, 0.18)"; g.fill();
     g.beginPath(); g.arc(dx, dy, DOT, 0, 2 * Math.PI); g.fillStyle = "#0a64d8"; g.fill();
     g.strokeStyle = "#ffffff"; g.lineWidth = 2; g.stroke();
@@ -735,8 +744,8 @@ function start() {
   // it jumps there). Near the middle it snaps to front. One turn per frame.
   let nextTurn = null;
   function turnTo(e) {
-    const r = ball.getBoundingClientRect(), reach = (r.width / 2 - 2) * DOT_REACH;
-    let u = (e.clientX - drag.dx - r.left - r.width / 2) / reach, v = (e.clientY - drag.dy - r.top - r.height / 2) / reach;
+    const r = ball.getBoundingClientRect(), reachX = (r.width / 2 - 2) * DOT_REACH, reachY = (r.height / 2 - 2) * DOT_REACH;
+    let u = (e.clientX - drag.dx - r.left - r.width / 2) / reachX, v = (e.clientY - drag.dy - r.top - r.height / 2) / reachY;
     const d = Math.hypot(u, v);
     if (d > 1) { u /= d; v /= d; }
     if (d < 0.12) { u = 0; v = 0; }
@@ -747,8 +756,8 @@ function start() {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     e.preventDefault();
     ball.focus();
-    const r = ball.getBoundingClientRect(), [u, v] = toDisk(view.hy, view.hp), reach = (r.width / 2 - 2) * DOT_REACH;
-    const dotX = r.left + r.width / 2 + u * reach, dotY = r.top + r.height / 2 + v * reach;
+    const r = ball.getBoundingClientRect(), [u, v] = toDisk(view.hy, view.hp);
+    const dotX = r.left + r.width / 2 + u * (r.width / 2 - 2) * DOT_REACH, dotY = r.top + r.height / 2 + v * (r.height / 2 - 2) * DOT_REACH;
     const onDot = Math.hypot(e.clientX - dotX, e.clientY - dotY) <= DOT + 3;
     try { ball.setPointerCapture(e.pointerId); } catch { return; }   // (no active pointer: nothing to drag)
     drag = { id: e.pointerId, dx: onDot ? e.clientX - dotX : 0, dy: onDot ? e.clientY - dotY : 0 };

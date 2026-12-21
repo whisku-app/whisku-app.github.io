@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
-  <link rel="stylesheet" href="/assets/look/look.css?v=e4f4e9d358">
+  <link rel="stylesheet" href="/assets/look/look.css?v=5e4797ef64">
 </head>
 <body>
   <a class="skip" href="#main">本文へスキップ</a>
@@ -83,12 +83,15 @@
         <div class="look-main">
           <div class="look-sheet card">
             <div class="look-turn">
-              <span class="look-turn-label" aria-hidden="true">頭の向き</span>
-              <canvas class="look-turn-ball" id="look-turn-ball" tabindex="0" aria-label="頭の向き" title="ドラッグで頭の向きを変えます。ダブルクリックで正面に戻ります。"></canvas>
               <span class="look-count" id="look-count" aria-live="polite"></span>
             </div>
             <div class="look-sheet-area">
               <canvas id="look-sheet" aria-label="ここに塗ります：猫のすべてのパーツを平らに並べています"></canvas>
+              <!-- Turning the head: the ball, in the sheet's empty space right of the head (placed by editor.js). -->
+              <div class="look-turn-control">
+                <canvas class="look-turn-ball" id="look-turn-ball" tabindex="0" aria-label="頭の向き" title="ドラッグで頭の向きを変えます。ダブルクリックで正面に戻ります。"></canvas>
+                <span class="look-turn-label" aria-hidden="true">頭の向き</span>
+              </div>
               <!-- Notes about the part being painted float over the sheet's empty top corner, so the sheet never moves. -->
               <div class="look-status" id="look-status" aria-live="polite" hidden></div>
             </div>

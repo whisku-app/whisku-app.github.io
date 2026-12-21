@@ -30,16 +30,17 @@
 .look-sheet, .look-cat { background: var(--panel); color-scheme: light; }
 .look-sheet canvas { display: block; width: 100%; aspect-ratio: 244 / 280; touch-action: none; cursor: none; }
 .look-cat canvas { display: block; width: 100%; aspect-ratio: 320 / 276; }
-/* Above the sheet: the ball that turns the head right above the cat's middle (--cat-mid, set by editor.js; the ball is
-   60 px wide, 10 px apart from its neighbors), "Turn the head" on its left, the color count of the part under the
-   pointer on its right. The row keeps its height (a long count runs on over the sheet's empty top corner), and the ball
-   stays put however long the count is. */
-.look-turn { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, calc(var(--cat-mid, 50%) - 40px)) auto minmax(0, 1fr); grid-template-rows: 60px; align-items: center; column-gap: 10px; padding: 10px 0 0; font-size: 13px; color: #5c5f66; }
-.look-turn-label { justify-self: end; text-align: right; font-weight: 600; padding-left: 12px; }
-.look-sheet canvas.look-turn-ball { grid-column: 2; display: block; width: 60px; height: 60px; aspect-ratio: auto; border-radius: 50%; touch-action: none; cursor: grab; }   /* not the sheet canvas's size and cursor */
+/* Above the sheet: the color count of the part under the pointer, starting 40 px right of the cat's middle (--cat-mid,
+   set by editor.js). The row keeps its height (a long count runs on over the sheet's empty top corner). */
+.look-turn { position: relative; z-index: 1; display: flex; min-height: 32px; padding: 12px 12px 0 calc(var(--cat-mid, 50%) + 40px); font-size: 13px; color: #5c5f66; }
+/* The ball that turns the head, shaped like the head, with "Turn the head" after it: in the sheet's empty space right
+   of the head (--turn-x, --turn-y, set by editor.js), clear of the right ear and the legs' labels. */
+.look-turn-control { position: absolute; left: var(--turn-x, 70%); top: var(--turn-y, 30%); transform: translateY(-50%); max-width: calc(100% - var(--turn-x, 70%) - 8px); display: flex; align-items: center; gap: 8px; z-index: 1; }
+.look-turn-label { min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.25; color: #5c5f66; }
+.look-sheet canvas.look-turn-ball { flex: none; display: block; width: 84px; height: 62px; aspect-ratio: auto; border-radius: 50%; touch-action: none; cursor: grab; }   /* not the sheet canvas's size and cursor */
 .look-sheet canvas.look-turn-ball.dragging { cursor: grabbing; }
 .look-turn-ball:focus-visible { outline: 2px solid #0a64d8; outline-offset: 2px; }
-.look-count { grid-column: 3; justify-self: start; align-self: start; min-height: 32px; margin-top: 13px; display: flex; flex-wrap: wrap; column-gap: 0.3em; align-items: center; padding-right: 12px; line-height: 1.3; pointer-events: none; }   /* more lines grow down */
+.look-count { min-height: 32px; display: flex; flex-wrap: wrap; column-gap: 0.3em; align-items: center; line-height: 1.3; pointer-events: none; }   /* more lines grow down */
 .look-count .points { white-space: nowrap; }   /* the points stay whole: a narrow row breaks before them (long part names wrap) */
 .look-poses { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 0 10px 12px; }
 
@@ -144,11 +145,13 @@
 }
 /* A narrow sheet: the count gets a row of its own under the ball, two lines high. */
 @media (max-width: 560px) {
-  .look-turn { grid-template-rows: 60px 34px; row-gap: 6px; }
-  .look-count { grid-column: 1 / -1; justify-self: center; justify-content: center; min-height: 0; margin-top: 0; padding: 0 12px; text-align: center; }
+  .look-turn { padding-left: 12px; justify-content: center; }
+  .look-count { justify-content: center; text-align: center; }
   .look-status { font-size: 11.5px; padding: 6px 7px; }
 }
-/* Too narrow for "Turn the head" beside the ball: it says what it does on its own (its tooltip, and to screen readers). */
-@media (max-width: 410px) {   /* English needs 3 lines at 401–404 px */
+/* Too narrow for "Turn the head" beside the ball: it says what it does on its own (its tooltip, and to screen readers),
+   and it's smaller. */
+@media (max-width: 410px) {
   .look-turn-label { display: none; }
+  .look-sheet canvas.look-turn-ball { width: 72px; height: 54px; }
 }
