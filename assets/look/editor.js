@@ -508,7 +508,7 @@ function start() {
       const points = { count: summary.drawnPoints, max: summary.maxDrawnPoints };
       const colorsText = document.createElement("span"), pointsText = document.createElement("span");
       colorsText.textContent = fill(T.status, { part: partName(focus), colors }) + " ·";
-      pointsText.textContent = fill(T.points, points);
+      pointsText.className = "points"; pointsText.textContent = fill(T.points, points);
       count.append(colorsText, pointsText);
       if (over && dirty.has(focus)) {
         const o = document.createElement("span"), reason = (traced[focus] || {}).reason;

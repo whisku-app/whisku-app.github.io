@@ -16,6 +16,7 @@ export const LIMITS = Object.freeze({
   nameLength: 40,
   areaPerPart: 15000,     // grid units², 1.5 times a part's 100 × 100 grid
   strokeWeight: 6,        // a stroke's drawn points count 6 times (lines draw slowly)
+  shapePoints: 7,         // and each shape counts 7 more (each one costs a fill or a line)
   minCoordinate: -50,
   maxCoordinate: 150,
   maxStrokeWidth: 12,
@@ -31,7 +32,7 @@ export const PART_INFO = Object.freeze(Object.fromEntries(PARTS.map((part) => {
     kind,
     // No limit on shapes (colors): more than this many gets a note, as each one costs a little drawing time.
     suggestedShapes: kind === "surface" ? 6 : 3,
-    maxDrawnPoints: kind === "surface" ? 1000 : kind === "ear" ? 120 : 300,
+    maxDrawnPoints: kind === "surface" ? 500 : kind === "ear" ? 60 : 150,
     rest: Object.freeze(rest),
     // Legs and the tail bend, and head paint wraps around the head: every edge is drawn in short pieces.
     cutsEveryEdge: kind === "bending" || part === "head",
@@ -134,9 +135,9 @@ export function shapeDrawnPoints(shape, part) {
   return n;
 }
 
-/** What a shape counts toward its part's point limit: its drawn points, 6 times for a stroke. */
+/** What a shape counts toward its part's point limit: its drawn points, 6 times for a stroke, and 7 more. */
 export function shapeCost(shape, part) {
-  return shapeDrawnPoints(shape, part) * (shape.fill ? 1 : LIMITS.strokeWeight);
+  return shapeDrawnPoints(shape, part) * (shape.fill ? 1 : LIMITS.strokeWeight) + LIMITS.shapePoints;
 }
 
 /** Twice a ring's area, in 1/10,000 grid units² (the shoelace formula on hundredths; exact). */
@@ -613,9 +614,9 @@ class Checker {
           const sum = partSummary(key, shapes, underneath);
           if (sum.drawnPoints > info.maxDrawnPoints) {
             const withBase = sum.baseDrawnPoints > 0 ? `, ${sum.baseDrawnPoints} of them the base cat's own pattern` : "";
-            this.error("limit-points", path, `is drawn with ${sum.drawnPoints} points${withBase} (at most ${info.maxDrawnPoints}; `
+            this.error("limit-points", path, `counts ${sum.drawnPoints} points${withBase} (at most ${info.maxDrawnPoints}; `
               + "smooth curves, strokes, and every edge on the head, legs and the tail take a point per 3 cat units, "
-              + "and a stroke's points count 6 times)");
+              + "a stroke's points count 6 times, and each shape counts 7 more)");
           }
           if (sum.doubleArea > LIMITS.areaPerPart * 2 * 10000) {
             const withBase = sum.baseDoubleArea > 0 ? `, ${sum.baseArea} of it the base cat's own pattern` : "";
@@ -833,7 +834,7 @@ export function checkOutput(input, size) {
       // With the base cat's own pattern drawn under it (the Shorthair's, the Orange & white's), as checked.
       const s = partSummary(part, shapes, builtinLook(look.base)?.parts[part] || []);
       const withBase = s.baseShapes ? ` (the base cat's own pattern: ${s.baseDrawnPoints} points, area ${s.baseArea})` : "";
-      lines.push(`  ${part}: ${s.shapes} ${s.shapes === 1 ? "shape" : "shapes"}, ${s.drawnPoints} of ${s.maxDrawnPoints} drawn points, `
+      lines.push(`  ${part}: ${s.shapes} ${s.shapes === 1 ? "shape" : "shapes"}, ${s.drawnPoints} of ${s.maxDrawnPoints} points, `
         + `area ${s.area} of ${s.maxArea}${withBase}`);
     }
     lines.push(...problemLines(problems));

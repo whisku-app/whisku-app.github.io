@@ -278,7 +278,7 @@
   "lookjs.status": "Couleurs sur {part} : {colors}",
   "lookjs.points": "Points : {count} sur {max}",
   "lookjs.manyColors": "Trop de couleurs consomment un peu plus de processeur et de batterie.",
-  "lookjs.tooMuch": "Trop de points sur {part} : {count} sur {max}. Les longues lignes, les bords sinueux et les nombreuses petites taches en utilisent le plus.",
+  "lookjs.tooMuch": "Trop de points sur {part} : {count} sur {max}. Lignes longues, bords sinueux et petites taches coûtent le plus.",
   "lookjs.tooMuchArea": "Trop de peinture sur {part} : réduisez les taches posées dans une autre couleur, ou choisissez la couleur principale comme Pelage dans Couleurs du chat.",
   "lookjs.fixFirst": "Pour télécharger, corrigez d'abord : {parts}",
   "lookjs.saved": "{file} est téléchargé. Ajoutez-le maintenant dans Whisku : Réglages › Chat › Importer…",
