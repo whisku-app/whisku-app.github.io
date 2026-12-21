@@ -524,15 +524,19 @@ function start() {
     el.hidden = !el.childNodes.length;
     placeNote();
   }
-  // The note's left edge is 102 px right of the cat's middle (where the head buttons used to end, clear of the right
-  // ear; it leaves the note room on a narrow sheet), and its top is just under the count, which may run on over the
-  // sheet's top in some languages.
+  // The note's top is just under the count (which may run on over the sheet's top). Its left edge is 102 px right of
+  // the cat's middle (clear of the right ear; less on a narrow sheet, to leave it room), unless it would cover the ball
+  // (a narrow sheet): then it goes left of the left ear, where nothing is.
   function placeNote() {
     const el = $("look-status");
     if (el.hidden) return;
-    const area = sheet.getBoundingClientRect(), mid = ((MID - BOUNDS.x) / BOUNDS.w) * area.width;
-    el.style.left = `${Math.min(mid + 102, area.width - 12 - 110)}px`;
+    const area = sheet.getBoundingClientRect(), scale = area.width / BOUNDS.w, mid = (MID - BOUNDS.x) * scale;
     el.style.top = `${Math.max(6, $("look-count").getBoundingClientRect().bottom - area.top + 6)}px`;
+    el.style.left = `${Math.min(mid + 102, area.width - 12 - 110)}px`; el.style.right = "12px"; el.style.width = "";
+    const n = el.getBoundingClientRect(), c = $("look-turn-ball").parentElement.getBoundingClientRect();
+    if (n.bottom > c.top && n.top < c.bottom && n.right > c.left && n.left < c.right) {
+      el.style.left = "8px"; el.style.right = "auto"; el.style.width = `${Math.max(90, (MID - 38 - BOUNDS.x) * scale - 16)}px`;
+    }
   }
   function message(text, error = false) {
     const el = $("look-message");
@@ -749,7 +753,7 @@ function start() {
     const d = Math.hypot(u, v);
     if (d > 1) { u /= d; v /= d; }
     if (d < 0.12) { u = 0; v = 0; }
-    if (!nextTurn) requestAnimationFrame(() => { const [hy, hp] = nextTurn; nextTurn = null; turnHead(hy, hp); });
+    if (!nextTurn) requestAnimationFrame(() => { const t = nextTurn; nextTurn = null; if (t) turnHead(t[0], t[1]); });
     nextTurn = toSquare(u, v);
   }
   ball.addEventListener("pointerdown", (e) => {
@@ -773,7 +777,15 @@ function start() {
   };
   ball.addEventListener("pointerup", endDrag);
   ball.addEventListener("pointercancel", endDrag);
-  ball.addEventListener("dblclick", () => turnHead(0, 0));
+  ball.addEventListener("dblclick", () => { nextTurn = null; turnHead(0, 0); });   // (not the turn the clicks just asked for)
+  // "Turn the head" beside the ball only with room for it (a word or two a line), else the ball's tooltip says it.
+  const control = ball.parentElement;
+  const fitLabel = () => {
+    const area = sheet.getBoundingClientRect(), b = ball.getBoundingClientRect();
+    control.classList.toggle("no-label", area.right - 8 - (b.right + 8) < 60);
+  };
+  new ResizeObserver(() => { fitLabel(); placeNote(); }).observe(sheet);
+  fitLabel();
   drawBall();
   function turn(where) {
     if (where === "front") turnHead(0, 0);

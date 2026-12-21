@@ -32,11 +32,12 @@
 .look-cat canvas { display: block; width: 100%; aspect-ratio: 320 / 276; }
 /* Above the sheet: the color count of the part under the pointer, starting 40 px right of the cat's middle (--cat-mid,
    set by editor.js). The row keeps its height (a long count runs on over the sheet's empty top corner). */
-.look-turn { position: relative; z-index: 1; display: flex; min-height: 32px; padding: 12px 12px 0 calc(var(--cat-mid, 50%) + 40px); font-size: 13px; color: #5c5f66; }
+.look-turn { position: relative; z-index: 1; display: flex; align-items: flex-start; height: 32px; padding: 12px 12px 0 calc(var(--cat-mid, 50%) + 40px); font-size: 13px; color: #5c5f66; }
 /* The ball that turns the head, shaped like the head, with "Turn the head" after it: in the sheet's empty space right
    of the head (--turn-x, --turn-y, set by editor.js), clear of the right ear and the legs' labels. */
 .look-turn-control { position: absolute; left: var(--turn-x, 70%); top: var(--turn-y, 30%); transform: translateY(-50%); max-width: calc(100% - var(--turn-x, 70%) - 8px); display: flex; align-items: center; gap: 8px; z-index: 1; }
 .look-turn-label { min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.25; color: #5c5f66; }
+.look-turn-control.no-label .look-turn-label { display: none; }   /* too little room beside the ball (editor.js) */
 .look-sheet canvas.look-turn-ball { flex: none; display: block; width: 84px; height: 62px; aspect-ratio: auto; border-radius: 50%; touch-action: none; cursor: grab; }   /* not the sheet canvas's size and cursor */
 .look-sheet canvas.look-turn-ball.dragging { cursor: grabbing; }
 .look-turn-ball:focus-visible { outline: 2px solid #0a64d8; outline-offset: 2px; }
@@ -145,7 +146,7 @@
 }
 /* A narrow sheet: the count gets a row of its own under the ball, two lines high. */
 @media (max-width: 560px) {
-  .look-turn { padding-left: 12px; justify-content: center; }
+  .look-turn { height: 36px; padding-left: 12px; justify-content: center; }   /* room for a count of two lines */
   .look-count { justify-content: center; text-align: center; }
   .look-status { font-size: 11.5px; padding: 6px 7px; }
 }
