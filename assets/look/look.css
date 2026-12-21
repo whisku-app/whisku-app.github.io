@@ -9,15 +9,15 @@
 .look-needs { color: var(--muted); }
 .look-editor { display: grid; gap: 14px; }
 
-.look-top { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
-.look-name-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
-.look-name-row .look-name { margin-right: 6px; }
+.look-top { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; }
+.look-name-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; max-width: 100%; }
+.look-name-row .look-name { max-width: 100%; min-width: 0; }   /* on a narrow screen the field gets narrower, never past the edge */
 .look-name-row .btn { width: auto; }   /* beside Open file…, also on phones */
 .look-top .look-message { margin: 0; }
 .look-top .look-message:empty { display: none; }
 .look-name { display: flex; align-items: center; gap: 10px; font-weight: 600; }
-.look-name input { font: inherit; font-weight: 400; width: 14em; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
-.look-base { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; border: 0; margin: 0; padding: 0; }
+.look-name input { font: inherit; font-weight: 400; width: 14em; min-width: 0; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.look-base { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; border: 0; margin: 0; padding: 0; min-width: 0; max-width: 100%; }   /* a fieldset is as wide as its contents unless told otherwise */
 .look-base legend { float: left; font-weight: 600; margin-right: 6px; padding: 0; }
 .look-base label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 
@@ -30,18 +30,17 @@
 .look-sheet, .look-cat { background: var(--panel); color-scheme: light; }
 .look-sheet canvas { display: block; width: 100%; aspect-ratio: 244 / 280; touch-action: none; cursor: none; }
 .look-cat canvas { display: block; width: 100%; aspect-ratio: 320 / 276; }
-/* Above the sheet: the head buttons with their middle one (face front) right above the cat's middle (--cat-mid, set by
-   editor.js; the buttons are 184 px wide, 10 px apart from their neighbors), "Turn the head" on their left, the color
-   count of the part under the pointer on their right. The row keeps its height (a long count runs on over the sheet's
-   empty top corner), and the buttons stay put however long the count is. */
-.look-turn { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, calc(var(--cat-mid, 50%) - 102px)) auto minmax(0, 1fr); grid-template-rows: 32px; align-items: center; column-gap: 10px; padding: 12px 0 0; font-size: 13px; color: #5c5f66; }
+/* Above the sheet: the ball that turns the head right above the cat's middle (--cat-mid, set by editor.js; the ball is
+   60 px wide, 10 px apart from its neighbors), "Turn the head" on its left, the color count of the part under the
+   pointer on its right. The row keeps its height (a long count runs on over the sheet's empty top corner), and the ball
+   stays put however long the count is. */
+.look-turn { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, calc(var(--cat-mid, 50%) - 40px)) auto minmax(0, 1fr); grid-template-rows: 60px; align-items: center; column-gap: 10px; padding: 10px 0 0; font-size: 13px; color: #5c5f66; }
 .look-turn-label { justify-self: end; text-align: right; font-weight: 600; padding-left: 12px; }
-.look-turn-buttons { grid-column: 2; display: flex; gap: 6px; }
-.look-count { grid-column: 3; justify-self: start; align-self: start; min-height: 32px; display: flex; flex-wrap: wrap; column-gap: 0.3em; align-items: center; padding-right: 12px; line-height: 1.3; pointer-events: none; }   /* more lines grow down */
+.look-sheet canvas.look-turn-ball { grid-column: 2; display: block; width: 60px; height: 60px; aspect-ratio: auto; border-radius: 50%; touch-action: none; cursor: grab; }   /* not the sheet canvas's size and cursor */
+.look-sheet canvas.look-turn-ball.dragging { cursor: grabbing; }
+.look-turn-ball:focus-visible { outline: 2px solid #0a64d8; outline-offset: 2px; }
+.look-count { grid-column: 3; justify-self: start; align-self: start; min-height: 32px; margin-top: 13px; display: flex; flex-wrap: wrap; column-gap: 0.3em; align-items: center; padding-right: 12px; line-height: 1.3; pointer-events: none; }   /* more lines grow down */
 .look-count .points { white-space: nowrap; }   /* the points stay whole: a narrow row breaks before them (long part names wrap) */
-/* :not(.btn) outweighs the general button rule below (its padding pushed the icons off center). */
-.look-page .look-turn button:not(.btn) { background: rgba(255, 255, 255, 0.85); color: #161618; border-color: rgba(0, 0, 0, 0.12); width: 32px; height: 32px; padding: 0; display: inline-grid; place-items: center; }
-.look-turn button svg { display: block; }
 .look-poses { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 0 10px 12px; }
 
 .look-page button:not(.btn) {
@@ -143,13 +142,13 @@
   .look-cat { order: -1; max-width: 360px; justify-self: center; width: 100%; }
   .look-end { margin-left: 0; }
 }
-/* A narrow sheet: the count gets a row of its own under the buttons, two lines high. */
+/* A narrow sheet: the count gets a row of its own under the ball, two lines high. */
 @media (max-width: 560px) {
-  .look-turn { grid-template-rows: 32px 34px; row-gap: 6px; }
-  .look-count { grid-column: 1 / -1; justify-self: center; justify-content: center; min-height: 0; padding: 0 12px; text-align: center; }
+  .look-turn { grid-template-rows: 60px 34px; row-gap: 6px; }
+  .look-count { grid-column: 1 / -1; justify-self: center; justify-content: center; min-height: 0; margin-top: 0; padding: 0 12px; text-align: center; }
   .look-status { font-size: 11.5px; padding: 6px 7px; }
 }
-/* Too narrow for "Turn the head" beside the buttons: the buttons say what they do on their own (and to screen readers). */
+/* Too narrow for "Turn the head" beside the ball: it says what it does on its own (its tooltip, and to screen readers). */
 @media (max-width: 410px) {   /* English needs 3 lines at 401–404 px */
   .look-turn-label { display: none; }
 }

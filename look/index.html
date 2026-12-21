@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
-  <link rel="stylesheet" href="/assets/look/look.css?v=1a30506272">
+  <link rel="stylesheet" href="/assets/look/look.css?v=e4f4e9d358">
   <script>
     // Send a visitor to the page in their language: the one they picked before, or else their browser's.
     (function () {
@@ -101,13 +101,7 @@
           <div class="look-sheet card">
             <div class="look-turn">
               <span class="look-turn-label" aria-hidden="true">Turn the head</span>
-              <span class="look-turn-buttons" role="group" aria-label="Turn the head">
-                <button type="button" data-turn="left" aria-label="Turn left" title="Turn left"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M10.5 3.5 4.5 8l6 4.5z"/></svg></button>
-                <button type="button" data-turn="up" aria-label="Look up" title="Look up"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M3.5 10.5 8 4.5l4.5 6z"/></svg></button>
-                <button type="button" data-turn="front" aria-label="Face front" title="Face front"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="8" cy="8" r="3.6"/></svg></button>
-                <button type="button" data-turn="down" aria-label="Look down" title="Look down"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M3.5 5.5 8 11.5l4.5-6z"/></svg></button>
-                <button type="button" data-turn="right" aria-label="Turn right" title="Turn right"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M5.5 3.5 11.5 8l-6 4.5z"/></svg></button>
-              </span>
+              <canvas class="look-turn-ball" id="look-turn-ball" tabindex="0" aria-label="Turn the head" title="Drag to turn the head. Double-click to face front."></canvas>
               <span class="look-count" id="look-count" aria-live="polite"></span>
             </div>
             <div class="look-sheet-area">

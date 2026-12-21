@@ -10,6 +10,7 @@ import { RES, MID, HC, BOUNDS, HEAD_MAP, LIFT, EAR_GAP, withPaws } from "./sheet
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const HP = 6;   // head paint picture: pixels per cat point
+const HP_QUICK = 3;   // while the head is being turned by dragging: a quarter of the work, so it keeps up
 
 export class CatView {
   constructor(parts) {
@@ -196,19 +197,20 @@ export class CatView {
 
   /** Draws the head's paint as seen into this.headLayer (`palette[n]` = [r, g, b, a]). Placed at headBox(). Which paint
    *  pixel each picture pixel shows is worked out once per turn of the head. */
-  renderHead(palette) {
-    const p = this.parts.head, M = HEAD_MAP, box = this.headBox();
-    const w = Math.ceil(box.w * HP), h = Math.ceil(box.h * HP);
-    if (!this.headIndex) {
+  renderHead(palette, quick = false) {
+    const p = this.parts.head, M = HEAD_MAP, box = this.headBox(), res = quick ? HP_QUICK : HP;
+    const w = Math.ceil(box.w * res), h = Math.ceil(box.h * res);
+    if (!this.headIndex || this.headIndexRes !== res) {
       const idx = new Int32Array(w * h).fill(-1);
       for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
-        const g = this.pickHead(box.x + (px + 0.5) / HP, box.y + (py + 0.5) / HP);
+        const g = this.pickHead(box.x + (px + 0.5) / res, box.y + (py + 0.5) / res);
         if (!g) continue;
         const rx = Math.min(p.w - 1, Math.floor((M.x + (g[0] / 100) * M.w - p.box.x) * RES));
         const ry = Math.min(p.h - 1, Math.floor((M.y + (g[1] / 100) * M.h - p.box.y) * RES));
         idx[py * w + px] = ry * p.w + rx;
       }
       this.headIndex = idx;
+      this.headIndexRes = res;
     }
     if (this.headLayer.width !== w || this.headLayer.height !== h) { this.headLayer.width = w; this.headLayer.height = h; }
     const ctx = this.headLayer.getContext("2d"), img = ctx.createImageData(w, h), d = img.data, idx = this.headIndex;

@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
-  <link rel="stylesheet" href="/assets/look/look.css?v=1a30506272">
+  <link rel="stylesheet" href="/assets/look/look.css?v=e4f4e9d358">
 </head>
 <body>
   <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -84,13 +84,7 @@
           <div class="look-sheet card">
             <div class="look-turn">
               <span class="look-turn-label" aria-hidden="true">머리 돌리기</span>
-              <span class="look-turn-buttons" role="group" aria-label="머리 돌리기">
-                <button type="button" data-turn="left" aria-label="왼쪽으로" title="왼쪽으로"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M10.5 3.5 4.5 8l6 4.5z"/></svg></button>
-                <button type="button" data-turn="up" aria-label="위로" title="위로"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M3.5 10.5 8 4.5l4.5 6z"/></svg></button>
-                <button type="button" data-turn="front" aria-label="정면" title="정면"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="8" cy="8" r="3.6"/></svg></button>
-                <button type="button" data-turn="down" aria-label="아래로" title="아래로"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M3.5 5.5 8 11.5l4.5-6z"/></svg></button>
-                <button type="button" data-turn="right" aria-label="오른쪽으로" title="오른쪽으로"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M5.5 3.5 11.5 8l-6 4.5z"/></svg></button>
-              </span>
+              <canvas class="look-turn-ball" id="look-turn-ball" tabindex="0" aria-label="머리 돌리기" title="드래그해서 머리를 돌려요. 두 번 클릭하면 정면으로 돌아와요."></canvas>
               <span class="look-count" id="look-count" aria-live="polite"></span>
             </div>
             <div class="look-sheet-area">

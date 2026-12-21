@@ -66,13 +66,7 @@
           <div class="look-sheet card">
             <div class="look-turn">
               <span class="look-turn-label" aria-hidden="true">{{look.turnHead}}</span>
-              <span class="look-turn-buttons" role="group" aria-label="{{look.turnHead}}">
-                <button type="button" data-turn="left" aria-label="{{look.turn.left}}" title="{{look.turn.left}}"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M10.5 3.5 4.5 8l6 4.5z"/></svg></button>
-                <button type="button" data-turn="up" aria-label="{{look.turn.up}}" title="{{look.turn.up}}"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M3.5 10.5 8 4.5l4.5 6z"/></svg></button>
-                <button type="button" data-turn="front" aria-label="{{look.turn.front}}" title="{{look.turn.front}}"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="8" cy="8" r="3.6"/></svg></button>
-                <button type="button" data-turn="down" aria-label="{{look.turn.down}}" title="{{look.turn.down}}"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M3.5 5.5 8 11.5l4.5-6z"/></svg></button>
-                <button type="button" data-turn="right" aria-label="{{look.turn.right}}" title="{{look.turn.right}}"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M5.5 3.5 11.5 8l-6 4.5z"/></svg></button>
-              </span>
+              <canvas class="look-turn-ball" id="look-turn-ball" tabindex="0" aria-label="{{look.turnHead}}" title="{{look.turnBall}}"></canvas>
               <span class="look-count" id="look-count" aria-live="polite"></span>
             </div>
             <div class="look-sheet-area">
