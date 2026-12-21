@@ -911,13 +911,14 @@ function drawHeadFeatures(ctx, center, p, eye, coat) {
   const yawRad = p.headYaw.value * 0.5, pitchRad = p.headPitch.value * 0.36;
   drawEye(ctx, true, yawRad, pitchRad, p, eye, coat);
   drawEye(ctx, false, yawRad, pitchRad, p, eye, coat);
-  if (lookColor("nose") || lookColor("mouth")) drawLookNoseAndMouth(ctx, yawRad, pitchRad);
+  if (lookColor("nose") || lookColor("mouth")) drawLookNoseAndMouth(ctx, yawRad, pitchRad, p.angerLevel);
   drawWhiskers(ctx, yawRad, pitchRad, p, coat);
   ctx.restore();
 }
 
-// A look's small nose on the face below the eyes, and an "ω" mouth under it. Head-local.
-function drawLookNoseAndMouth(ctx, yawRad, pitchRad) {
+// A look's small nose on the face below the eyes, and an "ω" mouth under it (it fades out as the cat gets grumpy,
+// `anger` 0–1). Head-local.
+function drawLookNoseAndMouth(ctx, yawRad, pitchRad, anger) {
   const at = (x, y, z) => projectHead3D(x, y, z, yawRad, pitchRad);
   ctx.save();
   const nose = lookColor("nose"), mouth = lookColor("mouth");
@@ -931,9 +932,10 @@ function drawLookNoseAndMouth(ctx, yawRad, pitchRad) {
     ctx.closePath();
     ctx.fillStyle = css(nose); ctx.fill();
   }
-  if (mouth) {
+  const shown = 1 - clamp(anger, 0, 1);
+  if (mouth && shown > 0.01) {
     const l = at(-4.4, 12.4, 28.4), m = at(0, 11.2, 28.8), r = at(4.4, 12.4, 28.4);
-    ctx.strokeStyle = css(mouth); ctx.lineWidth = 1.1; ctx.lineCap = "round";
+    ctx.strokeStyle = css([mouth[0], mouth[1], mouth[2], mouth[3] * shown]); ctx.lineWidth = 1.1; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(l.x, l.y);
     ctx.quadraticCurveTo((l.x + m.x) * 0.5, l.y + 1.7, m.x, m.y);
     ctx.quadraticCurveTo((m.x + r.x) * 0.5, r.y + 1.7, r.x, r.y);
