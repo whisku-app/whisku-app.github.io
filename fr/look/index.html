@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
-  <link rel="stylesheet" href="/assets/look/look.css?v=c6731f6f33">
+  <link rel="stylesheet" href="/assets/look/look.css?v=1a30506272">
 </head>
 <body>
   <a class="skip" href="#main">Aller au contenu</a>
@@ -63,7 +63,13 @@
 
       <div class="look-editor" id="look-editor" hidden>
         <div class="look-top">
-          <label class="look-name"><span>Nom</span><input id="look-name" type="text" maxlength="40" autocomplete="off" spellcheck="false"></label>
+          <div class="look-name-row">
+            <label class="look-name"><span>Nom</span><input id="look-name" type="text" maxlength="40" autocomplete="off" spellcheck="false"></label>
+            <button type="button" id="look-open">Ouvrir un fichier…</button>
+            <input id="look-file" type="file" accept=".whiskulook,application/json" hidden>
+            <button type="button" id="look-download" class="btn btn-primary">Télécharger</button>
+          </div>
+          <p class="look-message" id="look-message" aria-live="polite"></p>
           <fieldset class="look-base">
             <legend>Partir de</legend>
           <label><input type="radio" name="look-base" value="blank" checked> Vierge</label>
@@ -135,12 +141,6 @@
               <span class="look-color" data-key="outline"><label><input type="color"><span>Traits des pattes</span></label><button type="button" class="look-color-reset" hidden aria-label="Revenir à la couleur du chat" title="Revenir à la couleur du chat">×</button></span>
               <span class="look-color" data-key="pads"><label><input type="color"><span>Coussinets</span></label><button type="button" class="look-color-reset" hidden aria-label="Revenir à la couleur du chat" title="Revenir à la couleur du chat">×</button></span>
               </div>
-            </div>
-            <div class="look-row">
-              <button type="button" id="look-open">Ouvrir un fichier…</button>
-              <input id="look-file" type="file" accept=".whiskulook,application/json" hidden>
-              <button type="button" id="look-download" class="btn btn-primary">Télécharger</button>
-              <span class="look-message" id="look-message" aria-live="polite"></span>
             </div>
           </div>
         </div>

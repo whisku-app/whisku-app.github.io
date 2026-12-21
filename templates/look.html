@@ -45,7 +45,13 @@
 
       <div class="look-editor" id="look-editor" hidden>
         <div class="look-top">
-          <label class="look-name"><span>{{look.name}}</span><input id="look-name" type="text" maxlength="40" autocomplete="off" spellcheck="false"></label>
+          <div class="look-name-row">
+            <label class="look-name"><span>{{look.name}}</span><input id="look-name" type="text" maxlength="40" autocomplete="off" spellcheck="false"></label>
+            <button type="button" id="look-open">{{look.open}}</button>
+            <input id="look-file" type="file" accept=".whiskulook,application/json" hidden>
+            <button type="button" id="look-download" class="btn btn-primary">{{look.download}}</button>
+          </div>
+          <p class="look-message" id="look-message" aria-live="polite"></p>
           <fieldset class="look-base">
             <legend>{{look.startFrom}}</legend>
           <label><input type="radio" name="look-base" value="blank" checked> {{look.base.blank}}</label>
@@ -117,12 +123,6 @@
               <span class="look-color" data-key="outline"><label><input type="color"><span>{{look.color.legLines}}</span></label><button type="button" class="look-color-reset" hidden aria-label="{{look.colorReset}}" title="{{look.colorReset}}">×</button></span>
               <span class="look-color" data-key="pads"><label><input type="color"><span>{{look.color.pads}}</span></label><button type="button" class="look-color-reset" hidden aria-label="{{look.colorReset}}" title="{{look.colorReset}}">×</button></span>
               </div>
-            </div>
-            <div class="look-row">
-              <button type="button" id="look-open">{{look.open}}</button>
-              <input id="look-file" type="file" accept=".whiskulook,application/json" hidden>
-              <button type="button" id="look-download" class="btn btn-primary">{{look.download}}</button>
-              <span class="look-message" id="look-message" aria-live="polite"></span>
             </div>
           </div>
         </div>

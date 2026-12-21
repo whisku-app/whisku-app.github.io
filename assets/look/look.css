@@ -9,7 +9,12 @@
 .look-needs { color: var(--muted); }
 .look-editor { display: grid; gap: 14px; }
 
-.look-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
+.look-top { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.look-name-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.look-name-row .look-name { margin-right: 6px; }
+.look-name-row .btn { width: auto; }   /* beside Open file…, also on phones */
+.look-top .look-message { margin: 0; }
+.look-top .look-message:empty { display: none; }
 .look-name { display: flex; align-items: center; gap: 10px; font-weight: 600; }
 .look-name input { font: inherit; font-weight: 400; width: 14em; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
 .look-base { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; border: 0; margin: 0; padding: 0; }
