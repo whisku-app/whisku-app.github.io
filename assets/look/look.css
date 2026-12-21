@@ -3,6 +3,9 @@
 .look-page { padding: 12px 0 40px; }
 .look-page h1 { font-size: clamp(2rem, 4.4vw, 3rem); margin-bottom: 8px; }
 .look-page .lede { margin-bottom: 20px; max-width: 44em; }
+/* "or make it with your own AI" in the first paragraph: bold and highlighted, a link to that section */
+.look-page .lede .look-ai-start { font-weight: 700; color: #161618; background: rgba(201, 242, 64, 0.7); border-radius: 5px; padding: 1px 5px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.look-page .lede .look-ai-start:hover { background: var(--lime); }
 .look-needs { color: var(--muted); }
 .look-editor { display: grid; gap: 14px; }
 

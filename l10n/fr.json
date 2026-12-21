@@ -213,7 +213,7 @@
   "look.meta.title": "Créer votre chat — Whisku",
   "look.meta.description": "Peignez votre propre style pour Whisku, le chat qui tape avec vous : taches, points, chaussettes et rayures. Gratuit, et tout reste dans votre navigateur.",
   "look.title": "Créer votre chat",
-  "look.lede": "Peignez sur les parties ci-dessous. Le chat porte votre peinture au fur et à mesure. Téléchargez ensuite le style et ajoutez-le dans Whisku : <span class=\"ui\">Réglages › Chat › Importer…</span> (Whisku 1.6.0 ou plus récent).",
+  "look.lede": "Peignez sur les parties ci-dessous, ou <a class=\"look-ai-start\" href=\"#look-ai\">créez-le avec votre propre IA</a>. Le chat porte votre peinture au fur et à mesure. Téléchargez ensuite le style et ajoutez-le dans Whisku : <span class=\"ui\">Réglages › Chat › Importer…</span> (Whisku 1.6.0 ou plus récent).",
   "look.needsScript": "L'éditeur a besoin de JavaScript et d'un navigateur récent.",
   "look.name": "Nom",
   "look.startFrom": "Partir de",

@@ -213,7 +213,7 @@
   "look.meta.title": "做一隻自己的貓 — Whisku",
   "look.meta.description": "為 Whisku（陪你打字的小貓）畫一套自己的造型：斑塊、斑點、白襪子和條紋。免費，一切都只在你的瀏覽器裡進行。",
   "look.title": "做一隻自己的貓",
-  "look.lede": "在下面的各個部位上塗色，貓咪會馬上穿上你畫的造型。畫好後下載，再到 Whisku 裡加入：<span class=\"ui\">設定 › 貓咪 › 匯入…</span>（需要 Whisku 1.6.0 或更新版本）。",
+  "look.lede": "在下面的各個部位上塗色，或<a class=\"look-ai-start\" href=\"#look-ai\">用你自己的 AI 來做</a>。貓咪會馬上穿上你畫的造型。畫好後下載，再到 Whisku 裡加入：<span class=\"ui\">設定 › 貓咪 › 匯入…</span>（需要 Whisku 1.6.0 或更新版本）。",
   "look.needsScript": "這個編輯器需要 JavaScript 和較新的瀏覽器。",
   "look.name": "名字",
   "look.startFrom": "從這隻貓開始",

@@ -213,7 +213,7 @@
   "look.meta.title": "自分の猫をつくる — Whisku",
   "look.meta.description": "一緒にタイピングする猫 Whisku の見た目を自分で描けます。ぶち、斑点、靴下、しま模様。無料で、すべてブラウザーの中で完結します。",
   "look.title": "自分の猫をつくる",
-  "look.lede": "下の各パーツに色を塗ると、猫がすぐにその見た目になります。描けたらダウンロードして、Whisku に追加します：<span class=\"ui\">設定 › 猫 › 読み込む…</span>（Whisku 1.6.0 以降）。",
+  "look.lede": "下の各パーツに色を塗るか、<a class=\"look-ai-start\" href=\"#look-ai\">自分の AI で作ります</a>。塗った色はすぐに猫に反映されます。できたらダウンロードして、Whisku に追加します：<span class=\"ui\">設定 › 猫 › 読み込む…</span>（Whisku 1.6.0 以降）。",
   "look.needsScript": "このエディターには JavaScript と新しめのブラウザーが必要です。",
   "look.name": "名前",
   "look.startFrom": "もとにする猫",

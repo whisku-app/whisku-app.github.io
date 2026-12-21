@@ -213,7 +213,7 @@
   "look.meta.title": "Crea tu propio gato — Whisku",
   "look.meta.description": "Pinta tu propio estilo para Whisku, el gato que escribe contigo: manchas, puntos, calcetines y rayas. Gratis, y todo se queda en tu navegador.",
   "look.title": "Crea tu propio gato",
-  "look.lede": "Pinta sobre las partes de abajo. El gato lleva tu pintura al momento. Luego descarga el estilo y añádelo en Whisku: <span class=\"ui\">Ajustes › Gato › Importar…</span> (Whisku 1.6.0 o posterior).",
+  "look.lede": "Pinta sobre las partes de abajo, o <a class=\"look-ai-start\" href=\"#look-ai\">hazlo con tu propia IA</a>. El gato lleva tu pintura al momento. Luego descarga el estilo y añádelo en Whisku: <span class=\"ui\">Ajustes › Gato › Importar…</span> (Whisku 1.6.0 o posterior).",
   "look.needsScript": "El editor necesita JavaScript y un navegador reciente.",
   "look.name": "Nombre",
   "look.startFrom": "Empezar con",
