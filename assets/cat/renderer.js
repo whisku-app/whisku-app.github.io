@@ -843,7 +843,7 @@ function drawEye(ctx, isLeft, yawRad, pitchRad, p, eye, coat) {
   ctx.save();
   ctx.translate(pr.x, pr.y); ctx.scale(fX, fY);
   if (p.coverLevel > 0.55) {   // closed while the paws cover them (a password field)
-    const face = FACE_COAT || coat, line = face === "orangeWhite" ? h4(0x6B4426) : face === "shorthair" ? h4(0x45484A) : eyeColor;
+    const line = eyeColor;   // closed eyes are lines in the eye color, on every cat (the user, 12-20)
     ctx.strokeStyle = css(line); ctx.lineWidth = 2.6; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(-10.5, 0.5); ctx.quadraticCurveTo(0, 3, 10.5, 0.5); ctx.stroke();
     ctx.restore(); return;
@@ -1025,8 +1025,8 @@ export function drawCat(ctx, p, coat, look = null) {
   LOOK = look; FACE_COAT = look ? look.baseCoat : coat;
   try { drawWholeCat(ctx, p, look ? look.coat : coat); } finally { LOOK = null; FACE_COAT = null; }
 }
-// The cat a look starts from, for its face (eye colors, the line of a closed eye): the Shorthair and the Orange & white
-// are drawn as the black cat with their look on, but keep their own eyes.
+// The cat a look starts from, for its eye colors: the Shorthair and the Orange & white are drawn as the black cat with
+// their look on, but keep their own eyes.
 let FACE_COAT = null;
 function drawWholeCat(ctx, p, coat) {
   const eye = EYES[COAT_EYES[FACE_COAT || coat]];
