@@ -259,7 +259,6 @@
   "look.open": "파일 열기…",
   "look.download": "다운로드",
   "look.privacy": "모든 작업은 브라우저 안에서만 이루어지고, 아무것도 업로드되지 않아요.",
-  "look.ai.link": "AI로 만들기 ↓",
   "look.ai.title": "내 AI로 만들기",
   "look.ai.lede": "AI 채팅(ChatGPT, Claude, Gemini…)이 외형 파일을 만들어 줄 수 있어요. 고양이 사진이나 짧은 설명만 있으면 돼요.",
   "look.ai.step1": "이 프롬프트를 복사하세요",

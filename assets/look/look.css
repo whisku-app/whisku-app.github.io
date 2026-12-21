@@ -102,7 +102,6 @@
 .look-message { font-size: 14px; color: var(--muted); }
 .look-message.error { color: #c0392b; white-space: pre-line; }
 .look-privacy { margin: 0; font-size: 13px; color: var(--muted); }
-.look-ai-jump { margin-left: auto; font-weight: 600; color: var(--accent); }
 .look-message .copy-problems { margin-left: 8px; }
 
 /* Make it with your own AI: copy a prompt into your own AI chat, which makes the look file. */

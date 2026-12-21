@@ -259,7 +259,6 @@
   "look.open": "ファイルを開く…",
   "look.download": "ダウンロード",
   "look.privacy": "すべてブラウザーの中だけで行われ、何もアップロードされません。",
-  "look.ai.link": "AI で作る ↓",
   "look.ai.title": "自分の AI で作る",
   "look.ai.lede": "AI チャット（ChatGPT、Claude、Gemini…）が見た目のファイルを作ってくれます。猫の写真か、猫についての短い説明があれば大丈夫です。",
   "look.ai.step1": "このプロンプトをコピー",
