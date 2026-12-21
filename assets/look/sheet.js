@@ -327,11 +327,18 @@ export function refreshLayer(part, palette) {
 }
 
 /** Paints a look's shapes for one part into its pixels (later shapes on top; fills even-odd, strokes by width).
- *  `colorOf(rgba)` gives the palette number for a color. */
-export function rasterizeShapes(part, shapes, colorOf) {
+ *  `colorOf(rgba)` gives the palette number for a color. A pixel holds one color, so a see-through color over paint
+ *  already there gets `over(under, rgba)`: the two mixed, as the apps draw it (the Orange & white's stripes over its
+ *  orange; the tracer puts the orange back under them). Over no paint it stays see-through: the cat's fur shows. */
+export function rasterizeShapes(part, shapes, colorOf, over) {
   part.paint.fill(0);
   for (const shape of shapes) {
-    const color = colorOf(shape.fill || shape.stroke);
+    const rgba = shape.fill || shape.stroke, color = colorOf(rgba);
+    const mixed = rgba.a < 255 && over ? new Map() : null;   // under → the mix, once each
+    const paintOver = (under) => {
+      if (!mixed.has(under)) mixed.set(under, over(under, rgba));
+      return mixed.get(under);
+    };
     const rings = [shape.points, ...(shape.holes || [])].map((r) => r.map(([u, v]) => part.fromGrid(u, v)));
     for (let py = 0; py < part.h; py++) {
       for (let px = 0; px < part.w; px++) {
@@ -355,7 +362,7 @@ export function rasterizeShapes(part, shapes, colorOf) {
             if ((ax + t * dx - x) ** 2 + (ay + t * dy - y) ** 2 <= half * half) hit = true;
           }
         }
-        if (hit) part.paint[i] = color;
+        if (hit) part.paint[i] = mixed && part.paint[i] ? paintOver(part.paint[i]) : color;
       }
     }
   }

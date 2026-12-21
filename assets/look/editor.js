@@ -728,7 +728,11 @@ function start() {
     for (const name of SHEET_PARTS) {
       const shapes = look.parts[name];
       if (!shapes || !shapes.length) continue;
-      rasterizeShapes(parts[name], shapes, (c) => colorNumber([c.r, c.g, c.b, c.a]));
+      rasterizeShapes(parts[name], shapes, (c) => colorNumber([c.r, c.g, c.b, c.a]), (under, c) => {
+        const u = palette[under], a = c.a / 255, ua = u[3] / 255, out = a + ua * (1 - a);   // c over u
+        const mix = (x, y) => Math.round((x * a + y * ua * (1 - a)) / out);
+        return colorNumber([mix(c.r, u[0]), mix(c.g, u[1]), mix(c.b, u[2]), Math.round(out * 255)]);
+      });
       refreshLayer(parts[name], palette);
       original[name] = shapes;
     }
