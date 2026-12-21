@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
-  <link rel="stylesheet" href="/assets/look/look.css?v=87e2c547be">
+  <link rel="stylesheet" href="/assets/look/look.css?v=c14377985c">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -141,12 +141,46 @@
               <input id="look-file" type="file" accept=".whiskulook,application/json" hidden>
               <button type="button" id="look-download" class="btn btn-primary">下载</button>
               <span class="look-message" id="look-message" aria-live="polite"></span>
+              <a class="look-ai-jump" href="#look-ai">用 AI 来做 ↓</a>
             </div>
           </div>
         </div>
 
         <p class="look-privacy">一切都留在你的浏览器里，不会上传任何东西。</p>
       </div>
+
+      <section class="look-ai card" id="look-ai" aria-labelledby="look-ai-title">
+        <h2 id="look-ai-title">用你自己的 AI 来做</h2>
+        <p class="look-ai-lede">你的 AI 聊天工具（ChatGPT、Claude、Gemini……）可以替你做出造型文件：给它一张猫的照片，或者用几句话描述你的猫。</p>
+        <ol class="look-ai-steps">
+          <li><div>
+            <h3>复制这段提示词</h3>
+            <div class="look-ai-prompt" id="look-ai-prompt"><span>帮我的猫做一个 Whisku 造型，做成我能下载的 .whiskulook 文件。请按照 Whisku 造型 skill 来做：https://whisku.app/look/skill.md</span>
+<span>我的猫：</span> <em>在这里描述你的猫，或者附上一张照片</em></div>
+            <div class="look-ai-row"><button type="button" class="btn btn-primary" id="look-ai-copy" hidden>复制</button><span id="look-ai-copy-note">里面带着这个 skill 的链接：你的 AI 画造型需要的规则。</span></div>
+          </div></li>
+          <li><div>
+            <h3>粘贴到你的 AI 聊天里，再加上你的猫</h3>
+            <div class="look-ai-chat" aria-hidden="true">
+              <div class="look-ai-me">帮我的猫做一个 Whisku 造型…… https://whisku.app/look/skill.md<br>我的猫：橘色虎斑，白胸口，四只白袜子。<br><span class="look-ai-photo">照片</span></div>
+              <div class="look-ai-bot">这是你的造型。下载后在 Whisku 里添加。<br><span class="look-ai-file"><span aria-hidden="true">🐱</span> Mochi.whiskulook</span></div>
+            </div>
+            <p class="look-ai-small">可以用文字描述你的猫，也可以附上照片，或者两样都给。</p>
+          </div></li>
+          <li><div>
+            <h3>下载 AI 做好的文件，添加到 Whisku</h3>
+            <p class="look-ai-small">在 Whisku 里：<span class="ui">设置 › 猫咪 › 导入…</span>，然后选这个文件。想先在猫身上看看，或者手动修改，就点上面的<b>打开文件…</b>。</p>
+            <p class="look-ai-small">如果文件有问题，Whisku 和编辑器都会告诉你是什么问题，并有一个<b>复制问题</b>按钮：把问题粘贴回你的 AI，让它改好文件。</p>
+          </div></li>
+        </ol>
+        <p class="look-ai-small look-ai-fallback" id="look-ai-fallback" hidden>你的 AI 把文件显示成了文字？ <button type="button" class="look-ai-link" id="look-ai-paste-open">粘贴到这里</button></p>
+        <div class="look-ai-paste" id="look-ai-paste" hidden>
+          <textarea id="look-ai-paste-text" placeholder="把造型文件的文字粘贴到这里" spellcheck="false" aria-label="把造型文件的文字粘贴到这里"></textarea>
+          <div class="look-ai-row"><button type="button" class="btn btn-primary" id="look-ai-paste-go">在编辑器里打开</button><span class="look-ai-paste-msg" id="look-ai-paste-msg" aria-live="polite"></span></div>
+        </div>
+        <details class="look-ai-code"><summary>用的是 Claude Code 或 Codex？</summary><p>给它们同样的提示词。它们还能用 Whisku 本身检查造型，看一张八个姿势的预览图，改好看到的问题，再把文件直接存进你的造型文件夹，这样它就会出现在<span class="ui">设置 › 猫咪</span>里。让它们把这个 skill 留着下次用。</p></details>
+        <p class="look-ai-small">你的照片只会发给你自己的 AI。whisku.app 看不到它。</p>
+      </section>
     </div>
   </main>
 
@@ -174,7 +208,7 @@
       </nav>
     </div>
   </footer>
-  <script type="application/json" id="look-text">{"defaultName":"我的猫","part.head":"头部","part.belly":"肚子","part.leftEar":"左耳","part.rightEar":"右耳","part.leftArmFront":"左前腿","part.leftArmBack":"左前腿的肉垫一面","part.rightArmFront":"右前腿","part.rightArmBack":"右前腿的肉垫一面","part.leftHindFront":"左后腿","part.rightHindFront":"右后腿","part.tail":"尾巴","label.arm":"前腿","label.pads":"肉垫","label.hind":"后腿","label.tail":"尾巴","status":"{part}上的颜色：{colors}","points":"点数：{count}/{max}","manyColors":"颜色太多会多消耗一点 CPU 和电量。","tooMuch":"{part}的点数太多了：{count}/{max}。长线条、弯弯曲曲的边和很多分开的小斑点最费点数。","tooMuchArea":"{part}上的颜色太多了：把套在别的颜色里的斑块画小一些，或者在“猫咪颜色”里把主色设为毛色。","fixFirst":"下载之前，请先改好：{parts}","saved":"已下载 {file}。现在在 Whisku 里添加：设置 › 猫咪 › 导入…","openFailed":"这个文件打不开：","openReplace":"打开这个文件吗？你现在画的会被替换掉。","startOverQuestion":"重新开始吗？你画的会被清空。","asCat":"和小猫一样","patternReplace":"从这只猫的花纹开始吗？你画的会被替换掉。"}</script>
+  <script type="application/json" id="look-text">{"defaultName":"我的猫","part.head":"头部","part.belly":"肚子","part.leftEar":"左耳","part.rightEar":"右耳","part.leftArmFront":"左前腿","part.leftArmBack":"左前腿的肉垫一面","part.rightArmFront":"右前腿","part.rightArmBack":"右前腿的肉垫一面","part.leftHindFront":"左后腿","part.rightHindFront":"右后腿","part.tail":"尾巴","label.arm":"前腿","label.pads":"肉垫","label.hind":"后腿","label.tail":"尾巴","status":"{part}上的颜色：{colors}","points":"点数：{count}/{max}","manyColors":"颜色太多会多消耗一点 CPU 和电量。","tooMuch":"{part}的点数太多了：{count}/{max}。长线条、弯弯曲曲的边和很多分开的小斑点最费点数。","tooMuchArea":"{part}上的颜色太多了：把套在别的颜色里的斑块画小一些，或者在“猫咪颜色”里把主色设为毛色。","fixFirst":"下载之前，请先改好：{parts}","saved":"已下载 {file}。现在在 Whisku 里添加：设置 › 猫咪 › 导入…","openFailed":"这个文件打不开：","openReplace":"打开这个文件吗？你现在画的会被替换掉。","startOverQuestion":"重新开始吗？你画的会被清空。","asCat":"和小猫一样","patternReplace":"从这只猫的花纹开始吗？你画的会被替换掉。","copied":"已复制","copyProblems":"复制问题","problemsCopied":"已复制：粘贴给你的 AI"}</script>
   <script type="module" src="/assets/look/editor.js"></script>
   <script>
     // Remember a language picked from a menu; close the language menu on a click elsewhere or Escape.

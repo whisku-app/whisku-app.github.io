@@ -537,6 +537,31 @@ function start() {
     el.textContent = text;
     el.classList.toggle("error", !!error);
   }
+  // A file that can't be opened: its problems, with a button that copies them (to send back to the AI that made it).
+  function showProblems(el, problems) {
+    const lines = problemLines(problems);
+    el.textContent = [T.openFailed, ...lines].join("\n") + "\n";
+    el.classList.add("error");
+    const copy = document.createElement("button");
+    copy.type = "button"; copy.className = "look-ai-link copy-problems"; copy.textContent = T.copyProblems;
+    copy.addEventListener("click", () => copyText(lines.join("\n"), copy, T.problemsCopied));
+    el.append(copy);
+  }
+  // Copies text; the button says so for a moment. Without the clipboard API, a hidden text box is copied instead.
+  async function copyText(text, button, done) {
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+      const box = document.createElement("textarea");
+      box.value = text; box.setAttribute("readonly", ""); box.style.position = "fixed"; box.style.opacity = "0";
+      document.body.append(box); box.select();
+      try { ok = document.execCommand("copy"); } catch (e2) {}
+      box.remove();
+    }
+    if (!ok || !button) return;
+    const was = button.textContent;
+    button.textContent = done || T.copied;
+    setTimeout(() => { button.textContent = was; }, 1800);
+  }
 
   // ---- Tools ----
   editor.querySelectorAll("[data-tool]").forEach((b) => b.addEventListener("click", () => setTool(b.dataset.tool)));
@@ -679,7 +704,7 @@ function start() {
     if (!file) return;
     const bytes = file.size > LIMITS.fileBytes ? new Uint8Array(0) : new Uint8Array(await file.arrayBuffer());
     const { look, problems } = readLook(bytes, file.size);
-    if (!look) { message([T.openFailed, ...problemLines(problems)].join("\n"), true); return; }
+    if (!look) { showProblems($("look-message"), problems); return; }
     if (hasPaint() && !confirm(T.openReplace)) return;
     load(look);
     message("");
@@ -805,6 +830,37 @@ function start() {
     editor.querySelectorAll('input[name="look-base"]').forEach((r) => { r.checked = r.value === state.start; });
     live.coat = COATS[state.base];
     showColors();
+  }
+
+  // ---- Make it with your own AI (the section under the editor) ----
+  // The prompt to paste into the user's own AI chat: the line with the skill's link, then "My cat: [...]".
+  const promptEl = $("look-ai-prompt"), copyButton = $("look-ai-copy");
+  if (promptEl && copyButton) {
+    const [line, label] = promptEl.querySelectorAll(":scope > span"), placeholder = promptEl.querySelector("em");
+    copyButton.hidden = false;
+    copyButton.addEventListener("click", () => copyText(`${line.textContent}\n${label.textContent} [${placeholder.textContent}]`, copyButton));
+  }
+  // An AI that shows the file as text: paste it here and it opens in the editor (anything round the JSON is left out,
+  // like a code block's fences or the AI's own words).
+  const fallback = $("look-ai-fallback"), pasteBox = $("look-ai-paste");
+  if (fallback && pasteBox) {
+    fallback.hidden = false;
+    $("look-ai-paste-open").addEventListener("click", () => { pasteBox.hidden = false; $("look-ai-paste-text").focus(); });
+    $("look-ai-paste-go").addEventListener("click", () => {
+      const raw = $("look-ai-paste-text").value, msg = $("look-ai-paste-msg");
+      msg.textContent = ""; msg.classList.remove("error");
+      const from = raw.indexOf("{"), to = raw.lastIndexOf("}");
+      const text = from >= 0 && to > from ? raw.slice(from, to + 1) : raw;
+      const bytes = new TextEncoder().encode(text);
+      const { look, problems } = readLook(bytes.length > LIMITS.fileBytes ? new Uint8Array(0) : bytes, bytes.length);
+      if (!look) { showProblems(msg, problems); return; }
+      if (hasPaint() && !confirm(T.openReplace)) return;
+      load(look);
+      message("");
+      $("look-ai-paste-text").value = "";
+      pasteBox.hidden = true;
+      editor.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   }
 
   // ---- Start ----

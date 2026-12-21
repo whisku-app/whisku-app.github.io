@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
-  <link rel="stylesheet" href="/assets/look/look.css?v=87e2c547be">
+  <link rel="stylesheet" href="/assets/look/look.css?v=c14377985c">
 </head>
 <body>
   <a class="skip" href="#main">Saltar al contenido</a>
@@ -141,12 +141,46 @@
               <input id="look-file" type="file" accept=".whiskulook,application/json" hidden>
               <button type="button" id="look-download" class="btn btn-primary">Descargar</button>
               <span class="look-message" id="look-message" aria-live="polite"></span>
+              <a class="look-ai-jump" href="#look-ai">Hazlo con IA ↓</a>
             </div>
           </div>
         </div>
 
         <p class="look-privacy">Todo se queda en tu navegador: no se sube nada.</p>
       </div>
+
+      <section class="look-ai card" id="look-ai" aria-labelledby="look-ai-title">
+        <h2 id="look-ai-title">Hazlo con tu propia IA</h2>
+        <p class="look-ai-lede">Tu chat de IA (ChatGPT, Claude, Gemini…) puede hacer el archivo de estilo por ti, a partir de una foto de tu gato o de unas pocas palabras.</p>
+        <ol class="look-ai-steps">
+          <li><div>
+            <h3>Copia este prompt</h3>
+            <div class="look-ai-prompt" id="look-ai-prompt"><span>Haz un estilo de Whisku de mi gato, como un archivo .whiskulook que pueda descargar. Sigue la skill de estilo de Whisku: https://whisku.app/look/skill.md</span>
+<span>Mi gato:</span> <em>describe a tu gato aquí, o adjunta una foto</em></div>
+            <div class="look-ai-row"><button type="button" class="btn btn-primary" id="look-ai-copy" hidden>Copiar</button><span id="look-ai-copy-note">Lleva el enlace a la skill: las reglas que tu IA necesita para dibujar un estilo.</span></div>
+          </div></li>
+          <li><div>
+            <h3>Pégalo en tu chat de IA y añade a tu gato</h3>
+            <div class="look-ai-chat" aria-hidden="true">
+              <div class="look-ai-me">Haz un estilo de Whisku de mi gato… https://whisku.app/look/skill.md<br>Mi gato: un atigrado naranja con el pecho y las patas blancos.<br><span class="look-ai-photo">foto</span></div>
+              <div class="look-ai-bot">Aquí tienes tu estilo. Descárgalo y añádelo en Whisku.<br><span class="look-ai-file"><span aria-hidden="true">🐱</span> Mochi.whiskulook</span></div>
+            </div>
+            <p class="look-ai-small">Describe a tu gato con palabras, adjunta una foto, o las dos cosas.</p>
+          </div></li>
+          <li><div>
+            <h3>Descarga el archivo que hizo tu IA y añádelo en Whisku</h3>
+            <p class="look-ai-small">En Whisku: <span class="ui">Ajustes › Gato › Importar…</span> y elige el archivo. Para verlo antes en el gato, o retocarlo a mano, haz clic en <b>Abrir archivo…</b> arriba.</p>
+            <p class="look-ai-small">Si el archivo tiene algún problema, Whisku y el editor dicen cuál, con un botón <b>Copiar los problemas</b>: pégalos en tu IA y pídele que corrija el archivo.</p>
+          </div></li>
+        </ol>
+        <p class="look-ai-small look-ai-fallback" id="look-ai-fallback" hidden>¿Tu IA muestra el archivo como texto? <button type="button" class="look-ai-link" id="look-ai-paste-open">Pégalo aquí</button></p>
+        <div class="look-ai-paste" id="look-ai-paste" hidden>
+          <textarea id="look-ai-paste-text" placeholder="Pega aquí el texto del archivo de estilo" spellcheck="false" aria-label="Pega aquí el texto del archivo de estilo"></textarea>
+          <div class="look-ai-row"><button type="button" class="btn btn-primary" id="look-ai-paste-go">Abrir en el editor</button><span class="look-ai-paste-msg" id="look-ai-paste-msg" aria-live="polite"></span></div>
+        </div>
+        <details class="look-ai-code"><summary>¿Usas Claude Code o Codex?</summary><p>Dales el mismo prompt. También pueden comprobar el estilo con el propio Whisku, mirar una imagen del gato en ocho poses, corregir lo que vean y guardarlo directamente en tu carpeta de estilos, para que aparezca en <span class="ui">Ajustes › Gato</span>. Pídeles que guarden la skill para la próxima vez.</p></details>
+        <p class="look-ai-small">Tu foto va solo a tu propia IA. whisku.app nunca la ve.</p>
+      </section>
     </div>
   </main>
 
@@ -174,7 +208,7 @@
       </nav>
     </div>
   </footer>
-  <script type="application/json" id="look-text">{"defaultName":"Mi gato","part.head":"la cabeza","part.belly":"la barriga","part.leftEar":"la oreja izquierda","part.rightEar":"la oreja derecha","part.leftArmFront":"la pata delantera izquierda","part.leftArmBack":"la palma de la pata delantera izquierda","part.rightArmFront":"la pata delantera derecha","part.rightArmBack":"la palma de la pata delantera derecha","part.leftHindFront":"la pata trasera izquierda","part.rightHindFront":"la pata trasera derecha","part.tail":"la cola","label.arm":"Pata","label.pads":"Almohadillas","label.hind":"Pata trasera","label.tail":"Cola","status":"Colores en {part}: {colors}","points":"Puntos: {count} de {max}","manyColors":"Demasiados colores consumen un poco más de CPU y batería.","tooMuch":"Demasiados puntos en {part}: {count} de {max}. Las líneas largas, los bordes ondulados y las manchas sueltas cuestan más.","tooMuchArea":"Demasiada pintura en {part}: haz más pequeñas las manchas dentro de otro color, o pon el color principal como Pelaje en Colores del gato.","fixFirst":"Para descargar, corrige antes: {parts}","saved":"Descargado {file}. Ahora añádelo en Whisku: Ajustes › Gato › Importar…","openFailed":"Este archivo no se puede abrir:","openReplace":"¿Abrir este archivo? Tu pintura se reemplazará.","startOverQuestion":"¿Empezar de nuevo? Tu pintura se borrará.","asCat":"Como el gato","patternReplace":"¿Empezar con el patrón de este gato? Tu pintura se reemplazará."}</script>
+  <script type="application/json" id="look-text">{"defaultName":"Mi gato","part.head":"la cabeza","part.belly":"la barriga","part.leftEar":"la oreja izquierda","part.rightEar":"la oreja derecha","part.leftArmFront":"la pata delantera izquierda","part.leftArmBack":"la palma de la pata delantera izquierda","part.rightArmFront":"la pata delantera derecha","part.rightArmBack":"la palma de la pata delantera derecha","part.leftHindFront":"la pata trasera izquierda","part.rightHindFront":"la pata trasera derecha","part.tail":"la cola","label.arm":"Pata","label.pads":"Almohadillas","label.hind":"Pata trasera","label.tail":"Cola","status":"Colores en {part}: {colors}","points":"Puntos: {count} de {max}","manyColors":"Demasiados colores consumen un poco más de CPU y batería.","tooMuch":"Demasiados puntos en {part}: {count} de {max}. Las líneas largas, los bordes ondulados y las manchas sueltas cuestan más.","tooMuchArea":"Demasiada pintura en {part}: haz más pequeñas las manchas dentro de otro color, o pon el color principal como Pelaje en Colores del gato.","fixFirst":"Para descargar, corrige antes: {parts}","saved":"Descargado {file}. Ahora añádelo en Whisku: Ajustes › Gato › Importar…","openFailed":"Este archivo no se puede abrir:","openReplace":"¿Abrir este archivo? Tu pintura se reemplazará.","startOverQuestion":"¿Empezar de nuevo? Tu pintura se borrará.","asCat":"Como el gato","patternReplace":"¿Empezar con el patrón de este gato? Tu pintura se reemplazará.","copied":"Copiado","copyProblems":"Copiar los problemas","problemsCopied":"Copiado: pégalos en tu IA"}</script>
   <script type="module" src="/assets/look/editor.js"></script>
   <script>
     // Remember a language picked from a menu; close the language menu on a click elsewhere or Escape.

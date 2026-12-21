@@ -99,6 +99,35 @@
 .look-message { font-size: 14px; color: var(--muted); }
 .look-message.error { color: #c0392b; white-space: pre-line; }
 .look-privacy { margin: 0; font-size: 13px; color: var(--muted); }
+.look-ai-jump { margin-left: auto; font-weight: 600; color: var(--accent); }
+.look-message .copy-problems { margin-left: 8px; }
+
+/* Make it with your own AI: copy a prompt into your own AI chat, which makes the look file. */
+.look-ai { padding: 22px 24px; margin-top: 18px; scroll-margin-top: 16px; }
+.look-ai h2 { font-size: 1.45rem; margin: 0 0 6px; }
+.look-ai-lede { color: var(--muted); margin: 0 0 18px; max-width: 46em; }
+.look-ai-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 20px; counter-reset: aistep; }
+.look-ai-steps > li { display: grid; grid-template-columns: 32px 1fr; gap: 12px; counter-increment: aistep; }
+.look-ai-steps > li::before { content: counter(aistep); width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: var(--bg); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+.look-ai-steps > li > div { min-width: 0; }
+.look-ai h3 { font-size: 1rem; margin: 3px 0 8px; }
+.look-ai-prompt { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.look-ai-prompt em { color: var(--muted); font-style: normal; background: rgba(201, 242, 64, 0.35); border-radius: 4px; padding: 0 3px; }
+.look-ai-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; font-size: 14px; color: var(--muted); }
+.look-ai-chat { display: grid; gap: 8px; max-width: 520px; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 12px; font-size: 14px; line-height: 1.45; }
+.look-ai-me, .look-ai-bot { border-radius: 12px; padding: 9px 12px; max-width: 88%; }
+.look-ai-me { justify-self: end; background: var(--sky-soft); color: #0b2a55; }
+.look-ai-bot { justify-self: start; background: var(--surface); border: 1px solid var(--line); }
+.look-ai-photo { display: inline-grid; place-items: center; width: 84px; height: 62px; border-radius: 8px; background: linear-gradient(135deg, #f3d1a6, #c9742f); color: #fff; font-size: 12px; font-weight: 700; margin-top: 6px; }
+.look-ai-file { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; margin-top: 6px; font-weight: 600; }
+.look-ai-small { font-size: 14px; color: var(--muted); margin: 0 0 6px; max-width: 46em; }
+.look-ai-fallback { margin-top: 16px; }
+.look-page button.look-ai-link, .look-page button.look-ai-link:hover:not(:disabled) { background: none; border: 0; border-radius: 0; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+.look-ai-paste textarea { width: 100%; min-height: 110px; border-radius: 12px; border: 1px dashed var(--line); background: var(--bg); color: var(--ink); padding: 12px 14px; font: 13px/1.45 ui-monospace, Menlo, monospace; resize: vertical; }
+.look-ai-paste-msg.error { color: #c0392b; white-space: pre-line; }
+.look-ai-code { margin: 18px 0 12px; border-top: 1px solid var(--line); padding-top: 14px; }
+.look-ai-code summary { font-weight: 600; cursor: pointer; }
+.look-ai-code p { color: var(--muted); margin: 8px 0 0; max-width: 46em; }
 
 @media (max-width: 820px) {
   .look-main { grid-template-columns: 1fr; }
