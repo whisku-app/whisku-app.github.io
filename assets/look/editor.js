@@ -691,7 +691,7 @@ function start() {
   // It sits in the sheet's empty space right of the head: its left edge 8 points past the head's (at rest), its middle a
   // little above the head's middle (clear of the right ear and the legs' labels).
   const TURN_AT = { x: HC.x + 60, y: HC.y - LIFT - 6 };
-  sheet.parentElement.style.setProperty("--turn-x", `${((TURN_AT.x - BOUNDS.x) / BOUNDS.w) * 100}%`);
+  sheet.parentElement.style.setProperty("--turn-x", `${((TURN_AT.x - BOUNDS.x) / BOUNDS.w) * 100}%`);   // .look-sheet-box
   sheet.parentElement.style.setProperty("--turn-y", `${((TURN_AT.y - BOUNDS.y) / BOUNDS.h) * 100}%`);
   const DOT = 7.5;          // its radius, in CSS pixels
   const within = (x) => Math.max(-1, Math.min(1, x));

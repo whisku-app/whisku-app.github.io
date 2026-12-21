@@ -30,9 +30,9 @@
 .look-sheet, .look-cat { background: var(--panel); color-scheme: light; }
 .look-sheet canvas { display: block; width: 100%; aspect-ratio: 244 / 280; touch-action: none; cursor: none; }
 .look-cat canvas { display: block; width: 100%; aspect-ratio: 320 / 276; }
-/* Above the sheet: the color count of the part under the pointer, starting 40 px right of the cat's middle (--cat-mid,
-   set by editor.js). The row keeps its height (a long count runs on over the sheet's empty top corner). */
-.look-turn { position: relative; z-index: 1; display: flex; align-items: flex-start; height: 32px; padding: 12px 12px 0 calc(var(--cat-mid, 50%) + 40px); font-size: 13px; color: #5c5f66; }
+/* Above the sheet: the color count of the part under the pointer, across the sheet's width. The row keeps its height
+   (two lines; a longer count runs on over the sheet's empty top). */
+.look-turn { position: relative; z-index: 1; display: flex; justify-content: center; align-items: flex-start; height: 44px; padding: 12px 12px 0; font-size: 13px; color: #5c5f66; text-align: center; }
 /* The ball that turns the head, shaped like the head, with "Turn the head" after it: in the sheet's empty space right
    of the head (--turn-x, --turn-y, set by editor.js), clear of the right ear and the legs' labels. */
 .look-turn-control { position: absolute; left: var(--turn-x, 70%); top: var(--turn-y, 30%); transform: translateY(-50%); max-width: calc(100% - var(--turn-x, 70%) - 8px); display: flex; align-items: center; gap: 8px; z-index: 1; }
@@ -41,7 +41,7 @@
 .look-sheet canvas.look-turn-ball { flex: none; display: block; width: 84px; height: 62px; aspect-ratio: auto; border-radius: 50%; touch-action: none; cursor: grab; }   /* not the sheet canvas's size and cursor */
 .look-sheet canvas.look-turn-ball.dragging { cursor: grabbing; }
 .look-turn-ball:focus-visible { outline: 2px solid #0a64d8; outline-offset: 2px; }
-.look-count { min-height: 32px; display: flex; flex-wrap: wrap; column-gap: 0.3em; align-items: center; line-height: 1.3; pointer-events: none; }   /* more lines grow down */
+.look-count { min-height: 32px; display: flex; flex-wrap: wrap; justify-content: center; column-gap: 0.3em; align-items: center; line-height: 1.3; pointer-events: none; }   /* more lines grow down */
 .look-count .points { white-space: nowrap; }   /* the points stay whole: a narrow row breaks before them (long part names wrap) */
 .look-poses { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 0 10px 12px; }
 
@@ -101,6 +101,7 @@
    sheet never moves when it shows; painting goes on through it. editor.js lines its left edge up with the count's (just
    right of the head buttons) and its top just under the count. */
 .look-sheet-area { position: relative; }
+.look-sheet-box { position: relative; }   /* the ball's place is a share of the sheet's size, not of the note under it */
 .look-status { position: absolute; top: 6px; left: 70%; right: 12px; padding: 7px 9px; border-radius: 10px; background: rgba(255, 255, 255, 0.92); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); font-size: 12px; line-height: 1.35; color: #6e6e73; pointer-events: none; }
 .look-status[hidden] { display: none; }
 .look-status.below { position: static; margin: 2px 12px 12px; }   /* a narrow sheet: under it, across it (editor.js) */
@@ -147,8 +148,7 @@
 }
 /* A narrow sheet: the count gets a row of its own under the ball, two lines high. */
 @media (max-width: 560px) {
-  .look-turn { height: 36px; padding-left: 12px; justify-content: center; }   /* room for a count of two lines */
-  .look-count { justify-content: center; text-align: center; }
+  .look-turn { height: 48px; font-size: 12px; }   /* room for a count of two lines (with the 12 px above it) */
   .look-status { font-size: 11.5px; padding: 6px 7px; }
 }
 /* Too narrow for "Turn the head" beside the ball: it says what it does on its own (its tooltip, and to screen readers),

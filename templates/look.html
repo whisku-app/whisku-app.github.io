@@ -68,11 +68,13 @@
               <span class="look-count" id="look-count" aria-live="polite"></span>
             </div>
             <div class="look-sheet-area">
-              <canvas id="look-sheet" aria-label="{{look.sheetLabel}}"></canvas>
-              <!-- Turning the head: the ball, in the sheet's empty space right of the head (placed by editor.js). -->
-              <div class="look-turn-control">
-                <canvas class="look-turn-ball" id="look-turn-ball" tabindex="0" aria-label="{{look.turnHead}}" title="{{look.turnBall}}"></canvas>
-                <span class="look-turn-label" aria-hidden="true">{{look.turnHead}}</span>
+              <!-- The sheet, and the ball that turns the head in its empty space right of the head (placed by editor.js). -->
+              <div class="look-sheet-box">
+                <canvas id="look-sheet" aria-label="{{look.sheetLabel}}"></canvas>
+                <div class="look-turn-control">
+                  <canvas class="look-turn-ball" id="look-turn-ball" tabindex="0" aria-label="{{look.turnHead}}" title="{{look.turnBall}}"></canvas>
+                  <span class="look-turn-label" aria-hidden="true">{{look.turnHead}}</span>
+                </div>
               </div>
               <!-- Notes about the part being painted float over the sheet's empty top corner, so the sheet never moves. -->
               <div class="look-status" id="look-status" aria-live="polite" hidden></div>

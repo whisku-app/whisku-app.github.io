@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
-  <link rel="stylesheet" href="/assets/look/look.css?v=ab7a24bffa">
+  <link rel="stylesheet" href="/assets/look/look.css?v=eadcfefdb0">
 </head>
 <body>
   <a class="skip" href="#main">Saltar al contenido</a>
@@ -86,11 +86,13 @@
               <span class="look-count" id="look-count" aria-live="polite"></span>
             </div>
             <div class="look-sheet-area">
-              <canvas id="look-sheet" aria-label="Pinta aquí: cada parte del gato, extendida"></canvas>
-              <!-- Turning the head: the ball, in the sheet's empty space right of the head (placed by editor.js). -->
-              <div class="look-turn-control">
-                <canvas class="look-turn-ball" id="look-turn-ball" tabindex="0" aria-label="Girar la cabeza" title="Arrastra para girar la cabeza. Haz doble clic para volver de frente."></canvas>
-                <span class="look-turn-label" aria-hidden="true">Girar la cabeza</span>
+              <!-- The sheet, and the ball that turns the head in its empty space right of the head (placed by editor.js). -->
+              <div class="look-sheet-box">
+                <canvas id="look-sheet" aria-label="Pinta aquí: cada parte del gato, extendida"></canvas>
+                <div class="look-turn-control">
+                  <canvas class="look-turn-ball" id="look-turn-ball" tabindex="0" aria-label="Girar la cabeza" title="Arrastra para girar la cabeza. Haz doble clic para volver de frente."></canvas>
+                  <span class="look-turn-label" aria-hidden="true">Girar la cabeza</span>
+                </div>
               </div>
               <!-- Notes about the part being painted float over the sheet's empty top corner, so the sheet never moves. -->
               <div class="look-status" id="look-status" aria-live="polite" hidden></div>
