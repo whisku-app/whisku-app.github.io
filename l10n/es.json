@@ -307,6 +307,7 @@
   "lookjs.startOverQuestion": "¿Empezar de nuevo? Tu pintura se borrará.",
   "lookjs.asCat": "Como el gato",
   "lookjs.patternReplace": "¿Empezar con el patrón de este gato? Tu pintura se reemplazará.",
+  "lookjs.startFromCat": "¿Empezar con este gato? Tu pintura se borrará.",
   "lookjs.copied": "Copiado",
   "lookjs.copyProblems": "Copiar los problemas",
   "lookjs.problemsCopied": "Copiado: pégalos en tu IA"

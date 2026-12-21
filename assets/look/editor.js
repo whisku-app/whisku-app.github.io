@@ -651,19 +651,21 @@ function start() {
   const nameInput = $("look-name");
   nameInput.placeholder = T.defaultName || "";
   nameInput.addEventListener("input", () => { state.name = nameInput.value; saveSoon(); });
+  // Every cat starts a new canvas: the Shorthair and the Orange & white with their pattern as paint, the others empty
+  // (after asking, if there's paint). The name stays, and so do the colors set by hand (not the last pattern's).
   editor.querySelectorAll('input[name="look-base"]').forEach((r) => r.addEventListener("change", () => {
     if (!r.checked) return;
-    if (builtinLook(r.value)) {   // the Shorthair or the Orange & white: its pattern goes on the sheet as paint
-      const painted = SHEET_PARTS.some((n) => parts[n].counts.size) || Object.keys(hidden).length > 0;
-      if (painted && !confirm(T.patternReplace)) { syncControls(); return; }
-      const own = { ...state.colors };
-      load(withPattern({ name: state.name, base: r.value, colors: {}, parts: {} }));
-      // The colors the pattern doesn't set (nose, mouth, eyes, outline) stay as they were.
-      for (const [key, c] of Object.entries(own)) if (!(key in state.colors)) state.colors[key] = c;
-      showColors(); changed({ base: true });
-      return;
+    const pattern = builtinLook(r.value);
+    const painted = SHEET_PARTS.some((n) => parts[n].counts.size) || Object.keys(hidden).length > 0;
+    if (painted && !confirm(pattern ? T.patternReplace : T.startFromCat)) { syncControls(); return; }
+    const before = builtinLook(state.start), own = {};
+    for (const [key, c] of Object.entries(state.colors)) {
+      const p = before && before.colors[key];
+      if (!(p && p.r === c.r && p.g === c.g && p.b === c.b && p.a === c.a)) own[key] = c;
     }
-    state.base = state.start = r.value;
+    load({ name: state.name, base: r.value, colors: {}, parts: {} });   // the pattern, if any, goes on as paint
+    // The colors the pattern doesn't set (nose, mouth, eyes, outline) stay as they were.
+    for (const [key, c] of Object.entries(own)) if (!(key in state.colors)) state.colors[key] = c;
     live.coat = COATS[state.base]; showColors(); changed({ base: true });
   }));
   editor.querySelectorAll("[data-pose]").forEach((b) => b.addEventListener("click", () => {

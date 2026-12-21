@@ -307,6 +307,7 @@
   "lookjs.startOverQuestion": "重新开始吗？你画的会被清空。",
   "lookjs.asCat": "和小猫一样",
   "lookjs.patternReplace": "从这只猫的花纹开始吗？你画的会被替换掉。",
+  "lookjs.startFromCat": "从这只猫开始吗？你画的会被清空。",
   "lookjs.copied": "已复制",
   "lookjs.copyProblems": "复制问题",
   "lookjs.problemsCopied": "已复制：粘贴给你的 AI"

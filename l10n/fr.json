@@ -307,6 +307,7 @@
   "lookjs.startOverQuestion": "Recommencer ? Votre peinture sera effacée.",
   "lookjs.asCat": "Comme le chat",
   "lookjs.patternReplace": "Partir du motif de ce chat ? Votre peinture sera remplacée.",
+  "lookjs.startFromCat": "Partir de ce chat ? Votre peinture sera effacée.",
   "lookjs.copied": "Copié",
   "lookjs.copyProblems": "Copier les problèmes",
   "lookjs.problemsCopied": "Copié : collez-les dans votre IA"

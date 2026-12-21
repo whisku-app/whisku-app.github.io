@@ -307,6 +307,7 @@
   "lookjs.startOverQuestion": "처음부터 다시 할까요? 칠한 내용이 지워져요.",
   "lookjs.asCat": "고양이와 같게",
   "lookjs.patternReplace": "이 고양이의 무늬로 시작할까요? 지금 칠한 내용이 바뀌어요.",
+  "lookjs.startFromCat": "이 고양이로 시작할까요? 칠한 내용이 지워져요.",
   "lookjs.copied": "복사했어요",
   "lookjs.copyProblems": "문제 복사",
   "lookjs.problemsCopied": "복사했어요: AI에 붙여 넣으세요"

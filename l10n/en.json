@@ -307,6 +307,7 @@
   "lookjs.startOverQuestion": "Start over? Your paint will be cleared.",
   "lookjs.asCat": "As the cat",
   "lookjs.patternReplace": "Start from this cat's pattern? Your paint will be replaced.",
+  "lookjs.startFromCat": "Start from this cat? Your paint will be cleared.",
   "lookjs.copied": "Copied",
   "lookjs.copyProblems": "Copy the problems",
   "lookjs.problemsCopied": "Copied: paste them into your AI"
