@@ -524,13 +524,14 @@ function start() {
     el.hidden = !el.childNodes.length;
     placeNote();
   }
-  // The note's left edge lines up with the count's, just right of the head buttons (but leaves it room on a narrow
-  // sheet), and its top is just under the count, which may run on over the sheet's top in some languages.
+  // The note's left edge is 102 px right of the cat's middle (where the head buttons used to end, clear of the right
+  // ear; it leaves the note room on a narrow sheet), and its top is just under the count, which may run on over the
+  // sheet's top in some languages.
   function placeNote() {
     const el = $("look-status");
     if (el.hidden) return;
     const area = sheet.getBoundingClientRect(), ball = $("look-turn-ball").getBoundingClientRect();
-    el.style.left = `${Math.min(ball.right + 10 - area.left, area.width - 12 - 110)}px`;
+    el.style.left = `${Math.min(ball.left + ball.width / 2 + 102 - area.left, area.width - 12 - 110)}px`;
     el.style.top = `${Math.max(6, $("look-count").getBoundingClientRect().bottom - area.top + 6)}px`;
   }
   function message(text, error = false) {
@@ -747,8 +748,8 @@ function start() {
     const r = ball.getBoundingClientRect(), [u, v] = toDisk(view.hy, view.hp), reach = (r.width / 2 - 2) * DOT_REACH;
     const dotX = r.left + r.width / 2 + u * reach, dotY = r.top + r.height / 2 + v * reach;
     const onDot = Math.hypot(e.clientX - dotX, e.clientY - dotY) <= DOT + 3;
+    try { ball.setPointerCapture(e.pointerId); } catch { return; }   // (no active pointer: nothing to drag)
     drag = { id: e.pointerId, dx: onDot ? e.clientX - dotX : 0, dy: onDot ? e.clientY - dotY : 0 };
-    ball.setPointerCapture(e.pointerId);
     ball.classList.add("dragging");
     if (!onDot) turnTo(e);
   });
