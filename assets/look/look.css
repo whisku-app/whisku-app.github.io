@@ -29,7 +29,8 @@
 .look-turn { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, calc(var(--cat-mid, 50%) - 102px)) auto minmax(0, 1fr); grid-template-rows: 32px; align-items: center; column-gap: 10px; padding: 12px 0 0; font-size: 13px; color: #5c5f66; }
 .look-turn-label { justify-self: end; text-align: right; font-weight: 600; padding-left: 12px; }
 .look-turn-buttons { grid-column: 2; display: flex; gap: 6px; }
-.look-count { grid-column: 3; justify-self: start; align-self: start; min-height: 32px; display: flex; align-items: center; padding-right: 12px; line-height: 1.3; pointer-events: none; }   /* more lines grow down */
+.look-count { grid-column: 3; justify-self: start; align-self: start; min-height: 32px; display: flex; flex-wrap: wrap; column-gap: 0.3em; align-items: center; padding-right: 12px; line-height: 1.3; pointer-events: none; }   /* more lines grow down */
+.look-count span { white-space: nowrap; }   /* colors and points each stay whole: a narrow row breaks between them */
 /* :not(.btn) outweighs the general button rule below (its padding pushed the icons off center). */
 .look-page .look-turn button:not(.btn) { background: rgba(255, 255, 255, 0.85); color: #161618; border-color: rgba(0, 0, 0, 0.12); width: 32px; height: 32px; padding: 0; display: inline-grid; place-items: center; }
 .look-turn button svg { display: block; }
@@ -109,7 +110,7 @@
 /* A narrow sheet: the count gets a row of its own under the buttons, two lines high. */
 @media (max-width: 560px) {
   .look-turn { grid-template-rows: 32px 34px; row-gap: 6px; }
-  .look-count { grid-column: 1 / -1; justify-self: center; min-height: 0; padding: 0 12px; text-align: center; }
+  .look-count { grid-column: 1 / -1; justify-self: center; justify-content: center; min-height: 0; padding: 0 12px; text-align: center; }
   .look-status { font-size: 11.5px; padding: 6px 7px; }
 }
 /* Too narrow for "Turn the head" beside the buttons: the buttons say what they do on their own (and to screen readers). */

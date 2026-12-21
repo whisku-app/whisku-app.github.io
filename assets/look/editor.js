@@ -498,17 +498,21 @@ function start() {
     if (!dirty.has(name) && original[name]) return { summary: partSummary(name, original[name]), over: false };
     return traced[name] || { summary: partSummary(name, []), over: false };
   }
-  // The part under the pointer: its color count beside the head buttons, and a note floating over the sheet when it's too
-  // full or has many colors.
+  // The part under the pointer: its colors and points beside the head buttons, and a note floating over the sheet when
+  // it's too full or has many colors.
   function updateStatus() {
     const count = $("look-count"), el = $("look-status");
     count.textContent = ""; el.textContent = "";
     if (focus) {
-      const { over } = summaryOf(focus), colors = parts[focus].counts.size;
-      count.textContent = fill(T.status, { part: partName(focus), colors });
+      const { summary, over } = summaryOf(focus), colors = parts[focus].counts.size;
+      const points = { count: summary.drawnPoints, max: summary.maxDrawnPoints };
+      const colorsText = document.createElement("span"), pointsText = document.createElement("span");
+      colorsText.textContent = fill(T.status, { part: partName(focus), colors }) + " ·";
+      pointsText.textContent = fill(T.points, points);
+      count.append(colorsText, pointsText);
       if (over && dirty.has(focus)) {
         const o = document.createElement("span"), reason = (traced[focus] || {}).reason;
-        o.className = "over"; o.textContent = fill(reason === "area" ? T.tooMuchArea : T.tooMuch, { part: partName(focus) });
+        o.className = "over"; o.textContent = fill(reason === "area" ? T.tooMuchArea : T.tooMuch, { part: partName(focus), ...points });
         el.append(o);
       } else if (colors > PART_INFO[focus].suggestedShapes) {   // no limit, but each color costs a little drawing time
         const note = document.createElement("span");

@@ -12,7 +12,7 @@ export const BASES = ["black", "siamese", "shorthair", "orangeWhite", "blank"];
 export const COLOR_KEYS = ["fur", "nose", "mouth", "whiskers", "outline", "bodyOutline", "pads", "eyes"];
 
 export const LIMITS = Object.freeze({
-  fileBytes: 128 * 1024,
+  fileBytes: 512 * 1024,
   nameLength: 40,
   areaPerPart: 15000,     // grid units², 1.5 times a part's 100 × 100 grid
   strokeWeight: 6,        // a stroke's drawn points count 6 times (lines draw slowly)
@@ -31,7 +31,7 @@ export const PART_INFO = Object.freeze(Object.fromEntries(PARTS.map((part) => {
     kind,
     // No limit on shapes (colors): more than this many gets a note, as each one costs a little drawing time.
     suggestedShapes: kind === "surface" ? 6 : 3,
-    maxDrawnPoints: kind === "surface" ? 300 : kind === "ear" ? 40 : 100,
+    maxDrawnPoints: kind === "surface" ? 1000 : kind === "ear" ? 120 : 300,
     rest: Object.freeze(rest),
     // Legs and the tail bend, and head paint wraps around the head: every edge is drawn in short pieces.
     cutsEveryEdge: kind === "bending" || part === "head",
@@ -795,7 +795,7 @@ function toBytes(input) {
  * refused (any error), else { name, base, colors: { key: { r, g, b, a } }, parts: { part: [shape] } }, where a shape
  * is { fill: color, points, holes, smooth } or { stroke: color, width, points, holes: [], smooth } and points are
  * [u, v] pairs. Problems are { level: "error" | "warning" | "note", code, path, detail, line }.
- * `size` is the file's size when only part of it was read (a file over 128 KB is refused unread).
+ * `size` is the file's size when only part of it was read (a file over 512 KB is refused unread).
  */
 export function readLook(input, size) {
   const bytes = toBytes(input);
