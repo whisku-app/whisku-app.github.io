@@ -652,13 +652,15 @@ function start() {
   const nameInput = $("look-name");
   nameInput.placeholder = T.defaultName || "";
   nameInput.addEventListener("input", () => { state.name = nameInput.value; saveSoon(); });
-  // Every cat starts a new canvas: the Shorthair and the Orange & white with their pattern as paint, the others empty
-  // (after asking, if there's paint). The name stays, and so do the colors set by hand (not the last pattern's).
+  // Every cat starts a new canvas: the Shorthair and the Orange & white with their pattern as paint, the others empty.
+  // It asks first only if the paint was changed since the last start (or file opened): a part painted on (`dirty`,
+  // kept right by undo and redo, and saved with the page) that still has paint. A pattern or a file as it came can be
+  // had again just by choosing it. The name stays, and so do the colors set by hand (not the last pattern's).
   editor.querySelectorAll('input[name="look-base"]').forEach((r) => r.addEventListener("change", () => {
     if (!r.checked) return;
     const pattern = builtinLook(r.value);
-    const painted = SHEET_PARTS.some((n) => parts[n].counts.size) || Object.keys(hidden).length > 0;
-    if (painted && !confirm(pattern ? T.patternReplace : T.startFromCat)) { syncControls(); return; }
+    const edited = [...dirty].some((n) => parts[n] && parts[n].counts.size);
+    if (edited && !confirm(pattern ? T.patternReplace : T.startFromCat)) { syncControls(); return; }
     const before = builtinLook(state.start), own = {};
     for (const [key, c] of Object.entries(state.colors)) {
       const p = before && before.colors[key];
