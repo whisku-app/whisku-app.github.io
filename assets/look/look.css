@@ -117,7 +117,7 @@
 .look-ai-prompt em { color: var(--muted); font-style: normal; background: rgba(201, 242, 64, 0.35); border-radius: 4px; padding: 0 3px; }
 .look-ai-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; font-size: 14px; color: var(--muted); }
 .look-ai-chat { display: grid; gap: 8px; max-width: 520px; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 12px; font-size: 14px; line-height: 1.45; }
-.look-ai-me, .look-ai-bot { border-radius: 12px; padding: 9px 12px; max-width: 88%; }
+.look-ai-me, .look-ai-bot { border-radius: 12px; padding: 9px 12px; max-width: 88%; overflow-wrap: anywhere; }
 .look-ai-me { justify-self: end; background: var(--sky-soft); color: #0b2a55; }
 .look-ai-bot { justify-self: start; background: var(--surface); border: 1px solid var(--line); }
 .look-ai-photo { display: inline-grid; place-items: center; width: 84px; height: 62px; border-radius: 8px; background: linear-gradient(135deg, #f3d1a6, #c9742f); color: #fff; font-size: 12px; font-weight: 700; margin-top: 6px; }

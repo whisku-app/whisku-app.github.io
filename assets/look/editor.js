@@ -840,8 +840,8 @@ function start() {
     copyButton.hidden = false;
     copyButton.addEventListener("click", () => copyText(`${line.textContent}\n${label.textContent} [${placeholder.textContent}]`, copyButton));
   }
-  // An AI that shows the file as text: paste it here and it opens in the editor (anything round the JSON is left out,
-  // like a code block's fences or the AI's own words).
+  // An AI that shows the file as text: paste it here and it opens in the editor. Its words round the file are left
+  // out: the code block that holds the file if there is one, else everything from the first "{" to the last "}".
   const fallback = $("look-ai-fallback"), pasteBox = $("look-ai-paste");
   if (fallback && pasteBox) {
     fallback.hidden = false;
@@ -849,8 +849,10 @@ function start() {
     $("look-ai-paste-go").addEventListener("click", () => {
       const raw = $("look-ai-paste-text").value, msg = $("look-ai-paste-msg");
       msg.textContent = ""; msg.classList.remove("error");
-      const from = raw.indexOf("{"), to = raw.lastIndexOf("}");
-      const text = from >= 0 && to > from ? raw.slice(from, to + 1) : raw;
+      const block = [...raw.matchAll(/```[^\n`]*\n([\s\S]*?)```/g)].map((m) => m[1]).find((b) => b.includes("{"));
+      const inner = block !== undefined ? block : raw;
+      const from = inner.indexOf("{"), to = inner.lastIndexOf("}");
+      const text = from >= 0 && to > from ? inner.slice(from, to + 1) : inner;
       const bytes = new TextEncoder().encode(text);
       const { look, problems } = readLook(bytes.length > LIMITS.fileBytes ? new Uint8Array(0) : bytes, bytes.length);
       if (!look) { showProblems(msg, problems); return; }

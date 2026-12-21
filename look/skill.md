@@ -22,15 +22,17 @@ If the user sends back problems from Whisku or the website, fix exactly those an
 ## How to make a look
 
 1. **Pick the base cat** (`base`). Use `"black"` for almost every cat and set `colors.fur` to the cat's main coat
-   color: the look is that fur with paint on top. Other bases: `"siamese"` (cream with dark points, for pointed cats),
+   color: the look is that fur with paint on top. For a cat of several colors, make the one that covers most of the
+   body the fur, and paint the others. Other bases: `"siamese"` (cream with dark points, for pointed cats),
    `"blank"` (white with a gray outline), `"shorthair"` and `"orangeWhite"` (Whisku's own tabby coats; their pattern
    comes first and counts toward the limits).
 2. **Set the colors** (`colors`): `fur` (main color), `eyes`; if you like, `nose`, `mouth`, `whiskers`, `pads`,
    `outline` (the leg lines) and `bodyOutline` (a line round the cat, for a light cat on a light screen). On the
    black base, colors you don't set stay the black cat's: light gray leg lines and whiskers, brown pads, no nose or
-   mouth. On a light fur, set `outline` and `whiskers` a little darker than the fur.
+   mouth. On a light fur, set `outline` and `whiskers` a little darker than the fur. Whiskers are drawn over the face:
+   on a white muzzle with dark fur, pick a mid gray so they show on both.
 3. **Paint the other colors, part by part** (`parts`): a face mask or blaze on the `head`, a white chest on the
-   `belly`, socks on the arms (`leftArmFront`, `rightArmFront`), a tail tip, ear colors, tabby stripes.
+   `belly`, socks on the arms (on the Front and the Back of each), a tail tip, ear colors, tabby stripes.
 4. **Keep it simple and bold.** The cat is small on screen: a few clear patches per part look best. Use the cat's real
    colors (the fur in shade, not the highlights).
 
@@ -46,13 +48,15 @@ If the user sends back problems from Whisku or the website, fix exactly those an
     "head": [ { "fill": "#F4F1EA", "points": [[50,54],[58,58],[64,70],[60,88],[50,96],[40,88],[36,70],[42,58]] } ],
     "belly": [ { "fill": "#F4F1EA", "points": [[40,-20],[60,-20],[68,30],[64,70],[50,88],[36,70],[32,30]] } ],
     "leftArmFront": [ { "fill": "#F4F1EA", "smooth": false, "points": [[74,-15],[115,-15],[115,115],[74,115]] } ],
+    "leftArmBack": [ { "fill": "#F4F1EA", "smooth": false, "points": [[74,-15],[115,-15],[115,115],[74,115]] } ],
     "rightArmFront": [ { "fill": "#F4F1EA", "smooth": false, "points": [[74,-15],[115,-15],[115,115],[74,115]] } ],
+    "rightArmBack": [ { "fill": "#F4F1EA", "smooth": false, "points": [[74,-15],[115,-15],[115,115],[74,115]] } ],
     "tail": [ { "fill": "#F4F1EA", "smooth": false, "points": [[86,-10],[115,-10],[115,110],[86,110]] } ]
   }
 }
 ```
 
-That's a black cat with a white muzzle, chest, front socks and tail tip.
+That's a black cat with a white muzzle, chest, front socks (both sides of each paw) and tail tip.
 
 - `whiskuLook`: always `1`. `name`: 1–40 characters. `base`: `black`, `siamese`, `shorthair`, `orangeWhite` or `blank`.
 - Colors are `"#RRGGBB"`, or `"#RRGGBBAA"` for see-through.
@@ -76,13 +80,15 @@ That's a black cat with a white muzzle, chest, front socks and tail tip.
 | Part | u (0 → 100) | v (0 → 100) | Landmarks |
 |---|---|---|---|
 | `head` | round the head, left to right, from 100° left of the middle of the face to 100° right (50 = the middle) | from over the top of the head (0) to under the chin (100) | eyes at about u 35 and 65, v 44; nose about u 50, v 58; muzzle and chin u 38–62, v 55–100; the sides (u below 16, above 84) and the top (v below 16) show only when the head turns |
-| `belly` | across the body, left to right | from the chest (0) to the bottom (100) | a chest patch about u 35–65; v below 0 goes up behind the head (to −50); the tucked hind paws are at u 16–33 and 67–84, v 83–103 |
-| `leftEar`, `rightEar` | from the ear's inner base to its outer edge | from the base up past the tip | the inner ear is about u 25–75, v 0–60 |
+| `belly` | across the body, left to right | from the chest (0) to the bottom (100) | a chest patch about u 35–65; the cat's sides are its left and right edges (u 0–15, 85–100); v below 0 goes up behind the head (to −50); the tucked hind paws are at u 16–33 and 67–84, v 83–103 |
+| `leftEar`, `rightEar` | from the ear's inner base to its outer edge | from the base up past the tip | ears are plain fur; paint an inner ear (pink or darker) at about u 25–75, v 0–60 if you like |
 | arms and hind legs | along the leg, from the shoulder or hip to the tip of the paw | across, inner edge (toward the middle) to outer edge | a sock: u 74–115, v −15–115 (the paw is wider than the leg); stripes: thin bands across, like u 40–46 |
 | `tail` | from its base to the very tip | from its upper edge to its lower edge | a white tip: u 86–115, v −10–110; rings: thin bands across, like u 48–53 |
 
 A part all in one color: use a rectangle round its whole grid, `"smooth": false, "points": [[0,0],[100,0],[100,100],[0,100]]`
-(on the head, a leg or the tail it's drawn as the part's own outline and costs very little).
+(on the head, a leg or the tail it's drawn as the part's own outline and costs very little). Its area is 10,000 of the
+15,000 a part may paint, so a leg can't take it and a sock too: for a leg in another color with a white sock, paint the
+leg color from u 0 to 74 (v 0–100) and the sock from u 74 on. Let them meet at u 74, or a band of fur shows between.
 
 ## Shapes
 
