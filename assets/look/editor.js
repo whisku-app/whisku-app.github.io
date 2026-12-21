@@ -524,18 +524,21 @@ function start() {
     el.hidden = !el.childNodes.length;
     placeNote();
   }
-  // The note's top is just under the count (which may run on over the sheet's top). Its left edge is 102 px right of
-  // the cat's middle (clear of the right ear; less on a narrow sheet, to leave it room), unless it would cover the ball
-  // (a narrow sheet): then it goes left of the left ear, where nothing is.
+  // The note floats over the sheet's empty top corner: its top just under the count (which may run on over the sheet's
+  // top), its left edge 102 px right of the cat's middle (clear of the right ear; less on a narrow sheet, to leave it
+  // room). Where that would cover the ball (a narrow sheet, where no corner is big enough), it goes under the sheet
+  // instead, across its width: the sheet itself never moves, only what is below it.
   function placeNote() {
     const el = $("look-status");
     if (el.hidden) return;
-    const area = sheet.getBoundingClientRect(), scale = area.width / BOUNDS.w, mid = (MID - BOUNDS.x) * scale;
+    el.classList.remove("below");
+    const area = sheet.getBoundingClientRect(), mid = ((MID - BOUNDS.x) / BOUNDS.w) * area.width;
     el.style.top = `${Math.max(6, $("look-count").getBoundingClientRect().bottom - area.top + 6)}px`;
-    el.style.left = `${Math.min(mid + 102, area.width - 12 - 110)}px`; el.style.right = "12px"; el.style.width = "";
+    el.style.left = `${Math.min(mid + 102, area.width - 12 - 110)}px`;
     const n = el.getBoundingClientRect(), c = $("look-turn-ball").parentElement.getBoundingClientRect();
     if (n.bottom > c.top && n.top < c.bottom && n.right > c.left && n.left < c.right) {
-      el.style.left = "8px"; el.style.right = "auto"; el.style.width = `${Math.max(90, (MID - 38 - BOUNDS.x) * scale - 16)}px`;
+      el.classList.add("below");
+      el.style.top = el.style.left = "";
     }
   }
   function message(text, error = false) {
