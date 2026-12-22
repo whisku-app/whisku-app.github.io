@@ -13,6 +13,10 @@ const SRC = 6;           // the resting cat's head, drawn at this many pixels a 
 const GUIDE_FACING = 0.45, BASE_FACING = 0.15;   // how squarely the ball must face the viewer to take each from the picture
 // Every turn the head can make (the ball's whole range, in steps): a map point seen in none of them never shows.
 const TURNS = [-1, -0.5, 0, 0.5, 1].flatMap((hy) => [-1, -0.5, 0, 0.5, 1].map((hp) => [hy, hp]));
+// The app also tilts the head and lifts it a little (petting, grumpy), which the turns above leave out: at the edge of
+// what they show, a sliver more shows on the cat. So "seen" reaches this many points further (the review agent mapped
+// what the Mac shows in 208 poses: at most about 2 points past the turns').
+const SEEN_MARGIN = 2.5;
 // The veil: half a gray-blue, so it shows on white fur and black fur alike (look.css .look-map-key matches it).
 const VEIL = [154, 166, 180, 128];
 
@@ -85,6 +89,7 @@ export class HeadMap {
       this.seenAt(own, one);
       for (let i = 0; i < ever.length; i++) ever[i] |= one[i];
       if (k < TURNS.length) { setTimeout(next, 0); return; }
+      grow(ever, p.w, p.h, Math.round(SEEN_MARGIN * RES));
       this.ever = ever;
       const ctx = this.neverMask.getContext("2d"), img = ctx.createImageData(p.w, p.h);
       for (let i = 0; i < ever.length; i++) if (p.inside[i] && !ever[i]) img.data[4 * i + 3] = 255;
@@ -217,6 +222,22 @@ export class HeadMap {
     }
     ctx.restore();
   }
+}
+
+/** Grows a mask by `r` pixels each way (a square: a row pass, then a column pass, each a running count). */
+function grow(mask, w, h, r) {
+  const line = new Uint8Array(Math.max(w, h)), step = (get, set, n) => {
+    let count = 0;
+    for (let i = 0; i < Math.min(r, n); i++) count += get(i);
+    for (let i = 0; i < n; i++) {
+      if (i + r < n) count += get(i + r);
+      if (i - r - 1 >= 0) count -= get(i - r - 1);
+      line[i] = count > 0 ? 1 : 0;
+    }
+    for (let i = 0; i < n; i++) set(i, line[i]);
+  };
+  for (let y = 0; y < h; y++) step((x) => mask[y * w + x], (x, v) => { mask[y * w + x] = v; }, w);
+  for (let x = 0; x < w; x++) step((y) => mask[y * w + x], (y, v) => { mask[y * w + x] = v; }, h);
 }
 
 /** Paints a round dab of `color` (0 erases) on the head's map at map point (x, y), and with `mirror` the same pixels on
