@@ -418,14 +418,14 @@ function paintPath(ctx, piece, path) {
 
 /** The points a ring or line is drawn with: smooth curves (uniform Catmull-Rom) and, where `split`, straight edges are
  *  cut into `pieces` pieces each; other straight edges keep their points. The count is always the checker's. */
-export function flatten(ring, closed, smooth, split, size, head = false, step = 5) {
+export function flatten(ring, closed, smooth, split, size, head = false) {
   const n = ring.length;
   if (!split || n < 2) return ring;
   const at = (i) => (closed ? ring[((i % n) + n) % n] : ring[Math.max(0, Math.min(n - 1, i))]);
   const out = [];
   for (let i = 0; i < (closed ? n : n - 1); i++) {
     const p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
-    const k = head ? headPieces(p1, p2, step) : pieces(centi(p2[0]) - centi(p1[0]), centi(p2[1]) - centi(p1[1]), size);
+    const k = head ? headPieces(p1, p2) : pieces(centi(p2[0]) - centi(p1[0]), centi(p2[1]) - centi(p1[1]), size);
     for (let j = 0; j < k; j++) {
       const t = j / k;
       if (smooth) {

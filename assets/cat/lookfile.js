@@ -78,11 +78,10 @@ export function headBallPoint(u, v) {
   return [B.side * Math.sin(th) * Math.cos(ph), (ph < 0 ? B.up : B.down) * Math.sin(ph), B.deep * Math.cos(th) * Math.cos(ph)];
 }
 
-/** How many pieces a head edge from p to q is drawn with: its true length on the head ball, in pieces of at most `step`
- *  cat units (always 5 today), at least 1 (the flat map is stretched near the top of the head, so it would cut more than
- *  needed there). Every checker measures it the same way: the edge in 1-unit steps of the flat map (as
+/** How many pieces a head edge from p to q is drawn with: its true length on the head ball, in pieces of at most 5 cat
+ *  units, at least 1 (the flat map is stretched near the top of the head, so it would cut more than needed there). Every checker measures it the same way: the edge in 1-unit steps of the flat map (as
  *  `pieces` cuts), the straight distances between their ends on the ball added up. */
-export function headPieces(p, q, step = 5) {
+export function headPieces(p, q) {
   const pu = centi(p[0]), pv = centi(p[1]), qu = centi(q[0]), qv = centi(q[1]);
   const m = pieces(qu - pu, qv - pv, PART_INFO.head.rest, 10000);
   let len = 0, a = headBallPoint(pu / 100, pv / 100);
@@ -92,7 +91,7 @@ export function headPieces(p, q, step = 5) {
     len += Math.sqrt(dx * dx + dy * dy + dz * dz);
     a = b;
   }
-  return Math.max(1, Math.ceil(len / step - 1e-9));
+  return Math.max(1, Math.ceil(len / 5 - 1e-9));
 }
 
 /** Whether a fill paints a whole part: on the head, a leg or the tail, a four-cornered rectangle (no holes) that covers
@@ -114,13 +113,13 @@ export function wholeFill(shape, part) {
 
 /** Points a ring (closed) or line is drawn with. Where `split`, every edge is cut into `pieces` (on the head, by its
  *  length on the ball); a line gets one more point for its end. Unsplit rings count their own points. */
-export function drawnPoints(ring, closed, split, size, head = false, step = 5) {
+export function drawnPoints(ring, closed, split, size, head = false) {
   const n = ring.length;
   if (!split || n < 2) return n;
   let total = 0;
   for (let i = 0; i < (closed ? n : n - 1); i++) {
     const p = ring[i], q = ring[(i + 1) % n];
-    total += head ? headPieces(p, q, step) : pieces(centi(q[0]) - centi(p[0]), centi(q[1]) - centi(p[1]), size);
+    total += head ? headPieces(p, q) : pieces(centi(q[0]) - centi(p[0]), centi(q[1]) - centi(p[1]), size);
   }
   return total + (closed ? 0 : 1);
 }

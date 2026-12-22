@@ -307,6 +307,7 @@
   "lookjs.budgetShapes": "Formas",
   "lookjs.budgetPoints": "Puntos",
   "lookjs.budgetOutline": "Contorno",
+  "lookjs.budgetArea": "Área",
   "lookjs.overBudget": "Presupuesto superado: {part}. El gato puede ir a tirones al moverse. Aun así puedes descargarlo.",
   "lookjs.manyColors": "Demasiados colores consumen un poco más de CPU y batería.",
   "lookjs.saved": "Descargado {file}. Ahora añádelo en Whisku: Ajustes › Gato › Importar…",

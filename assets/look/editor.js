@@ -62,6 +62,7 @@ function start() {
   let undo = [], redo = [];
   let focus = null, pointer = null, stroke = null;
   let retraceHead = false;   // what no turn shows became known during a stroke: the head is traced again when it ends
+  let shownPart = "head";    // the part the budgets show: the one under the pointer, else the last one
 
   const rgbaOf = (hex) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16), 255];
   const hexOf = (c) => "#" + c.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
@@ -146,8 +147,7 @@ function start() {
           if (list.length) shapes.push({ fill: toColor(palette[color]), smooth: false, points: list[0], holes: list.slice(1) });
         }
         const summary = partSummary(p.name, shapes);
-        const result = { shapes, summary, over: !summary.fits,
-                         reason: summary.drawnPoints > summary.maxDrawnPoints ? "detail" : "area" };
+        const result = { shapes, summary, over: !summary.fits };
         if (summary.fits) return result;
         if (!best || overBy(result.summary) < overBy(best.summary)) best = result;
       }
@@ -167,7 +167,8 @@ function start() {
     }
     return care;
   }
-  const overBy = (s) => Math.max(0, s.drawnPoints / s.maxDrawnPoints - 1) + Math.max(0, s.doubleArea / (s.maxArea * 20000) - 1);
+  const overBy = (s) => Math.max(0, s.drawnPoints / s.maxDrawnPoints - 1) + Math.max(0, s.doubleArea / (s.maxArea * 20000) - 1)
+    + (s.length !== null ? Math.max(0, s.length / s.maxLength - 1) : 0);
   // Paint pixels → the part's grid, in hundredths. (Paint that reaches a leg's edge goes on a little past it, so it
   // also covers the wider paw; the app cuts it off at the real outline.)
   function toGrid(p, ring) {
@@ -594,8 +595,6 @@ function start() {
   }
   // The part under the pointer: its colors and points beside the head buttons, and a note floating over the sheet when
   // it's too full or has many colors.
-  // The part the budgets show: the one under the pointer, else the last one (the head at first).
-  let shownPart = "head";
   function updateStatus() {
     const count = $("look-count"), el = $("look-status");
     el.textContent = "";
@@ -626,12 +625,15 @@ function start() {
   function budgetRows(name, summary, colors) {
     const title = document.createElement("div");
     title.className = "budget-title"; title.textContent = fill(T.budgetsOf, { part: partName(name) });
-    const rows = [[T.budgetShapes, colors, summary.suggestedShapes], [T.budgetPoints, summary.drawnPoints, summary.maxDrawnPoints]];
+    const rows = [[T.budgetShapes, colors, summary.suggestedShapes, true], [T.budgetPoints, summary.drawnPoints, summary.maxDrawnPoints]];
     if (summary.length !== null) rows.push([T.budgetOutline, summary.length, summary.maxLength]);
-    return [title, ...rows.map(([label, n, max]) => {
+    // The painted area has a budget too, shown once it's nearly used (so a note about it always has its row).
+    const area = Math.round(summary.doubleArea / 20000);
+    if (area >= 0.8 * summary.maxArea) rows.push([T.budgetArea, area, summary.maxArea]);
+    return [title, ...rows.map(([label, n, max, onlySuggested]) => {
       const row = document.createElement("div"), l = document.createElement("span"), bar = document.createElement("span"), f = document.createElement("i");
       const num = document.createElement("span"), share = n / max;
-      row.className = "budget" + (share > 1 ? " over" : share >= 0.8 ? " near" : "");
+      row.className = "budget" + (share > 1 && !onlySuggested ? " over" : share >= 0.8 ? " near" : "");
       l.textContent = label; bar.className = "budget-bar"; f.style.width = `${Math.min(100, share * 100)}%`; bar.append(f);
       num.className = "budget-num"; num.textContent = `${n.toLocaleString(document.documentElement.lang || "en")} / ${max.toLocaleString(document.documentElement.lang || "en")}`;
       row.append(l, bar, num);
@@ -993,6 +995,8 @@ function start() {
       original[name] = shapes;
     }
     for (const name of HIDDEN) if (look.parts[name] && look.parts[name].length) hidden[name] = look.parts[name];
+    // The budgets show first a part that's over one (else the head), so a look over budget says so at once.
+    shownPart = SHEET_PARTS.find((n) => original[n] && !partSummary(n, original[n]).fits) || "head";
     syncControls();
     changed({ base: true });
   }
