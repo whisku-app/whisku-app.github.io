@@ -56,11 +56,13 @@
 .look-float-grab { position: absolute; inset: 0; pointer-events: none; cursor: grab; touch-action: none; }
 .look-float-grab.on, .look-float.dragging .look-float-grab { pointer-events: auto; }
 .look-float.dragging .look-float-grab { cursor: grabbing; }
-@media (hover: none) { .look-float-grab { pointer-events: auto; } }
-.look-page .look-float-hide, .look-page .look-float-show { pointer-events: auto; display: grid; place-items: center; padding: 0; color: #5c5f66;
+/* Touch screens (also touch laptops and tablets with a trackpad, where a finger gives no hover first): the whole picture. */
+@media (hover: none), (any-pointer: coarse) { .look-float-grab { pointer-events: auto; } }
+/* (.look-editor: to outrank the page's own button rule, .look-page button:not(.btn).) */
+.look-page .look-editor button.look-float-hide, .look-page .look-editor button.look-float-show { pointer-events: auto; display: grid; place-items: center; padding: 0; color: #5c5f66;
   background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(0, 0, 0, 0.14); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14); }
-.look-page .look-float-hide { position: absolute; z-index: 1; top: 14%; right: 6%; width: 30px; height: 22px; border-radius: 999px; }
-.look-page .look-float-show { position: fixed; z-index: 40; width: 46px; height: 46px; border-radius: 50%; box-shadow: 0 6px 18px rgba(20, 40, 70, 0.3); }
+.look-page .look-editor button.look-float-hide { position: absolute; z-index: 1; top: 14%; right: 6%; width: 30px; height: 22px; border-radius: 999px; }
+.look-page .look-editor button.look-float-show { position: fixed; z-index: 40; width: 46px; height: 46px; border-radius: 50%; box-shadow: 0 6px 18px rgba(20, 40, 70, 0.3); }
 .look-float-hide:focus-visible, .look-float-show:focus-visible { outline: 2px solid #0a64d8; outline-offset: 2px; }
 .look-float .look-poses, .look-pose-menu { pointer-events: auto; }
 .look-poses { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 0 0 2px; }
