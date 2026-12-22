@@ -75,7 +75,7 @@ export function headBallPoint(u, v) {
   return [B.side * Math.sin(th) * Math.cos(ph), (ph < 0 ? B.up : B.down) * Math.sin(ph), B.deep * Math.cos(th) * Math.cos(ph)];
 }
 
-/** How many pieces a head edge from p to q is drawn with: its true length on the head ball, in pieces of at most 3 cat
+/** How many pieces a head edge from p to q is drawn with: its true length on the head ball, in pieces of at most 5 cat
  *  units, at least 1 (the flat map is stretched near the top of the head, so it would cut more than needed there). Every
  *  checker measures it the same way: the edge in 1-unit steps of the flat map (as `pieces` cuts), the straight
  *  distances between their ends on the ball added up. */
@@ -89,7 +89,7 @@ export function headPieces(p, q) {
     len += Math.sqrt(dx * dx + dy * dy + dz * dz);
     a = b;
   }
-  return Math.max(1, Math.ceil(len / 3 - 1e-9));
+  return Math.max(1, Math.ceil(len / 5 - 1e-9));
 }
 
 /** Whether a fill paints a whole part: on the head, a leg or the tail, a four-cornered rectangle (no holes) that covers
@@ -615,7 +615,7 @@ class Checker {
           if (sum.drawnPoints > info.maxDrawnPoints) {
             const withBase = sum.baseDrawnPoints > 0 ? `, ${sum.baseDrawnPoints} of them the base cat's own pattern` : "";
             this.error("limit-points", path, `counts ${sum.drawnPoints} points${withBase} (at most ${info.maxDrawnPoints}; `
-              + "smooth curves, strokes, and every edge on the head, legs and the tail take a point per 3 cat units, "
+              + "smooth curves, strokes, and every edge on the legs and the tail take a point per 3 cat units, every head edge a point per 5, "
               + "a stroke's points count 6 times, and each shape counts 7 more)");
           }
           if (sum.doubleArea > LIMITS.areaPerPart * 2 * 10000) {

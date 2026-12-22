@@ -109,9 +109,9 @@ leg color from u 0 to 74 (v 0–100) and the sock from u 74 on. Let them meet at
 | `leftEar`, `rightEar` | 60 |
 | legs and `tail` | 150 |
 
-- A shape's points: on the head, legs and tail, every edge counts one point per 3 cat units of its length, rounded
-  up, at least 1, so **long outlines cost more**. Smooth curves are cut the same way on every part. Straight edges of
-  fills on the belly, back and ears count once. Each part's whole 0–100 grid is this big in cat units: head 166 × 93,
+- A shape's points: on the legs and tail, every edge counts one point per 3 cat units of its length, and on the head
+  one point per 5, rounded up, at least 1, so **long outlines cost more**. Smooth curves are cut too on every part (per
+  3 cat units off the head). Straight edges of fills on the belly, back and ears count once. Each part's whole 0–100 grid is this big in cat units: head 166 × 93,
   belly and back 104 × 76, an ear 28 × 45, a leg 60 × 16, the tail 70 × 11. Edges are counted as written (before
   anything is cut off at the outline).
 - A line's points count 6 times. **Each shape counts 7 more.**
