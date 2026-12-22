@@ -628,11 +628,12 @@ function start() {
     const rows = [[T.budgetShapes, colors, summary.suggestedShapes, true], [T.budgetPoints, summary.drawnPoints, summary.maxDrawnPoints]];
     if (summary.length !== null) rows.push([T.budgetOutline, summary.length, summary.maxLength]);
     // The painted area has a budget too, shown once it's nearly used (so a note about it always has its row).
-    const area = Math.round(summary.doubleArea / 20000);
-    if (area >= 0.8 * summary.maxArea) rows.push([T.budgetArea, area, summary.maxArea]);
-    return [title, ...rows.map(([label, n, max, onlySuggested]) => {
+    // (Its share from the exact area; the number shown rounded up when it's over, so it never reads as just full.)
+    const areaShare = summary.doubleArea / (summary.maxArea * 20000);
+    if (areaShare >= 0.8) rows.push([T.budgetArea, (areaShare > 1 ? Math.ceil : Math.round)(summary.doubleArea / 20000), summary.maxArea, false, areaShare]);
+    return [title, ...rows.map(([label, n, max, onlySuggested, exact]) => {
       const row = document.createElement("div"), l = document.createElement("span"), bar = document.createElement("span"), f = document.createElement("i");
-      const num = document.createElement("span"), share = n / max;
+      const num = document.createElement("span"), share = exact ?? n / max;
       row.className = "budget" + (share > 1 && !onlySuggested ? " over" : share >= 0.8 ? " near" : "");
       l.textContent = label; bar.className = "budget-bar"; f.style.width = `${Math.min(100, share * 100)}%`; bar.append(f);
       num.className = "budget-num"; num.textContent = `${n.toLocaleString(document.documentElement.lang || "en")} / ${max.toLocaleString(document.documentElement.lang || "en")}`;
