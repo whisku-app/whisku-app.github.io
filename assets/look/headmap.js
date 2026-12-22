@@ -14,8 +14,9 @@ const GUIDE_FACING = 0.45, BASE_FACING = 0.15;   // how squarely the ball must f
 // Every turn the head can make (the ball's whole range, in steps): a map point seen in none of them never shows.
 const TURNS = [-1, -0.5, 0, 0.5, 1].flatMap((hy) => [-1, -0.5, 0, 0.5, 1].map((hp) => [hy, hp]));
 // The app also tilts the head and lifts it a little (petting, grumpy), which the turns above leave out: at the edge of
-// what they show, a sliver more shows on the cat. So "seen" reaches this many points further (the review agent mapped
-// what the Mac shows in 208 poses: at most about 2 points past the turns').
+// what they show, a sliver more shows on the cat. So "seen" reaches this many points further. The review agent mapped
+// what the Mac shows in 208 poses (a dot every 2.5 grid units): about 1 point past the turns'. 2.5 also covers spots
+// between those dots and faintly drawn rim pixels: it errs only toward calling a never-shown spot seen.
 const SEEN_MARGIN = 2.5;
 // The veil: half a gray-blue, so it shows on white fur and black fur alike (look.css .look-map-key matches it).
 const VEIL = [154, 166, 180, 128];
