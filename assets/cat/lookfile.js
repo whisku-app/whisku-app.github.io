@@ -17,6 +17,9 @@ export const LIMITS = Object.freeze({
   areaPerPart: 15000,     // grid units², 1.5 times a part's 100 × 100 grid
   strokeWeight: 6,        // a stroke's drawn points count 6 times (lines draw slowly)
   shapePoints: 7,         // and each shape counts 7 more (each one costs a fill or a line)
+  headStrokeWeight: 12,   // on the head (twice the room): a line's drawn points count 12 times,
+  headShapePoints: 15,    // each shape 15 more, and a fill only its corners (its edges are cut when drawn)
+  headCutPieces: 1500,    // the most pieces a head is drawn with: past it, its edges are cut longer (headCutStep)
   minCoordinate: -50,
   maxCoordinate: 150,
   maxStrokeWidth: 12,
@@ -32,7 +35,7 @@ export const PART_INFO = Object.freeze(Object.fromEntries(PARTS.map((part) => {
     kind,
     // No limit on shapes (colors): more than this many gets a note, as each one costs a little drawing time.
     suggestedShapes: kind === "surface" ? 6 : 3,
-    maxDrawnPoints: kind === "surface" ? 500 : kind === "ear" ? 60 : 150,
+    maxDrawnPoints: part === "head" ? 1000 : kind === "surface" ? 500 : kind === "ear" ? 60 : 150,
     rest: Object.freeze(rest),
     // Legs and the tail bend, and head paint wraps around the head: every edge is drawn in short pieces.
     cutsEveryEdge: kind === "bending" || part === "head",
@@ -75,11 +78,11 @@ export function headBallPoint(u, v) {
   return [B.side * Math.sin(th) * Math.cos(ph), (ph < 0 ? B.up : B.down) * Math.sin(ph), B.deep * Math.cos(th) * Math.cos(ph)];
 }
 
-/** How many pieces a head edge from p to q is drawn with: its true length on the head ball, in pieces of at most 5 cat
- *  units, at least 1 (the flat map is stretched near the top of the head, so it would cut more than needed there). Every
- *  checker measures it the same way: the edge in 1-unit steps of the flat map (as `pieces` cuts), the straight
- *  distances between their ends on the ball added up. */
-export function headPieces(p, q) {
+/** How many pieces a head edge from p to q is drawn with: its true length on the head ball, in pieces of at most `step`
+ *  cat units (5, or more past headCutPieces), at least 1 (the flat map is stretched near the top of the head, so it would
+ *  cut more than needed there). Every checker measures it the same way: the edge in 1-unit steps of the flat map (as
+ *  `pieces` cuts), the straight distances between their ends on the ball added up. */
+export function headPieces(p, q, step = 5) {
   const pu = centi(p[0]), pv = centi(p[1]), qu = centi(q[0]), qv = centi(q[1]);
   const m = pieces(qu - pu, qv - pv, PART_INFO.head.rest, 10000);
   let len = 0, a = headBallPoint(pu / 100, pv / 100);
@@ -89,7 +92,25 @@ export function headPieces(p, q) {
     len += Math.sqrt(dx * dx + dy * dy + dz * dz);
     a = b;
   }
-  return Math.max(1, Math.ceil(len / 5 - 1e-9));
+  return Math.max(1, Math.ceil(len / step - 1e-9));
+}
+
+/** How long the pieces of a head's edges are when drawn (cat units): 5, unless that gives the head (all its shapes,
+ *  the base cat's pattern too) more than headCutPieces pieces; then just long enough to stay within it. */
+export function headCutStep(shapes) {
+  const count = (step) => {
+    let n = 0;
+    for (const s of shapes) {
+      if (wholeFill(s, "head")) { n += 4; continue; }
+      for (const r of [s.points, ...(s.fill ? s.holes || [] : [])]) n += drawnPoints(r, !!s.fill, true, PART_INFO.head.rest, true, step);
+    }
+    return n;
+  };
+  const total = count(5);
+  if (total <= LIMITS.headCutPieces) return 5;
+  let step = (5 * total) / LIMITS.headCutPieces;
+  for (let i = 0; i < 60 && count(step) > LIMITS.headCutPieces; i++) step *= 1.1;
+  return step;
 }
 
 /** Whether a fill paints a whole part: on the head, a leg or the tail, a four-cornered rectangle (no holes) that covers
@@ -111,13 +132,13 @@ export function wholeFill(shape, part) {
 
 /** Points a ring (closed) or line is drawn with. Where `split`, every edge is cut into `pieces` (on the head, by its
  *  length on the ball); a line gets one more point for its end. Unsplit rings count their own points. */
-export function drawnPoints(ring, closed, split, size, head = false) {
+export function drawnPoints(ring, closed, split, size, head = false, step = 5) {
   const n = ring.length;
   if (!split || n < 2) return n;
   let total = 0;
   for (let i = 0; i < (closed ? n : n - 1); i++) {
     const p = ring[i], q = ring[(i + 1) % n];
-    total += head ? headPieces(p, q) : pieces(centi(q[0]) - centi(p[0]), centi(q[1]) - centi(p[1]), size);
+    total += head ? headPieces(p, q, step) : pieces(centi(q[0]) - centi(p[0]), centi(q[1]) - centi(p[1]), size);
   }
   return total + (closed ? 0 : 1);
 }
@@ -135,8 +156,14 @@ export function shapeDrawnPoints(shape, part) {
   return n;
 }
 
-/** What a shape counts toward its part's point limit: its drawn points, 6 times for a stroke, and 7 more. */
+/** What a shape counts toward its part's point limit: its drawn points, 6 times for a stroke, and 7 more. On the head,
+ *  a fill counts its corners (4 for a whole-head fill), a line its drawn points 12 times, and each shape 15 more. */
 export function shapeCost(shape, part) {
+  if (part === "head") {
+    if (!shape.fill) return shapeDrawnPoints(shape, part) * LIMITS.headStrokeWeight + LIMITS.headShapePoints;
+    const corners = wholeFill(shape, part) ? 4 : shape.points.length + (shape.holes || []).reduce((n, h) => n + h.length, 0);
+    return corners + LIMITS.headShapePoints;
+  }
   return shapeDrawnPoints(shape, part) * (shape.fill ? 1 : LIMITS.strokeWeight) + LIMITS.shapePoints;
 }
 
@@ -614,9 +641,10 @@ class Checker {
           const sum = partSummary(key, shapes, underneath);
           if (sum.drawnPoints > info.maxDrawnPoints) {
             const withBase = sum.baseDrawnPoints > 0 ? `, ${sum.baseDrawnPoints} of them the base cat's own pattern` : "";
-            this.error("limit-points", path, `counts ${sum.drawnPoints} points${withBase} (at most ${info.maxDrawnPoints}; `
-              + "smooth curves, strokes, and every edge on the legs and the tail take a point per 3 cat units, every head edge a point per 5, "
-              + "a stroke's points count 6 times, and each shape counts 7 more)");
+            this.error("limit-points", path, `counts ${sum.drawnPoints} points${withBase} (at most ${info.maxDrawnPoints}; ` + (key === "head"
+              ? "on the head a fill counts its corners, a line a point per 5 cat units 12 times, and each shape counts 15 more)"
+              : "smooth curves, strokes, and every edge on the legs and the tail take a point per 3 cat units, a stroke's points count 6 times, "
+                + "and each shape counts 7 more)"));
           }
           if (sum.doubleArea > LIMITS.areaPerPart * 2 * 10000) {
             const withBase = sum.baseDoubleArea > 0 ? `, ${sum.baseArea} of it the base cat's own pattern` : "";

@@ -10,7 +10,7 @@ import { FONT } from "../cat/text.js";
 import { RES, MID, HC, SEAT, BOUNDS, BODY_TOP, LIFT, SHEET_PARTS, GROW, makeParts, partAt, dab, recount, refreshLayer, rasterizeShapes } from "./sheet.js";
 import { CatView } from "./view.js";
 import { HeadMap, dabMap } from "./headmap.js";
-import { rings, simplify, colorMasks, colorOrder } from "./trace.js";
+import { rings, simplify, awareSimplify, colorMasks, colorOrder } from "./trace.js";
 import { LiveCat } from "./livecat.js";
 import { floatCat } from "./floatcat.js";
 
@@ -61,6 +61,7 @@ function start() {
   let traced = {};      // part → { shapes, summary, over }
   let undo = [], redo = [];
   let focus = null, pointer = null, stroke = null;
+  let retraceHead = false;   // what no turn shows became known during a stroke: the head is traced again when it ends
 
   const rgbaOf = (hex) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16), 255];
   const hexOf = (c) => "#" + c.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
@@ -125,14 +126,21 @@ function start() {
       // On the head, a leg or the tail painted all over, the first color is one fill of the whole grid, the others drawn
       // on it: the part's own outline, counted as 4 points (docs/look-format.md, "A whole part").
       const whole = PART_INFO[p.name].cutsEveryEdge && masks.length > 0 && inside.every((v, i) => !v || p.paint[i]);
-      const found = masks.map(({ color, mask }, k) => ({ color, rings: k === 0 && whole ? null : rings(mask, p.w, p.h) }));
+      const found = masks.map(({ color, mask }, k) => {
+        // On the head, where a pixel's color doesn't matter: no turn shows it (once that's known), or an opaque color
+        // drawn later covers it, or it's off the head. Edges may be straightened across those (awareSimplify), and a
+        // first color that shows wherever anything does is the whole head.
+        const care = p.name === "head" ? careOf(p, color, k, masks) : null;
+        const all = care && k === 0 && !care.some((v) => v === -1);
+        return { color, mask, care, rings: k === 0 && (whole || all) ? null : rings(mask, p.w, p.h) };
+      });
       for (const tolerance of TOLERANCES) {
         const shapes = [];
-        for (const { color, rings: edges } of found) {
+        for (const { color, mask, care, rings: edges } of found) {
           if (!edges) { shapes.push({ fill: toColor(palette[color]), smooth: false, points: [[0, 0], [100, 0], [100, 100], [0, 100]], holes: [] }); continue; }
           const list = [];
           for (const ring of edges) {
-            const points = toGrid(p, simplify(ring, tolerance));
+            const points = toGrid(p, care ? awareSimplify(ring, tolerance, mask, care, p.w, p.h) : simplify(ring, tolerance));
             if (points) list.push(points);
           }
           if (list.length) shapes.push({ fill: toColor(palette[color]), smooth: false, points: list[0], holes: list.slice(1) });
@@ -145,6 +153,19 @@ function start() {
       }
     }
     return best;
+  }
+  // For one color of the head (drawn k-th of `masks`): 1 where it must show, -1 where something else must (another
+  // color, or bare fur), 0 where it doesn't matter (see tracePart).
+  function careOf(p, color, k, masks) {
+    const ever = headMap && headMap.ever, later = new Set(masks.slice(k + 1).map((m) => m.color).filter((c) => palette[c][3] === 255));
+    const care = new Int8Array(p.paint.length);
+    for (let i = 0; i < care.length; i++) {
+      if (!p.inside[i] || (ever && !ever[i])) continue;
+      const c = p.paint[i];
+      if (later.has(c)) continue;
+      care[i] = c === color ? 1 : -1;
+    }
+    return care;
   }
   const overBy = (s) => Math.max(0, s.drawnPoints / s.maxDrawnPoints - 1) + Math.max(0, s.doubleArea / (s.maxArea * 20000) - 1);
   // Paint pixels → the part's grid, in hundredths. (Paint that reaches a leg's edge goes on a little past it, so it
@@ -495,6 +516,10 @@ function start() {
     if (!stroke || (e && e.pointerId !== stroke.id)) return;
     const s = stroke;
     stroke = null;
+    if (retraceHead) {
+      retraceHead = false;
+      if (dirty.has("head") && !s.changed.has("head")) traceSoon(["head"], true);
+    }
     if (s.changed.size) {
       const before = new Map(), after = new Map();
       for (const n of s.changed) { before.set(n, s.before.get(n)); after.set(n, parts[n].paint.slice()); }
@@ -514,7 +539,7 @@ function start() {
   function paintMapAt(x, y) {
     const p = parts.head, color = state.tool === "eraser" ? 0 : state.color;
     if (!stroke.before.has("head")) stroke.before.set("head", p.paint.slice());
-    if (!dabMap(p, x, y, state.size / 2, color, state.mirror)) return;
+    if (!dabMap(p, x, y, state.size / 2, color, state.mirror, headMap.ever)) return;
     dirty.add("head"); stroke.changed.add("head"); refreshLayer(p, palette);
     headDirty = true; traceSoon(["head"]); drawSoon();
   }
@@ -544,7 +569,11 @@ function start() {
     });
     for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) map.addEventListener(type, endStroke);
     map.addEventListener("pointerleave", () => { headMap.pointer = null; drawSoon(); });
-    headMap.onReady = drawSoon;
+    // Once what no turn shows is known, an edited head is traced again (its edges may straighten across that part).
+    headMap.onReady = () => {
+      if (stroke) { retraceHead = true; drawSoon(); return; }
+      if (dirty.has("head")) traceSoon(["head"], true); else drawSoon();
+    };
     new ResizeObserver(() => { headMap.resize(); drawSoon(); }).observe(map);
   }
 
@@ -571,10 +600,9 @@ function start() {
     if (focus) {
       const { summary, over } = summaryOf(focus), colors = parts[focus].counts.size;
       const points = { count: summary.drawnPoints, max: summary.maxDrawnPoints };
-      const colorsText = document.createElement("span"), pointsText = document.createElement("span");
+      const colorsText = document.createElement("span");
       colorsText.textContent = fill(T.status, { part: partName(focus), colors }) + " ·";
-      pointsText.className = "points"; pointsText.textContent = fill(T.points, points);
-      count.append(colorsText, pointsText);
+      count.append(colorsText, detailBar(summary, over && dirty.has(focus)));
       if (over && dirty.has(focus)) {
         const o = document.createElement("span"), reason = (traced[focus] || {}).reason;
         o.className = "over"; o.textContent = fill(reason === "area" ? T.tooMuchArea : T.tooMuch, { part: partName(focus), ...points });
@@ -590,9 +618,22 @@ function start() {
     const mapCount = $("look-map-count");
     if (mapCount) {
       const { summary, over } = summaryOf("head");
-      mapCount.textContent = fill(T.points, { count: summary.drawnPoints, max: summary.maxDrawnPoints });
+      mapCount.replaceChildren(detailBar(summary, over && dirty.has("head")));
       mapCount.classList.toggle("over", over && dirty.has("head"));
     }
+  }
+  // How full a part is, as a short bar ("Detail") instead of numbers: gray, amber from 80%, red when over. The numbers
+  // show on hover (and are what a screen reader says).
+  function detailBar(summary, over) {
+    const share = summary.drawnPoints / summary.maxDrawnPoints, numbers = fill(T.points, { count: summary.drawnPoints, max: summary.maxDrawnPoints });
+    const el = document.createElement("span"), bar = document.createElement("span"), fillEl = document.createElement("i");
+    el.className = "detail" + (over || share > 1 ? " over" : share >= 0.8 ? " near" : "");
+    el.title = numbers; el.setAttribute("role", "img"); el.setAttribute("aria-label", `${T.detail}: ${numbers}`);
+    bar.className = "detail-bar"; fillEl.style.width = `${Math.min(100, share * 100)}%`;
+    bar.append(fillEl);
+    const label = document.createElement("span"); label.textContent = T.detail; label.setAttribute("aria-hidden", "true");
+    el.append(label, bar);
+    return el;
   }
   // The note floats over the sheet's empty top corner: its top just under the count (which may run on over the sheet's
   // top), its left edge 102 px right of the cat's middle (clear of the right ear; less on a narrow sheet, to leave it
@@ -932,7 +973,11 @@ function start() {
     syncControls();
     changed({ base: true });
   }
-  $("look-download").addEventListener("click", () => {
+  $("look-download").addEventListener("click", async () => {
+    // An edited head is traced again once what no turn shows is known (a moment after the page starts): wait for it, so
+    // the file never depends on how soon Download was clicked. Traces still waiting run now.
+    if (headMap && !headMap.ever && dirty.has("head")) await headMap.ready;
+    if (pendingTrace.size) traceSoon([], true);
     const over = SHEET_PARTS.filter((n) => dirty.has(n) && traced[n] && traced[n].over);
     if (over.length) { message(fill(T.fixFirst, { parts: over.map(partName).join(", ") }), true); return; }
     const look = currentLook();

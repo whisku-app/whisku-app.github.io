@@ -1,7 +1,7 @@
 // The head map: the head's paint laid out flat, as the file keeps it (its ball's map, HEAD_MAP: 166 × 93 cat points,
 // u round the head from one side to the other, v from the top of the head to the chin), painted on directly. What the
-// sheet's head shows at its turn now is inside a blue line, the rest under a light veil; what no turn ever shows is
-// hatched. Faint face guides (eyes, nose, mouth, whiskers, where the resting cat has them) show where the face is.
+// sheet's head shows at its turn now is inside a blue line, the rest under a light veil; what no turn ever shows isn't
+// on the map at all (cut out; nothing can be painted there). Faint face guides (eyes, nose, mouth, whiskers, where the resting cat has them) show where the face is.
 // The pictures are kept at the head paint's own detail (RES pixels a point) and drawn scaled.
 
 import { HEAD_BALL, headBallPoint } from "../cat/lookfile.js";
@@ -30,9 +30,10 @@ export class HeadMap {
     this.guideLayer = layer();   // the face guides, over the paint
     this.turnLayer = layer();    // the veil over what this turn doesn't show, and the blue line round what it does
     this.neverMask = layer();    // opaque where no turn shows the map
-    this.hatch = document.createElement("canvas");   // the hatching, at the canvas's own size
+    this.hatch = document.createElement("canvas");   // what no turn shows, cut out of the map, at the canvas's own size
     this.seen = new Uint8Array(p.w * p.h);
     this.ever = null;            // where some turn shows the map (worked out a little after the page starts)
+    this.ready = new Promise((resolve) => { this.resolveReady = resolve; });   // once `ever` is known
     this.pointer = null;         // the brush on the map (map point)
     this.spot = null;            // the brush on the sheet's head, as a map point
     this.baseDirty = true; this.turnDirty = true;
@@ -97,23 +98,18 @@ export class HeadMap {
       ctx.putImageData(img, 0, 0);
       this.makeHatch(); this.turnDirty = true;
       if (this.onReady) this.onReady();
+      this.resolveReady();
     };
     next();
   }
 
-  /** Thin gray stripes, kept only where no turn shows the map. */
+  /** Opaque only where no turn shows the map: cut out of the map when it's drawn, so that part isn't there at all. */
   makeHatch() {
     const c = this.hatch, w = this.canvas.width, h = this.canvas.height;
     c.width = w; c.height = h;
     if (!this.ever) return;
-    // Each stripe dark with a light one beside it, so it shows on any fur.
-    const ctx = c.getContext("2d"), gap = Math.max(6, w / 100), lw = Math.max(1, gap * 0.22);
-    for (const [color, shift] of [["rgba(52, 58, 66, 0.7)", 0], ["rgba(255, 255, 255, 0.7)", lw * 1.2]]) {
-      ctx.strokeStyle = color; ctx.lineWidth = lw;
-      ctx.beginPath();
-      for (let x = -h; x < w; x += gap) { ctx.moveTo(x + shift, h); ctx.lineTo(x + shift + h, 0); }
-      ctx.stroke();
-    }
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, w, h);
     ctx.globalCompositeOperation = "destination-in";
     ctx.imageSmoothingEnabled = true;
     this.placeLayer(ctx);
@@ -198,14 +194,17 @@ export class HeadMap {
     for (const layer of [this.baseLayer, p.counts.size ? p.layer : null, this.guideLayer, this.turnLayer]) {
       if (layer) ctx.drawImage(layer, p.box.x, p.box.y, p.w / RES, p.h / RES);
     }
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(this.hatch, 0, 0);
-    this.placeLayer(ctx);
     // The middle of the face: where Mirror mirrors. (Lines in CSS pixels: `px` map points each.)
     const px = (this.dpr || 1) / (c.width / M.w);
     ctx.setLineDash([6 * px, 5 * px]); ctx.lineWidth = 1.5 * px; ctx.strokeStyle = "rgba(30, 92, 178, 0.8)";
     ctx.beginPath(); ctx.moveTo(M.x + M.w / 2, M.y); ctx.lineTo(M.x + M.w / 2, M.y + M.h); ctx.stroke();
     ctx.setLineDash([]);
+    // What no turn shows isn't on the map: cut out, so nobody wonders whether to paint it.
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.drawImage(this.hatch, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    this.placeLayer(ctx);
     // The brush (and where Mirror paints too), or the spot the brush is over on the sheet's head (dashed).
     const r = size / 2, ring = (pt, dashed) => {
       ctx.setLineDash(dashed ? [4 * px, 4 * px] : []);
@@ -242,14 +241,15 @@ function grow(mask, w, h, r) {
 }
 
 /** Paints a round dab of `color` (0 erases) on the head's map at map point (x, y), and with `mirror` the same pixels on
- *  the other side of the face (as the sheet's Mirror does on the head). Returns whether any pixel changed. */
-export function dabMap(p, x, y, radius, color, mirror) {
+ *  the other side of the face (as the sheet's Mirror does on the head); not where `ever` says no turn shows the map.
+ *  Returns whether any pixel changed. */
+export function dabMap(p, x, y, radius, color, mirror, ever = null) {
   const bx = (x - p.box.x) * RES, by = (y - p.box.y) * RES, r = radius * RES;
   const x0 = Math.max(0, Math.floor(bx - r)), x1 = Math.min(p.w - 1, Math.ceil(bx + r));
   const y0 = Math.max(0, Math.floor(by - r)), y1 = Math.min(p.h - 1, Math.ceil(by + r));
   let changed = false;
   const set = (i) => {
-    if (!p.inside[i] || p.paint[i] === color) return;
+    if (!p.inside[i] || (ever && !ever[i]) || p.paint[i] === color) return;   // (no paint where no turn shows it)
     const old = p.paint[i];
     if (old) { const n = p.counts.get(old) - 1; if (n) p.counts.set(old, n); else p.counts.delete(old); }
     if (color) p.counts.set(color, (p.counts.get(color) || 0) + 1);

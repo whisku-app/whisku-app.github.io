@@ -105,20 +105,24 @@ leg color from u 0 to 74 (v 0–100) and the sock from u 74 on. Let them meet at
 
 | Part | Points |
 |---|---|
-| `head`, `belly`, `back` | 500 |
+| `head` | 1000 |
+| `belly`, `back` | 500 |
 | `leftEar`, `rightEar` | 60 |
 | legs and `tail` | 150 |
 
-- A shape's points: on the legs and tail, every edge counts one point per 3 cat units of its length, and on the head
-  one point per 5, rounded up, at least 1, so **long outlines cost more**. Smooth curves are cut too on every part (per
-  3 cat units off the head). Straight edges of fills on the belly, back and ears count once. Each part's whole 0–100 grid is this big in cat units: head 166 × 93,
+- **On the head, a fill counts only its corners** (the points you write, holes too), so long edges are free there.
+  A line on the head counts one point per 5 cat units of its length (rounded up, at least 1), 12 times. **Each head
+  shape counts 15 more.**
+- Elsewhere, a shape's points: on the legs and tail, every edge counts one point per 3 cat units of its length,
+  rounded up, at least 1, so **long outlines cost more**. Smooth curves are cut too (per 3 cat units). Straight edges
+  of fills on the belly, back and ears count once. Each part's whole 0–100 grid is this big in cat units: head 166 × 93,
   belly and back 104 × 76, an ear 28 × 45, a leg 60 × 16, the tail 70 × 11. Edges are counted as written (before
   anything is cut off at the outline).
-- A line's points count 6 times. **Each shape counts 7 more.**
+- Off the head, a line's points count 6 times. **Each shape counts 7 more.**
 - Painted area: at most 15,000 per part, in grid units (1.5 times its 100 × 100 grid): every ring of every fill,
   holes too, as written.
 - To stay under: one shape per color (other islands of that color in `holes`), fills instead of lines, about 6–15
-  points per patch, and the whole-grid rectangle for a part in one color.
+  points per patch, and the whole-grid rectangle for a part in one color (on the head it counts 4 + 15).
 - More than 6 shapes on the head, belly or back (3 on an ear, leg or the tail) still loads, with a note: it can use a
   little more CPU. The fur doesn't count.
 

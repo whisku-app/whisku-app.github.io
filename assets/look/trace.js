@@ -199,3 +199,87 @@ function growOutside(mask, growInto, w, h, steps, x0, y0, x1, y1) {
     add = next;
   }
 }
+
+/**
+ * Straightens a ring like `simplify`, then joins more of its corners where that changes nothing anyone sees: a corner may
+ * be passed over only if the pixels around it don't matter (`care` 0: never shown, under a color drawn on top, or
+ * outside the part), and the straight edge that skips it may only cross pixels that don't matter (or lie within
+ * `tolerance` of it, as `simplify` allows). `mask` is the color's pixels (1); `care` is 1 where this color must show,
+ * -1 where another color (or bare fur) must, 0 where it doesn't matter. Corners whose surroundings all show stay where
+ * they are, so the visible shape doesn't change. Then the fewest jumps round the ring: for each corner the farthest
+ * one a straight edge reaches, and the start that needs the fewest.
+ */
+export function awareSimplify(ring, tolerance, mask, care, w, h) {
+  const base = simplify(ring, tolerance);
+  if (base.length <= 3) return base;
+  const at = new Map(ring.map((pt, i) => [pt, i])), K = base.map((pt) => at.get(pt)), n = ring.length, m = K.length;
+  // A pixel the straight edge may not move across: one of this color that must show (inside the mask), or one that
+  // must show another color (outside it).
+  const bad = (px, py) => {
+    const i = py * w + px;
+    return mask[i] ? care[i] === 1 : care[i] === -1;
+  };
+  const absolute = (a) => K[a % m] + n * Math.floor(a / m);
+  // Whether one straight edge from corner a to corner b (b > a, round the ring) changes nothing that shows. Quick yes:
+  // the ring between them stays within the tolerance of the edge (as `simplify` allows). Otherwise every pixel between
+  // the ring and the edge (the polygon they close, filled row by row through pixel centers) must not matter, unless it
+  // lies within the tolerance of the edge.
+  const valid = (a, b) => {
+    const A = ring[K[a % m]], B = ring[K[b % m]], dx = B[0] - A[0], dy = B[1] - A[1], len2 = dx * dx + dy * dy;
+    const away = (x, y) => {   // distance from the edge A–B
+      const s = len2 ? Math.max(0, Math.min(1, ((x - A[0]) * dx + (y - A[1]) * dy) / len2)) : 0;
+      return Math.hypot(x - A[0] - s * dx, y - A[1] - s * dy);
+    };
+    const poly = [];
+    for (let t = absolute(a), end = absolute(b); t <= end; t++) poly.push(ring[t % n]);
+    if (poly.every(([x, y]) => away(x, y) <= tolerance)) return true;
+    let y0 = Infinity, y1 = -Infinity;
+    for (const [, y] of poly) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const xs = [];
+    for (let row = Math.max(0, Math.floor(y0)); row < Math.min(h, Math.ceil(y1)); row++) {
+      const yc = row + 0.5;
+      xs.length = 0;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const [px, py] = poly[i], [qx, qy] = poly[j];
+        if ((py > yc) !== (qy > yc)) xs.push(px + ((yc - py) * (qx - px)) / (qy - py));
+      }
+      xs.sort((u, v) => u - v);
+      for (let k = 0; k + 1 < xs.length; k += 2) {
+        for (let col = Math.max(0, Math.ceil(xs[k] - 0.5)); col + 0.5 < xs[k + 1] && col < w; col++) {
+          if (away(col + 0.5, yc) > tolerance && bad(col, row)) return false;
+        }
+      }
+    }
+    return true;
+  };
+  // Corners next to a pixel that doesn't matter may be passed over; the others are kept.
+  const keep = new Uint8Array(m);
+  for (let c = 0; c < m; c++) {
+    const [x, y] = ring[K[c]];
+    let free = false;
+    for (let dy = -2; dy <= 1 && !free; dy++) {
+      for (let dx = -2; dx <= 1 && !free; dx++) {
+        const px = x + dx, py = y + dy;
+        if (px < 0 || py < 0 || px >= w || py >= h || care[py * w + px] === 0) free = true;
+      }
+    }
+    keep[c] = free ? 0 : 1;
+  }
+  // The farthest corner one edge reaches (looking a little past corners it can't reach: an edge to a hollow may fail
+  // where one to the next bump succeeds), never past a kept corner.
+  const LOOK_PAST = 16, reach = new Int32Array(m);
+  for (let a = 0; a < m; a++) {
+    let best = a + 1;
+    for (let b = a + 2; b < a + m && b - best <= LOOK_PAST && !keep[(b - 1) % m]; b++) if (valid(a, b)) best = b;
+    reach[a] = best - a;
+  }
+  let bestStart = 0, bestCount = Infinity;
+  for (let s = 0; s < m; s++) {
+    let pos = s, count = 0;
+    while (pos < s + m) { pos += reach[pos % m]; count++; }
+    if (count < bestCount) { bestCount = count; bestStart = s; }
+  }
+  const out = [];
+  for (let pos = bestStart; pos < bestStart + m; pos += reach[pos % m]) out.push(ring[K[pos % m]]);
+  return out.length >= 3 ? out : base;
+}
