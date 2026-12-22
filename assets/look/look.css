@@ -34,7 +34,7 @@
 .look-cat canvas { display: block; width: 100%; aspect-ratio: 320 / 276; }
 /* Above the sheet: the color count of the part under the pointer, across the sheet's width. The row keeps its height
    (two lines; a longer count runs on over the sheet's empty top). */
-.look-turn { position: relative; z-index: 1; display: flex; justify-content: center; align-items: flex-start; height: 44px; padding: 12px 12px 0; font-size: 13px; color: #5c5f66; text-align: center; }
+.look-turn { position: relative; z-index: 1; display: flex; justify-content: center; align-items: flex-start; height: 96px; padding: 12px 12px 0; font-size: 13px; color: #5c5f66; text-align: center; }
 /* The ball that turns the head, shaped like the head, with "Turn the head" after it: in the sheet's empty space right
    of the head (--turn-x, --turn-y, set by editor.js), clear of the right ear and the legs' labels. */
 .look-turn-control { position: absolute; left: var(--turn-x, 70%); top: var(--turn-y, 30%); transform: translateY(-50%); max-width: calc(100% - var(--turn-x, 70%) - 8px); display: flex; align-items: center; gap: 8px; z-index: 1; }
@@ -43,8 +43,20 @@
 .look-sheet canvas.look-turn-ball { flex: none; display: block; width: 84px; height: 62px; aspect-ratio: auto; border-radius: 50%; touch-action: none; cursor: grab; }   /* not the sheet canvas's size and cursor */
 .look-sheet canvas.look-turn-ball.dragging { cursor: grabbing; }
 .look-turn-ball:focus-visible { outline: 2px solid #0a64d8; outline-offset: 2px; }
-.look-count { min-height: 32px; display: flex; flex-wrap: wrap; justify-content: center; column-gap: 0.3em; align-items: center; line-height: 1.3; pointer-events: none; }   /* more lines grow down */
-.look-count .detail, .look-map-count .detail { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; pointer-events: auto; }   /* stays whole: a narrow row breaks before it */
+.look-count { position: absolute; left: 10px; top: 8px; z-index: 2; width: max-content; min-width: 170px; max-width: 280px; padding: 6px 9px 5px; border-radius: 10px; background: rgba(255, 255, 255, 0.72); font-size: 12px; line-height: 1.3; color: #4a4d53; text-align: left; pointer-events: none; }   /* the part's budgets, top left of the sheet */
+.look-count.flow { position: static; width: auto; max-width: 300px; margin: 0 auto; }   /* a narrow sheet: above it (editor.js) */
+.look-turn.flow { height: auto; padding-bottom: 6px; }
+.look-count .budget-title { font-weight: 600; margin-bottom: 2px; }
+.look-count .budget { display: grid; grid-template-columns: auto 1fr auto; column-gap: 7px; align-items: center; margin: 2px 0; }
+.look-count .budget-bar { display: block; height: 6px; min-width: 30px; border-radius: 3px; background: #dfe3e8; overflow: hidden; }
+.look-count .budget-bar > i { display: block; height: 100%; border-radius: 3px; background: #9aa0a6; }
+.look-count .budget.near .budget-bar > i { background: #c77812; }
+.look-count .budget.over .budget-bar > i { background: #b3261e; }
+.look-count .budget.over .budget-num { color: #b3261e; font-weight: 600; }
+.look-count .budget-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.look-count .budget > span:first-child { white-space: nowrap; }
+.look-count .budget-bar { width: 52px; }
+.look-map-count .detail { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; pointer-events: auto; }   /* stays whole: a narrow row breaks before it */
 .detail-bar { display: inline-block; width: 64px; height: 7px; border-radius: 4px; background: #dfe3e8; overflow: hidden; }
 .detail-bar > i { display: block; height: 100%; border-radius: 4px; background: #9aa0a6; }
 .detail.near .detail-bar > i { background: #c77812; }
@@ -141,7 +153,7 @@
    right of the head buttons) and its top just under the count. */
 .look-sheet-area { position: relative; }
 .look-sheet-box { position: relative; }   /* the ball's place is a share of the sheet's size, not of the note under it */
-.look-status { position: absolute; top: 6px; left: 70%; right: 12px; padding: 7px 9px; border-radius: 10px; background: rgba(255, 255, 255, 0.92); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); font-size: 12px; line-height: 1.35; color: #6e6e73; pointer-events: none; }
+.look-status { position: absolute; top: 6px; left: 210px; right: 12px; z-index: 2; padding: 7px 9px; border-radius: 10px; background: rgba(255, 255, 255, 0.92); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); font-size: 12px; line-height: 1.35; color: #6e6e73; pointer-events: none; }
 .look-status[hidden] { display: none; }
 .look-status.below { position: static; margin: 2px 12px 12px; }   /* a narrow sheet: under it, across it (editor.js) */
 .look-status .many { color: #8a6d00; font-weight: 600; }
@@ -185,7 +197,7 @@
 }
 /* A narrow sheet: the count gets a row of its own under the ball, two lines high. */
 @media (max-width: 560px) {
-  .look-turn { height: 48px; font-size: 12px; }   /* room for a count of two lines (with the 12 px above it) */
+  .look-turn { font-size: 12px; }
   .look-status { font-size: 11.5px; padding: 6px 7px; }
   /* A phone: a smaller floating cat, its poses in a menu (eight buttons don't fit). */
   .look-float { width: 190px; }

@@ -3,7 +3,7 @@
 // and ears with one affine transform each, the head point by point as a ball that turns (headBall), legs and the tail
 // point by point along their bent shape.
 
-import { centi, pieces, headPieces, headCutStep, wholeFill, PART_INFO, HEAD_BALL, headBallPoint, builtinLook } from "./lookfile.js";
+import { centi, pieces, headPieces, wholeFill, PART_INFO, HEAD_BALL, headBallPoint, builtinLook } from "./lookfile.js";
 export { HEAD_BALL, headBallPoint };
 
 const COATS = { black: "classicBlack", siamese: "siamese", shorthair: "shorthair", orangeWhite: "orangeWhite", blank: "classicBlack" };
@@ -44,8 +44,6 @@ export class LookPaint {
     for (const source of [builtin?.parts || {}, look.parts || {}]) {
       for (const [part, shapes] of Object.entries(source)) parts[part] = [...(parts[part] || []), ...shapes];
     }
-    // A head with very many long edges is drawn with longer pieces, so no look draws slowly (headCutStep).
-    const headStep = parts.head && parts.head.length ? headCutStep(parts.head) : 5;
     for (const [part, shapes] of Object.entries(parts)) {
       if (!shapes.length) continue;
       const info = PART_INFO[part], bending = info.kind === "bending";
@@ -62,8 +60,8 @@ export class LookPaint {
         const isFill = !!shape.fill;
         const split = shape.smooth || info.cutsEveryEdge || !isFill;   // as the checker counts drawn points
         const head = part === "head";
-        let rings = [flatten(shape.points, isFill, shape.smooth, split, info.rest, head, headStep)];
-        for (const hole of shape.holes || []) rings.push(flatten(hole, true, shape.smooth, split, info.rest, head, headStep));
+        let rings = [flatten(shape.points, isFill, shape.smooth, split, info.rest, head)];
+        for (const hole of shape.holes || []) rings.push(flatten(hole, true, shape.smooth, split, info.rest, head));
         if (!isFill) clip = true;
         const piece = { rings, isStroke: !isFill, width: isFill ? 0 : shape.width, color: cssOf(isFill ? shape.fill : shape.stroke),
                         rgba: toRGBA(isFill ? shape.fill : shape.stroke), path: null };
@@ -419,8 +417,7 @@ function paintPath(ctx, piece, path) {
 }
 
 /** The points a ring or line is drawn with: smooth curves (uniform Catmull-Rom) and, where `split`, straight edges are
- *  cut into `pieces` pieces each (head edges into pieces of at most `step` cat units); other straight edges keep their
- *  points. With the default step, the count is always the checker's. */
+ *  cut into `pieces` pieces each; other straight edges keep their points. The count is always the checker's. */
 export function flatten(ring, closed, smooth, split, size, head = false, step = 5) {
   const n = ring.length;
   if (!split || n < 2) return ring;

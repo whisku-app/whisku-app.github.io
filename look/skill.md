@@ -101,18 +101,19 @@ leg color from u 0 to 74 (v 0–100) and the sock from u 74 on. Let them meet at
 - `smooth` (default `true`): smooth curves through all the shape's rings. `false` keeps straight edges.
 - Shapes are drawn in order: later ones cover earlier ones.
 
-## Limits (the file is refused if a part goes over)
+## Budgets (a part over its budget still loads, but the cat may stutter when it moves: stay within)
 
-| Part | Points |
-|---|---|
-| `head` | 1000 |
-| `belly`, `back` | 500 |
-| `leftEar`, `rightEar` | 60 |
-| legs and `tail` | 150 |
+| Part | Points | Outline |
+|---|---|---|
+| `head` | 1000 | 750 |
+| `belly`, `back` | 500 | |
+| `leftEar`, `rightEar` | 60 | |
+| legs and `tail` | 150 | |
 
-- **On the head, a fill counts only its corners** (the points you write, holes too), so long edges are free there.
-  A line on the head counts one point per 5 cat units of its length (rounded up, at least 1), 12 times. **Each head
-  shape counts 15 more.**
+- **On the head, a fill counts only its corners** (the points you write, holes too). A line on the head counts one
+  point per 5 cat units of its length (rounded up, at least 1), 12 times. **Each head shape counts 15 more.**
+- **The head's outline:** every edge of every head shape (fills and lines) counts one piece per 5 cat units of its
+  length on the head, at least 1: at most 750 in all. Long, zigzag or comb-like outlines use it up fastest.
 - Elsewhere, a shape's points: on the legs and tail, every edge counts one point per 3 cat units of its length,
   rounded up, at least 1, so **long outlines cost more**. Smooth curves are cut too (per 3 cat units). Straight edges
   of fills on the belly, back and ears count once. Each part's whole 0–100 grid is this big in cat units: head 166 × 93,

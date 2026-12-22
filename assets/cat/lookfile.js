@@ -19,7 +19,7 @@ export const LIMITS = Object.freeze({
   shapePoints: 7,         // and each shape counts 7 more (each one costs a fill or a line)
   headStrokeWeight: 12,   // on the head (twice the room): a line's drawn points count 12 times,
   headShapePoints: 15,    // each shape 15 more, and a fill only its corners (its edges are cut when drawn)
-  headCutPieces: 1500,    // the most pieces a head is drawn with: past it, its edges are cut longer (headCutStep)
+  headLength: 750,        // the head's outline: at most this many 5-unit pieces, fills and lines (fill time follows it)
   minCoordinate: -50,
   maxCoordinate: 150,
   maxStrokeWidth: 12,
@@ -79,8 +79,8 @@ export function headBallPoint(u, v) {
 }
 
 /** How many pieces a head edge from p to q is drawn with: its true length on the head ball, in pieces of at most `step`
- *  cat units (5, or more past headCutPieces), at least 1 (the flat map is stretched near the top of the head, so it would
- *  cut more than needed there). Every checker measures it the same way: the edge in 1-unit steps of the flat map (as
+ *  cat units (always 5 today), at least 1 (the flat map is stretched near the top of the head, so it would cut more than
+ *  needed there). Every checker measures it the same way: the edge in 1-unit steps of the flat map (as
  *  `pieces` cuts), the straight distances between their ends on the ball added up. */
 export function headPieces(p, q, step = 5) {
   const pu = centi(p[0]), pv = centi(p[1]), qu = centi(q[0]), qv = centi(q[1]);
@@ -93,24 +93,6 @@ export function headPieces(p, q, step = 5) {
     a = b;
   }
   return Math.max(1, Math.ceil(len / step - 1e-9));
-}
-
-/** How long the pieces of a head's edges are when drawn (cat units): 5, unless that gives the head (all its shapes,
- *  the base cat's pattern too) more than headCutPieces pieces; then just long enough to stay within it. */
-export function headCutStep(shapes) {
-  const count = (step) => {
-    let n = 0;
-    for (const s of shapes) {
-      if (wholeFill(s, "head")) { n += 4; continue; }
-      for (const r of [s.points, ...(s.fill ? s.holes || [] : [])]) n += drawnPoints(r, !!s.fill, true, PART_INFO.head.rest, true, step);
-    }
-    return n;
-  };
-  const total = count(5);
-  if (total <= LIMITS.headCutPieces) return 5;
-  let step = (5 * total) / LIMITS.headCutPieces;
-  for (let i = 0; i < 60 && count(step) > LIMITS.headCutPieces; i++) step *= 1.1;
-  return step;
 }
 
 /** Whether a fill paints a whole part: on the head, a leg or the tail, a four-cornered rectangle (no holes) that covers
@@ -197,17 +179,23 @@ export function areaText(doubled) {
 /** A part's numbers, as `--look-check` prints them, and whether they're within its limits. `underneath`: the base
  *  cat's own paint on this part (builtinLook), drawn under the shapes and counted with them. */
 export function partSummary(part, shapes, underneath = []) {
-  const info = PART_INFO[part];
-  let drawn = 0, baseDrawn = 0;
+  const info = PART_INFO[part], head = part === "head";
+  let drawn = 0, baseDrawn = 0, length = 0, baseLength = 0;
   for (const s of shapes) drawn += shapeCost(s, part);
   for (const s of underneath) baseDrawn += shapeCost(s, part);
+  // The head's outline: every edge of its shapes (fills and lines) in 5-unit pieces, as they're drawn.
+  if (head) {
+    for (const s of shapes) length += shapeDrawnPoints(s, part);
+    for (const s of underneath) baseLength += shapeDrawnPoints(s, part);
+  }
   const baseDoubled = partDoubleArea(underneath), doubled = partDoubleArea(shapes) + baseDoubled;
   return {
     shapes: shapes.length, suggestedShapes: info.suggestedShapes,
     drawnPoints: drawn + baseDrawn, maxDrawnPoints: info.maxDrawnPoints,
+    length: head ? length + baseLength : null, maxLength: head ? LIMITS.headLength : null, baseLength,
     doubleArea: doubled, area: areaText(doubled), maxArea: LIMITS.areaPerPart,
     baseShapes: underneath.length, baseDrawnPoints: baseDrawn, baseDoubleArea: baseDoubled, baseArea: areaText(baseDoubled),
-    fits: drawn + baseDrawn <= info.maxDrawnPoints && doubled <= LIMITS.areaPerPart * 20000,
+    fits: drawn + baseDrawn <= info.maxDrawnPoints && doubled <= LIMITS.areaPerPart * 20000 && (!head || length + baseLength <= LIMITS.headLength),
   };
 }
 
@@ -639,17 +627,24 @@ class Checker {
           // Shorthair's, the Orange & white's) drawn under them.
           const underneath = (base !== "black" && builtinLook(base)?.parts[key]) || [];
           const sum = partSummary(key, shapes, underneath);
+          // Over a budget, the look still loads, but the cat may stutter when it moves.
           if (sum.drawnPoints > info.maxDrawnPoints) {
             const withBase = sum.baseDrawnPoints > 0 ? `, ${sum.baseDrawnPoints} of them the base cat's own pattern` : "";
-            this.error("limit-points", path, `counts ${sum.drawnPoints} points${withBase} (at most ${info.maxDrawnPoints}; ` + (key === "head"
+            this.warning("limit-points", path, `counts ${sum.drawnPoints} points${withBase} (more than ${info.maxDrawnPoints}, so the cat may stutter `
+              + "when it moves; " + (key === "head"
               ? "on the head a fill counts its corners, a line a point per 5 cat units 12 times, and each shape counts 15 more)"
               : "smooth curves, strokes, and every edge on the legs and the tail take a point per 3 cat units, a stroke's points count 6 times, "
                 + "and each shape counts 7 more)"));
           }
+          if (key === "head" && sum.length > LIMITS.headLength) {
+            const withBase = sum.baseLength > 0 ? `, ${sum.baseLength} of them the base cat's own pattern` : "";
+            this.warning("limit-length", path, `has an outline ${sum.length} pieces long${withBase} (more than ${LIMITS.headLength}, so the cat may `
+              + "stutter when it moves; every edge counts a piece per 5 cat units of its length on the head ball, at least 1)");
+          }
           if (sum.doubleArea > LIMITS.areaPerPart * 2 * 10000) {
             const withBase = sum.baseDoubleArea > 0 ? `, ${sum.baseArea} of it the base cat's own pattern` : "";
-            this.error("limit-area", path, `paints an area of ${sum.area}${withBase} (at most ${LIMITS.areaPerPart}, `
-              + "1.5 times the part's grid; holes count too)");
+            this.warning("limit-area", path, `paints an area of ${sum.area}${withBase} (more than ${LIMITS.areaPerPart}, so the cat may stutter `
+              + "when it moves; 1.5 times the part's grid; holes count too)");
           }
           if (value.length && !info.shown) this.note("hidden-part", path, "no pose shows this part yet; it's kept for later poses");
           parts[key] = shapes;
@@ -862,7 +857,8 @@ export function checkOutput(input, size) {
       // With the base cat's own pattern drawn under it (the Shorthair's, the Orange & white's), as checked.
       const s = partSummary(part, shapes, builtinLook(look.base)?.parts[part] || []);
       const withBase = s.baseShapes ? ` (the base cat's own pattern: ${s.baseDrawnPoints} points, area ${s.baseArea})` : "";
-      lines.push(`  ${part}: ${s.shapes} ${s.shapes === 1 ? "shape" : "shapes"}, ${s.drawnPoints} of ${s.maxDrawnPoints} points, `
+      const outline = s.length === null ? "" : `outline ${s.length} of ${s.maxLength}, `;
+      lines.push(`  ${part}: ${s.shapes} ${s.shapes === 1 ? "shape" : "shapes"}, ${s.drawnPoints} of ${s.maxDrawnPoints} points, ${outline}`
         + `area ${s.area} of ${s.maxArea}${withBase}`);
     }
     lines.push(...problemLines(problems));

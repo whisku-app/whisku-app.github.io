@@ -589,29 +589,28 @@ function start() {
 
   // ---- Status and messages ----
   function summaryOf(name) {
-    if (!dirty.has(name) && original[name]) return { summary: partSummary(name, original[name]), over: false };
+    if (!dirty.has(name) && original[name]) { const summary = partSummary(name, original[name]); return { summary, over: !summary.fits }; }
     return traced[name] || { summary: partSummary(name, []), over: false };
   }
   // The part under the pointer: its colors and points beside the head buttons, and a note floating over the sheet when
   // it's too full or has many colors.
+  // The part the budgets show: the one under the pointer, else the last one (the head at first).
+  let shownPart = "head";
   function updateStatus() {
     const count = $("look-count"), el = $("look-status");
-    count.textContent = ""; el.textContent = "";
-    if (focus) {
-      const { summary, over } = summaryOf(focus), colors = parts[focus].counts.size;
-      const points = { count: summary.drawnPoints, max: summary.maxDrawnPoints };
-      const colorsText = document.createElement("span");
-      colorsText.textContent = fill(T.status, { part: partName(focus), colors }) + " ·";
-      count.append(colorsText, detailBar(summary, over && dirty.has(focus)));
-      if (over && dirty.has(focus)) {
-        const o = document.createElement("span"), reason = (traced[focus] || {}).reason;
-        o.className = "over"; o.textContent = fill(reason === "area" ? T.tooMuchArea : T.tooMuch, { part: partName(focus), ...points });
-        el.append(o);
-      } else if (colors > PART_INFO[focus].suggestedShapes) {   // no limit, but each color costs a little drawing time
-        const note = document.createElement("span");
-        note.className = "many"; note.textContent = T.manyColors;
-        el.append(note);
-      }
+    el.textContent = "";
+    if (focus) shownPart = focus;
+    const name = shownPart, { summary, over } = summaryOf(name), colors = parts[name].counts.size;
+    count.replaceChildren(...budgetRows(name, summary, colors));
+    // Going over a budget never stops anything: a note says the cat may stutter (the apps load the look anyway).
+    if (over) {
+      const o = document.createElement("span");
+      o.className = "over"; o.textContent = fill(T.overBudget, { part: partName(name) });
+      el.append(o);
+    } else if (colors > PART_INFO[name].suggestedShapes) {   // no limit, but each color costs a little drawing time
+      const note = document.createElement("span");
+      note.className = "many"; note.textContent = T.manyColors;
+      el.append(note);
     }
     el.hidden = !el.childNodes.length;
     placeNote();
@@ -622,10 +621,29 @@ function start() {
       mapCount.classList.toggle("over", over && dirty.has("head"));
     }
   }
-  // How full a part is, as a short bar ("Detail") instead of numbers: gray, amber from 80%, red when over. The numbers
-  // show on hover (and are what a screen reader says).
+  // A part's budgets, top left of the sheet: its shapes (colors; only a suggestion), points and, on the head, outline,
+  // each a short bar (gray, amber from 80%, red when over) with its numbers.
+  function budgetRows(name, summary, colors) {
+    const title = document.createElement("div");
+    title.className = "budget-title"; title.textContent = fill(T.budgetsOf, { part: partName(name) });
+    const rows = [[T.budgetShapes, colors, summary.suggestedShapes], [T.budgetPoints, summary.drawnPoints, summary.maxDrawnPoints]];
+    if (summary.length !== null) rows.push([T.budgetOutline, summary.length, summary.maxLength]);
+    return [title, ...rows.map(([label, n, max]) => {
+      const row = document.createElement("div"), l = document.createElement("span"), bar = document.createElement("span"), f = document.createElement("i");
+      const num = document.createElement("span"), share = n / max;
+      row.className = "budget" + (share > 1 ? " over" : share >= 0.8 ? " near" : "");
+      l.textContent = label; bar.className = "budget-bar"; f.style.width = `${Math.min(100, share * 100)}%`; bar.append(f);
+      num.className = "budget-num"; num.textContent = `${n.toLocaleString(document.documentElement.lang || "en")} / ${max.toLocaleString(document.documentElement.lang || "en")}`;
+      row.append(l, bar, num);
+      return row;
+    })];
+  }
+  // How full the head is, as a short bar ("Detail") on its map: the fuller of its points and outline budgets. The
+  // numbers show on hover (and are what a screen reader says).
   function detailBar(summary, over) {
-    const share = summary.drawnPoints / summary.maxDrawnPoints, numbers = fill(T.points, { count: summary.drawnPoints, max: summary.maxDrawnPoints });
+    const share = Math.max(summary.drawnPoints / summary.maxDrawnPoints, summary.length !== null ? summary.length / summary.maxLength : 0);
+    const numbers = fill(T.points, { count: summary.drawnPoints, max: summary.maxDrawnPoints })
+      + (summary.length !== null ? ` · ${T.budgetOutline} ${summary.length} / ${summary.maxLength}` : "");
     const el = document.createElement("span"), bar = document.createElement("span"), fillEl = document.createElement("i");
     el.className = "detail" + (over || share > 1 ? " over" : share >= 0.8 ? " near" : "");
     el.title = numbers; el.setAttribute("role", "img"); el.setAttribute("aria-label", `${T.detail}: ${numbers}`);
@@ -640,17 +658,22 @@ function start() {
   // room). Where that would cover the ball, or on any sheet under 380 px (a phone: there it would reach over the right
   // ear), it goes under the sheet instead, across its width: the sheet itself never moves, only what is below it.
   function placeNote() {
-    const el = $("look-status");
+    const el = $("look-status"), box = $("look-count"), row = box.parentElement;
+    // The budgets: top left, in the strip above the cat (a narrow sheet: above it, centered); the note beside them.
+    const narrow = sheet.getBoundingClientRect().width < 420;
+    box.classList.toggle("flow", narrow); row.classList.toggle("flow", narrow);
     if (el.hidden) return;
     el.classList.remove("below");
-    const area = sheet.getBoundingClientRect(), mid = ((MID - BOUNDS.x) / BOUNDS.w) * area.width;
-    el.style.top = `${Math.max(6, $("look-count").getBoundingClientRect().bottom - area.top + 6)}px`;
-    el.style.left = `${Math.min(mid + 102, area.width - 12 - 110)}px`;
+    el.style.top = el.style.left = el.style.right = "";
+    const below = () => { el.classList.add("below"); el.style.top = el.style.left = el.style.right = ""; };
+    if (narrow) return below();
+    const ref = el.offsetParent || el.parentElement, area = ref.getBoundingClientRect(), b = box.getBoundingClientRect();
+    el.style.top = `${b.top - area.top}px`;
+    el.style.left = `${b.right - area.left + 10}px`;
+    el.style.right = "12px";
+    // Too tall for the strip (it would cover the ears), or over the ball: under the sheet instead.
     const n = el.getBoundingClientRect(), c = $("look-turn-ball").parentElement.getBoundingClientRect();
-    if (area.width < 380 || (n.bottom > c.top && n.top < c.bottom && n.right > c.left && n.left < c.right)) {
-      el.classList.add("below");
-      el.style.top = el.style.left = "";
-    }
+    if (n.bottom > row.getBoundingClientRect().bottom + 2 || (n.bottom > c.top && n.top < c.bottom && n.right > c.left && n.left < c.right)) below();
   }
   function message(text, error = false) {
     const el = $("look-message");
@@ -978,8 +1001,7 @@ function start() {
     // the file never depends on how soon Download was clicked. Traces still waiting run now.
     if (headMap && !headMap.ever && dirty.has("head")) await headMap.ready;
     if (pendingTrace.size) traceSoon([], true);
-    const over = SHEET_PARTS.filter((n) => dirty.has(n) && traced[n] && traced[n].over);
-    if (over.length) { message(fill(T.fixFirst, { parts: over.map(partName).join(", ") }), true); return; }
+    // Over a budget is fine: the file is saved as it is, and Whisku loads it (it may stutter; the note says so).
     const look = currentLook();
     const bytes = new TextEncoder().encode(serializeLook(look));
     const check = readLook(bytes);
