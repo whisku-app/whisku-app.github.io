@@ -302,8 +302,6 @@
   "lookjs.label.hind": "Pata trasera",
   "lookjs.label.tail": "Cola",
   "lookjs.status": "Colores en {part}: {colors}",
-  "lookjs.points": "Puntos: {count} de {max}",
-  "lookjs.detail": "Detalle",
   "lookjs.budgetsOf": "Presupuesto: {part}",
   "lookjs.budgetShapes": "Formas",
   "lookjs.budgetPoints": "Puntos",

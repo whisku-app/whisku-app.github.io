@@ -302,8 +302,6 @@
   "lookjs.label.hind": "后腿",
   "lookjs.label.tail": "尾巴",
   "lookjs.status": "{part}上的颜色：{colors}",
-  "lookjs.points": "点数：{count}/{max}",
-  "lookjs.detail": "细节",
   "lookjs.budgetsOf": "{part}的预算",
   "lookjs.budgetShapes": "形状",
   "lookjs.budgetPoints": "点数",

@@ -302,8 +302,6 @@
   "lookjs.label.hind": "後ろ足",
   "lookjs.label.tail": "しっぽ",
   "lookjs.status": "{part}の色：{colors}",
-  "lookjs.points": "ポイント：{count}/{max}",
-  "lookjs.detail": "細かさ",
   "lookjs.budgetsOf": "{part}の予算",
   "lookjs.budgetShapes": "図形",
   "lookjs.budgetPoints": "ポイント",

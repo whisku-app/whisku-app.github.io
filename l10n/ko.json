@@ -302,8 +302,6 @@
   "lookjs.label.hind": "뒷다리",
   "lookjs.label.tail": "꼬리",
   "lookjs.status": "{part}의 색: {colors}",
-  "lookjs.points": "점: {count}/{max}",
-  "lookjs.detail": "디테일",
   "lookjs.budgetsOf": "{part} 예산",
   "lookjs.budgetShapes": "도형",
   "lookjs.budgetPoints": "포인트",

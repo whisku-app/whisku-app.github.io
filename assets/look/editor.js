@@ -613,12 +613,6 @@ function start() {
     }
     el.hidden = !el.childNodes.length;
     placeNote();
-    const mapCount = $("look-map-count");
-    if (mapCount) {
-      const { summary, over } = summaryOf("head");
-      mapCount.replaceChildren(detailBar(summary, over && dirty.has("head")));
-      mapCount.classList.toggle("over", over && dirty.has("head"));
-    }
   }
   // A part's budgets, top left of the sheet: its shapes (colors; only a suggestion), points and, on the head, outline,
   // each a short bar (gray, amber from 80%, red when over) with its numbers.
@@ -641,25 +635,8 @@ function start() {
       return row;
     })];
   }
-  // How full the head is, as a short bar ("Detail") on its map: the fuller of its points and outline budgets. The
-  // numbers show on hover (and are what a screen reader says).
-  function detailBar(summary, over) {
-    const share = Math.max(summary.drawnPoints / summary.maxDrawnPoints, summary.length !== null ? summary.length / summary.maxLength : 0);
-    const numbers = fill(T.points, { count: summary.drawnPoints, max: summary.maxDrawnPoints })
-      + (summary.length !== null ? ` · ${T.budgetOutline} ${summary.length} / ${summary.maxLength}` : "");
-    const el = document.createElement("span"), bar = document.createElement("span"), fillEl = document.createElement("i");
-    el.className = "detail" + (over || share > 1 ? " over" : share >= 0.8 ? " near" : "");
-    el.title = numbers; el.setAttribute("role", "img"); el.setAttribute("aria-label", `${T.detail}: ${numbers}`);
-    bar.className = "detail-bar"; fillEl.style.width = `${Math.min(100, share * 100)}%`;
-    bar.append(fillEl);
-    const label = document.createElement("span"); label.textContent = T.detail; label.setAttribute("aria-hidden", "true");
-    el.append(label, bar);
-    return el;
-  }
-  // The note floats over the sheet's empty top corner: its top just under the count (which may run on over the sheet's
-  // top), its left edge 102 px right of the cat's middle (clear of the right ear; less on a narrow sheet, to leave it
-  // room). Where that would cover the ball, or on any sheet under 380 px (a phone: there it would reach over the right
-  // ear), it goes under the sheet instead, across its width: the sheet itself never moves, only what is below it.
+  // The note sits beside the budgets, in the strip above the cat. Where it's taller than the strip, would cover the
+  // ball, or the sheet is narrow (a phone), it goes under the sheet instead, across its width.
   function placeNote() {
     const el = $("look-status"), box = $("look-count"), row = box.parentElement;
     // The budgets: top left, in the strip above the cat (a narrow sheet: above it, centered); the note beside them.

@@ -302,8 +302,6 @@
   "lookjs.label.hind": "Hind leg",
   "lookjs.label.tail": "Tail",
   "lookjs.status": "Colors on {part}: {colors}",
-  "lookjs.points": "Points: {count} of {max}",
-  "lookjs.detail": "Detail",
   "lookjs.budgetsOf": "Budget for {part}",
   "lookjs.budgetShapes": "Shapes",
   "lookjs.budgetPoints": "Points",

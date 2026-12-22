@@ -302,8 +302,6 @@
   "lookjs.label.hind": "Patte arrière",
   "lookjs.label.tail": "Queue",
   "lookjs.status": "Couleurs sur {part} : {colors}",
-  "lookjs.points": "Points : {count} sur {max}",
-  "lookjs.detail": "Détail",
   "lookjs.budgetsOf": "Budget : {part}",
   "lookjs.budgetShapes": "Formes",
   "lookjs.budgetPoints": "Points",
