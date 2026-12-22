@@ -226,6 +226,7 @@
   "look.map.label": "머리에 칠한 것을 평평하게 펼쳤어요. 고양이에 칠하듯 여기에 칠하세요.",
   "look.float.hide": "고양이 숨기기",
   "look.float.show": "고양이 보이기",
+  "look.float.preview": "미리보기",
   "look.catLabel": "이 외형을 입은 고양이",
   "look.posesLabel": "자세",
   "look.pose.sit": "앉기",

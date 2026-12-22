@@ -127,6 +127,7 @@
         <!-- The live cat floats over the page with nothing behind it: dragged by the cat itself, "–" folds it into the
              round button (floatcat.js). -->
         <div class="look-float" id="look-float">
+          <span class="look-float-tag" aria-hidden="true">{{look.float.preview}}</span>
           <button type="button" class="look-float-hide" id="look-float-hide" aria-label="{{look.float.hide}}" title="{{look.float.hide}}"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
           <div class="look-cat">
             <canvas id="look-cat" role="img" aria-label="{{look.catLabel}}"></canvas>

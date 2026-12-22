@@ -226,6 +226,7 @@
   "look.map.label": "头部的涂色平铺开来。可以像在小猫身上一样在这里涂色。",
   "look.float.hide": "隐藏小猫",
   "look.float.show": "显示小猫",
+  "look.float.preview": "预览",
   "look.catLabel": "穿上这套造型的小猫",
   "look.posesLabel": "姿势",
   "look.pose.sit": "坐着",

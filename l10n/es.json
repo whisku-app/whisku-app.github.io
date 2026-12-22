@@ -226,6 +226,7 @@
   "look.map.label": "La pintura de la cabeza, extendida. Pinta aquí como en el gato.",
   "look.float.hide": "Ocultar el gato",
   "look.float.show": "Mostrar el gato",
+  "look.float.preview": "Vista previa",
   "look.catLabel": "Tu gato, con el estilo",
   "look.posesLabel": "Postura",
   "look.pose.sit": "Sentado",
