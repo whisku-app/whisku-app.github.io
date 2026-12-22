@@ -279,7 +279,14 @@ export function awareSimplify(ring, tolerance, mask, care, w, h) {
     while (pos < s + m) { pos += reach[pos % m]; count++; }
     if (count < bestCount) { bestCount = count; bestStart = s; }
   }
-  const out = [];
-  for (let pos = bestStart; pos < bestStart + m; pos += reach[pos % m]) out.push(ring[K[pos % m]]);
+  const out = [], end = bestStart + m;
+  for (let pos = bestStart; pos < end;) {
+    out.push(ring[K[pos % m]]);
+    let next = pos + reach[pos % m];
+    // The last jump may pass the start: the edge that closes the ring back to the start is then checked too, and
+    // made shorter until it changes nothing that shows.
+    if (next > end) { next = end; while (next > pos + 1 && !valid(pos, next)) next--; }
+    pos = next;
+  }
   return out.length >= 3 ? out : base;
 }
