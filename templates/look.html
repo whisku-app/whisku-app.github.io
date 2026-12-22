@@ -86,17 +86,10 @@
               <h2>{{look.map.title}}</h2>
               <span class="look-map-count" id="look-map-count" aria-live="polite"></span>
             </div>
-            <div class="look-map-frame">
-              <span class="look-map-top">{{look.map.top}}</span>
-              <span class="look-map-side left">{{look.map.side}}</span>
-              <canvas id="look-map" aria-label="{{look.map.label}}"></canvas>
-              <span class="look-map-side right">{{look.map.side}}</span>
-              <span class="look-map-chin">{{look.map.chin}}</span>
-            </div>
+            <canvas id="look-map" aria-label="{{look.map.label}}"></canvas>
             <div class="look-map-legend">
               <span><i class="look-map-key not-seen"></i>{{look.map.notSeen}}</span>
               <span><i class="look-map-key never"></i>{{look.map.never}}</span>
-              <span><i class="look-map-key middle"></i>{{look.map.middle}}</span>
             </div>
           </div>
           <div class="look-tools card">
