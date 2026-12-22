@@ -22,12 +22,14 @@
 .look-base label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 
 .look-main { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(250px, 1fr); gap: 14px; align-items: start; }
-/* The sheet on the left; the cat and the tools stacked on the right. */
-.look-main > .look-sheet { grid-row: 1 / span 2; }
-.look-main > .look-tools { grid-column: 2; }
+/* The sheet and the head map under it on the left; the cat and the tools stacked on the right, staying in view while the
+   page is scrolled down to the map. */
+.look-main > .look-sheet { grid-column: 1; grid-row: 1; }
+.look-main > .look-map { grid-column: 1; grid-row: 2; }
+.look-side { grid-column: 2; grid-row: 1 / span 2; display: grid; gap: 14px; align-self: start; position: sticky; top: 12px; }
 .look-tools .look-label { flex-basis: 100%; }
 /* The panels stay light in both themes, so their own controls are drawn light too. */
-.look-sheet, .look-cat { background: var(--panel); color-scheme: light; }
+.look-sheet, .look-cat, .look-map { background: var(--panel); color-scheme: light; }
 .look-sheet canvas { display: block; width: 100%; aspect-ratio: 244 / 280; touch-action: none; cursor: none; }
 .look-cat canvas { display: block; width: 100%; aspect-ratio: 320 / 276; }
 /* Above the sheet: the color count of the part under the pointer, across the sheet's width. The row keeps its height
@@ -57,6 +59,29 @@
 .look-page .look-poses button[aria-pressed="true"] { background: #161618; color: #fff; border-color: #161618; }
 
 .look-tools { padding: 14px 18px; display: grid; gap: 12px; }
+
+/* The head map: its title and the head's points; the map with "Top of the head" over it, "Chin" under it and "Side" up
+   each side (written downward, so CJK stays upright); what its marks mean under it. */
+.look-map { padding: 12px 16px 14px; color: #161618; }
+.look-map-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin-bottom: 4px; }
+.look-map-head h2 { margin: 0; font-size: 17px; line-height: 1.3; }
+.look-map-count { font-size: 13px; color: #5c5f66; }
+.look-map-count.over { color: #b3261e; font-weight: 600; }
+.look-map-frame { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; justify-items: center; gap: 3px 6px; }
+.look-map-top, .look-map-chin { grid-column: 2; font-size: 12px; font-weight: 600; color: #5c5f66; text-align: center; line-height: 1.25; }
+.look-map-top { grid-row: 1; }
+.look-map-chin { grid-row: 3; }
+.look-map-frame > canvas { grid-row: 2; grid-column: 2; }
+.look-map-side { grid-row: 2; writing-mode: vertical-rl; font-size: 12px; font-weight: 600; color: #5c5f66; line-height: 1.2; }
+.look-map-side.left { grid-column: 1; }
+.look-map-side.right { grid-column: 3; }
+.look-map canvas { display: block; width: 100%; aspect-ratio: 166 / 93; border-radius: 6px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18); touch-action: none; cursor: none; }
+.look-map-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin-top: 8px; font-size: 12.5px; color: #5c5f66; }
+.look-map-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.look-map-key { flex: none; display: inline-block; width: 18px; height: 12px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2); }
+.look-map-key.not-seen { background: #cdd3da; }   /* the veil (headmap.js VEIL) over white fur */
+.look-map-key.never { background: repeating-linear-gradient(135deg, rgba(52, 58, 66, 0.7) 0 1.3px, rgba(255, 255, 255, 0.7) 1.3px 2.6px, transparent 2.6px 6px), #cdd3da; }
+.look-map-key.middle { width: 20px; height: 0; border-radius: 0; box-shadow: none; border-top: 2px dashed rgba(30, 92, 178, 0.8); }
 .look-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .look-label { font-weight: 600; min-width: 7.5em; }
 .look-seg { display: inline-flex; gap: 4px; }
@@ -141,8 +166,8 @@
 
 @media (max-width: 820px) {
   .look-main { grid-template-columns: 1fr; }
-  .look-main > .look-sheet { grid-row: auto; }
-  .look-main > .look-tools { grid-column: auto; }
+  .look-main > .look-sheet, .look-main > .look-map { grid-column: auto; grid-row: auto; }
+  .look-side { display: contents; }   /* the cat first, then the sheet, the map and the tools */
   .look-cat { order: -1; max-width: 360px; justify-self: center; width: 100%; }
   .look-end { margin-left: 0; }
 }

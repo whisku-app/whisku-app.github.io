@@ -80,6 +80,27 @@
               <div class="look-status" id="look-status" aria-live="polite" hidden></div>
             </div>
           </div>
+          <!-- The head's paint laid out flat (its map, as the file keeps it), painted on directly (headmap.js). -->
+          <div class="look-map card">
+            <div class="look-map-head">
+              <h2>{{look.map.title}}</h2>
+              <span class="look-map-count" id="look-map-count" aria-live="polite"></span>
+            </div>
+            <div class="look-map-frame">
+              <span class="look-map-top">{{look.map.top}}</span>
+              <span class="look-map-side left">{{look.map.side}}</span>
+              <canvas id="look-map" aria-label="{{look.map.label}}"></canvas>
+              <span class="look-map-side right">{{look.map.side}}</span>
+              <span class="look-map-chin">{{look.map.chin}}</span>
+            </div>
+            <div class="look-map-legend">
+              <span><i class="look-map-key not-seen"></i>{{look.map.notSeen}}</span>
+              <span><i class="look-map-key never"></i>{{look.map.never}}</span>
+              <span><i class="look-map-key middle"></i>{{look.map.middle}}</span>
+            </div>
+          </div>
+          <!-- The live cat and the tools stay in view while the head map is scrolled to (look.css). -->
+          <div class="look-side">
           <div class="look-cat card">
             <canvas id="look-cat" role="img" aria-label="{{look.catLabel}}"></canvas>
             <div class="look-poses" role="group" aria-label="{{look.posesLabel}}">
@@ -123,6 +144,7 @@
               <span class="look-color" data-key="pads"><label><input type="color"><span>{{look.color.pads}}</span></label><button type="button" class="look-color-reset" hidden aria-label="{{look.colorReset}}" title="{{look.colorReset}}">×</button></span>
               </div>
             </div>
+          </div>
           </div>
         </div>
 

@@ -9,6 +9,7 @@ import { PART_INFO, LIMITS, builtinLook, centi, cleanName, doubleArea, partSumma
 import { FONT } from "../cat/text.js";
 import { RES, MID, HC, SEAT, BOUNDS, BODY_TOP, LIFT, SHEET_PARTS, GROW, makeParts, partAt, dab, recount, refreshLayer, rasterizeShapes } from "./sheet.js";
 import { CatView } from "./view.js";
+import { HeadMap, dabMap } from "./headmap.js";
 import { rings, simplify, colorMasks, colorOrder } from "./trace.js";
 import { LiveCat } from "./livecat.js";
 
@@ -36,6 +37,8 @@ function start() {
   const rest = new CatPhysics();   // the cat at rest, as the sheet shows it
   const parts = makeParts(catOutline(rest));
   const view = new CatView(parts);   // the cat as the sheet shows it, its head turned by the ball (or the arrow keys)
+  // The head's paint laid out flat, under the sheet: painted on directly, its guides from the resting cat.
+  const headMap = $("look-map") ? new HeadMap($("look-map"), parts, view, rest) : null;
   let headDirty = true;               // the head's paint picture needs drawing again
   let drag = null;                    // the ball being dragged to turn the head (its pointer and grab offset)
   const sheet = $("look-sheet"), sctx = sheet.getContext("2d");
@@ -96,7 +99,7 @@ function start() {
 
   function changed({ base: baseToo = false } = {}) {
     headDirty = true;
-    if (baseToo) renderBase();
+    if (baseToo) { renderBase(); if (headMap) headMap.baseDirty = true; }
     live.look = new LookPaint(currentLook());
     updateStatus(); drawSoon(); saveSoon();
   }
@@ -385,6 +388,24 @@ function start() {
         ctx.setLineDash([]);
       }
     }
+    // The brush on the head map: the same spot on the sheet's head, dashed, when this turn shows it.
+    const spot = headMap && headMap.pointer && view.headPoint(...HeadMap.grid(headMap.pointer));
+    if (spot && view.inCat(spot.x, spot.y)) {
+      const r = state.size / 2;
+      ctx.setLineDash([1.5, 1.5]); ctx.lineWidth = 0.6;
+      ctx.strokeStyle = "rgba(22,22,24,0.9)"; ctx.beginPath(); ctx.arc(spot.x, spot.y, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.beginPath(); ctx.arc(spot.x, spot.y, r + 0.6, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (headMap) drawMap();
+  }
+  // The map's base picture (its outline left out: on the map it would be a line across the head), then the map.
+  function drawMap() {
+    if (headMap.baseDirty) {
+      const look = new LookPaint({ base: state.base, colors: { ...state.colors, bodyOutline: { r: 0, g: 0, b: 0, a: 0 } }, parts: {} });
+      headMap.updateBase(COATS[state.base], look, legColors(COATS[state.base], colorsLook()).body);
+    }
+    headMap.draw(state.size, state.mirror, !!drag || !!stroke);   // quicker while the ball is dragged or a stroke is painted
   }
 
   // Where the body's paint shows: below the middle of the head, inside the cat's outline as it is now (the part near
@@ -455,6 +476,7 @@ function start() {
   sheet.addEventListener("pointermove", (e) => {
     const pt = toSheet(e);
     pointer = pt;
+    if (headMap) { const g = view.pickHead(pt.x, pt.y); headMap.spot = g ? HeadMap.point(g[0], g[1]) : null; }
     const under = pickPart(pt.x, pt.y);
     if (under && under.name !== focus) { focus = under.name; updateStatus(); }
     if (stroke && e.pointerId === stroke.id) {
@@ -482,7 +504,45 @@ function start() {
   sheet.addEventListener("pointerup", endStroke);
   sheet.addEventListener("pointercancel", endStroke);
   sheet.addEventListener("lostpointercapture", endStroke);
-  sheet.addEventListener("pointerleave", () => { pointer = null; drawSoon(); });
+  sheet.addEventListener("pointerleave", () => { pointer = null; if (headMap) headMap.spot = null; drawSoon(); });
+
+  // On the head map: the brush paints the head's map itself (one stroke, one undo, as on the sheet).
+  function paintMapAt(x, y) {
+    const p = parts.head, color = state.tool === "eraser" ? 0 : state.color;
+    if (!stroke.before.has("head")) stroke.before.set("head", p.paint.slice());
+    if (!dabMap(p, x, y, state.size / 2, color, state.mirror)) return;
+    dirty.add("head"); stroke.changed.add("head"); refreshLayer(p, palette);
+    headDirty = true; traceSoon(["head"]); drawSoon();
+  }
+  if (headMap) {
+    const map = headMap.canvas;
+    map.addEventListener("pointerdown", (e) => {
+      if (stroke || (e.pointerType === "mouse" && e.button !== 0)) return;
+      e.preventDefault();
+      map.setPointerCapture(e.pointerId);
+      const pt = headMap.toMap(e);
+      stroke = { id: e.pointerId, before: new Map(), changed: new Set(), wasDirty: new Set(dirty), last: pt };
+      headMap.pointer = pt;
+      message("");
+      paintMapAt(pt.x, pt.y);
+    });
+    map.addEventListener("pointermove", (e) => {
+      const pt = headMap.toMap(e);
+      headMap.pointer = pt;
+      if (focus !== "head") { focus = "head"; updateStatus(); }
+      if (stroke && e.pointerId === stroke.id) {
+        const d = Math.hypot(pt.x - stroke.last.x, pt.y - stroke.last.y), step = Math.max(0.5, state.size / 4);
+        for (let s = step; s < d; s += step) paintMapAt(stroke.last.x + ((pt.x - stroke.last.x) * s) / d, stroke.last.y + ((pt.y - stroke.last.y) * s) / d);
+        paintMapAt(pt.x, pt.y);
+        stroke.last = pt;
+      }
+      drawSoon();
+    });
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) map.addEventListener(type, endStroke);
+    map.addEventListener("pointerleave", () => { headMap.pointer = null; drawSoon(); });
+    headMap.onReady = drawSoon;
+    new ResizeObserver(() => { headMap.resize(); drawSoon(); }).observe(map);
+  }
 
   function applyHistory(entry, side, dirtySet) {
     for (const [n, arr] of entry[side]) { const p = parts[n]; p.paint.set(arr); recount(p); refreshLayer(p, palette); }
@@ -523,6 +583,12 @@ function start() {
     }
     el.hidden = !el.childNodes.length;
     placeNote();
+    const mapCount = $("look-map-count");
+    if (mapCount) {
+      const { summary, over } = summaryOf("head");
+      mapCount.textContent = fill(T.points, { count: summary.drawnPoints, max: summary.maxDrawnPoints });
+      mapCount.classList.toggle("over", over && dirty.has("head"));
+    }
   }
   // The note floats over the sheet's empty top corner: its top just under the count (which may run on over the sheet's
   // top), its left edge 102 px right of the cat's middle (clear of the right ear; less on a narrow sheet, to leave it
@@ -685,7 +751,7 @@ function start() {
 
   // ---- Turning the head (to paint its sides): a ball shaped like the head, with a dot where the face points, dragged ----
   const turnStep = 0.5;   // the arrow keys: two steps reach as far as the cat ever turns
-  function turnHead(hy, hp) { view.set(hy, hp); headDirty = true; renderBase(); drawSoon(); drawBall(); }
+  function turnHead(hy, hp) { view.set(hy, hp); headDirty = true; if (headMap) headMap.turnDirty = true; renderBase(); drawSoon(); drawBall(); }
   const ball = $("look-turn-ball");
   const DOT_REACH = 0.72;   // the dot's farthest place, as a share of the ball's radii (so it stays on the ball)
   // It sits in the sheet's empty space right of the head: its left edge 8 points past the head's (at rest), its middle a
@@ -776,7 +842,7 @@ function start() {
     if (!drag || e.pointerId !== drag.id) return;
     drag = null;
     ball.classList.remove("dragging");
-    headDirty = true; drawSoon();   // the head's paint sharp again
+    headDirty = true; drawSoon();   // the head's paint (and the map's veil) sharp again
   };
   ball.addEventListener("pointerup", endDrag);
   ball.addEventListener("pointercancel", endDrag);

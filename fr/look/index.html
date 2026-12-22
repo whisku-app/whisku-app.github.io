@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
-  <link rel="stylesheet" href="/assets/look/look.css?v=eadcfefdb0">
+  <link rel="stylesheet" href="/assets/look/look.css?v=e1d3cfbc83">
 </head>
 <body>
   <a class="skip" href="#main">Aller au contenu</a>
@@ -98,6 +98,27 @@
               <div class="look-status" id="look-status" aria-live="polite" hidden></div>
             </div>
           </div>
+          <!-- The head's paint laid out flat (its map, as the file keeps it), painted on directly (headmap.js). -->
+          <div class="look-map card">
+            <div class="look-map-head">
+              <h2>Carte de la tête</h2>
+              <span class="look-map-count" id="look-map-count" aria-live="polite"></span>
+            </div>
+            <div class="look-map-frame">
+              <span class="look-map-top">Haut de la tête</span>
+              <span class="look-map-side left">Côté</span>
+              <canvas id="look-map" aria-label="La peinture de la tête, mise à plat. Peignez ici comme sur le chat."></canvas>
+              <span class="look-map-side right">Côté</span>
+              <span class="look-map-chin">Menton</span>
+            </div>
+            <div class="look-map-legend">
+              <span><i class="look-map-key not-seen"></i>Pas visible à cet angle</span>
+              <span><i class="look-map-key never"></i>Jamais visible</span>
+              <span><i class="look-map-key middle"></i>Milieu du visage</span>
+            </div>
+          </div>
+          <!-- The live cat and the tools stay in view while the head map is scrolled to (look.css). -->
+          <div class="look-side">
           <div class="look-cat card">
             <canvas id="look-cat" role="img" aria-label="Votre chat, avec ce style"></canvas>
             <div class="look-poses" role="group" aria-label="Pose">
@@ -141,6 +162,7 @@
               <span class="look-color" data-key="pads"><label><input type="color"><span>Coussinets</span></label><button type="button" class="look-color-reset" hidden aria-label="Revenir à la couleur du chat" title="Revenir à la couleur du chat">×</button></span>
               </div>
             </div>
+          </div>
           </div>
         </div>
 

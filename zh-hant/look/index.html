@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
-  <link rel="stylesheet" href="/assets/look/look.css?v=eadcfefdb0">
+  <link rel="stylesheet" href="/assets/look/look.css?v=e1d3cfbc83">
 </head>
 <body>
   <a class="skip" href="#main">跳到主要內容</a>
@@ -98,6 +98,27 @@
               <div class="look-status" id="look-status" aria-live="polite" hidden></div>
             </div>
           </div>
+          <!-- The head's paint laid out flat (its map, as the file keeps it), painted on directly (headmap.js). -->
+          <div class="look-map card">
+            <div class="look-map-head">
+              <h2>頭部展開圖</h2>
+              <span class="look-map-count" id="look-map-count" aria-live="polite"></span>
+            </div>
+            <div class="look-map-frame">
+              <span class="look-map-top">頭頂</span>
+              <span class="look-map-side left">側面</span>
+              <canvas id="look-map" aria-label="頭部的塗色攤平開來。可以像在貓咪身上一樣在這裡塗色。"></canvas>
+              <span class="look-map-side right">側面</span>
+              <span class="look-map-chin">下巴</span>
+            </div>
+            <div class="look-map-legend">
+              <span><i class="look-map-key not-seen"></i>這個角度看不到</span>
+              <span><i class="look-map-key never"></i>任何角度都看不到</span>
+              <span><i class="look-map-key middle"></i>臉的中線</span>
+            </div>
+          </div>
+          <!-- The live cat and the tools stay in view while the head map is scrolled to (look.css). -->
+          <div class="look-side">
           <div class="look-cat card">
             <canvas id="look-cat" role="img" aria-label="穿上這套造型的貓咪"></canvas>
             <div class="look-poses" role="group" aria-label="姿勢">
@@ -141,6 +162,7 @@
               <span class="look-color" data-key="pads"><label><input type="color"><span>肉球</span></label><button type="button" class="look-color-reset" hidden aria-label="改回貓咪原本的顏色" title="改回貓咪原本的顏色">×</button></span>
               </div>
             </div>
+          </div>
           </div>
         </div>
 

@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
-  <link rel="stylesheet" href="/assets/look/look.css?v=eadcfefdb0">
+  <link rel="stylesheet" href="/assets/look/look.css?v=e1d3cfbc83">
 </head>
 <body>
   <a class="skip" href="#main">Saltar al contenido</a>
@@ -98,6 +98,27 @@
               <div class="look-status" id="look-status" aria-live="polite" hidden></div>
             </div>
           </div>
+          <!-- The head's paint laid out flat (its map, as the file keeps it), painted on directly (headmap.js). -->
+          <div class="look-map card">
+            <div class="look-map-head">
+              <h2>Mapa de la cabeza</h2>
+              <span class="look-map-count" id="look-map-count" aria-live="polite"></span>
+            </div>
+            <div class="look-map-frame">
+              <span class="look-map-top">Parte de arriba de la cabeza</span>
+              <span class="look-map-side left">Lado</span>
+              <canvas id="look-map" aria-label="La pintura de la cabeza, extendida. Pinta aquí como en el gato."></canvas>
+              <span class="look-map-side right">Lado</span>
+              <span class="look-map-chin">Barbilla</span>
+            </div>
+            <div class="look-map-legend">
+              <span><i class="look-map-key not-seen"></i>No se ve con este giro</span>
+              <span><i class="look-map-key never"></i>Nunca se ve</span>
+              <span><i class="look-map-key middle"></i>Centro de la cara</span>
+            </div>
+          </div>
+          <!-- The live cat and the tools stay in view while the head map is scrolled to (look.css). -->
+          <div class="look-side">
           <div class="look-cat card">
             <canvas id="look-cat" role="img" aria-label="Tu gato, con el estilo"></canvas>
             <div class="look-poses" role="group" aria-label="Postura">
@@ -141,6 +162,7 @@
               <span class="look-color" data-key="pads"><label><input type="color"><span>Almohadillas</span></label><button type="button" class="look-color-reset" hidden aria-label="Volver al color del gato" title="Volver al color del gato">×</button></span>
               </div>
             </div>
+          </div>
           </div>
         </div>
 

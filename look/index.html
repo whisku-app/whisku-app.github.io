@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
-  <link rel="stylesheet" href="/assets/look/look.css?v=eadcfefdb0">
+  <link rel="stylesheet" href="/assets/look/look.css?v=e1d3cfbc83">
   <script>
     // Send a visitor to the page in their language: the one they picked before, or else their browser's.
     (function () {
@@ -115,6 +115,27 @@
               <div class="look-status" id="look-status" aria-live="polite" hidden></div>
             </div>
           </div>
+          <!-- The head's paint laid out flat (its map, as the file keeps it), painted on directly (headmap.js). -->
+          <div class="look-map card">
+            <div class="look-map-head">
+              <h2>Head map</h2>
+              <span class="look-map-count" id="look-map-count" aria-live="polite"></span>
+            </div>
+            <div class="look-map-frame">
+              <span class="look-map-top">Top of the head</span>
+              <span class="look-map-side left">Side</span>
+              <canvas id="look-map" aria-label="The head's paint laid out flat. Paint here like on the cat."></canvas>
+              <span class="look-map-side right">Side</span>
+              <span class="look-map-chin">Chin</span>
+            </div>
+            <div class="look-map-legend">
+              <span><i class="look-map-key not-seen"></i>Not seen at this turn</span>
+              <span><i class="look-map-key never"></i>Never seen</span>
+              <span><i class="look-map-key middle"></i>Middle of the face</span>
+            </div>
+          </div>
+          <!-- The live cat and the tools stay in view while the head map is scrolled to (look.css). -->
+          <div class="look-side">
           <div class="look-cat card">
             <canvas id="look-cat" role="img" aria-label="Your cat, wearing the look"></canvas>
             <div class="look-poses" role="group" aria-label="Pose">
@@ -158,6 +179,7 @@
               <span class="look-color" data-key="pads"><label><input type="color"><span>Pads</span></label><button type="button" class="look-color-reset" hidden aria-label="Back to the cat's own color" title="Back to the cat's own color">×</button></span>
               </div>
             </div>
+          </div>
           </div>
         </div>
 

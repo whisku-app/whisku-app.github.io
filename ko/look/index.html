@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
-  <link rel="stylesheet" href="/assets/look/look.css?v=eadcfefdb0">
+  <link rel="stylesheet" href="/assets/look/look.css?v=e1d3cfbc83">
 </head>
 <body>
   <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -98,6 +98,27 @@
               <div class="look-status" id="look-status" aria-live="polite" hidden></div>
             </div>
           </div>
+          <!-- The head's paint laid out flat (its map, as the file keeps it), painted on directly (headmap.js). -->
+          <div class="look-map card">
+            <div class="look-map-head">
+              <h2>머리 지도</h2>
+              <span class="look-map-count" id="look-map-count" aria-live="polite"></span>
+            </div>
+            <div class="look-map-frame">
+              <span class="look-map-top">정수리</span>
+              <span class="look-map-side left">옆</span>
+              <canvas id="look-map" aria-label="머리에 칠한 것을 평평하게 펼쳤어요. 고양이에 칠하듯 여기에 칠하세요."></canvas>
+              <span class="look-map-side right">옆</span>
+              <span class="look-map-chin">턱</span>
+            </div>
+            <div class="look-map-legend">
+              <span><i class="look-map-key not-seen"></i>이 방향에서는 안 보여요</span>
+              <span><i class="look-map-key never"></i>어느 방향에서도 안 보여요</span>
+              <span><i class="look-map-key middle"></i>얼굴 가운데</span>
+            </div>
+          </div>
+          <!-- The live cat and the tools stay in view while the head map is scrolled to (look.css). -->
+          <div class="look-side">
           <div class="look-cat card">
             <canvas id="look-cat" role="img" aria-label="이 외형을 입은 고양이"></canvas>
             <div class="look-poses" role="group" aria-label="자세">
@@ -141,6 +162,7 @@
               <span class="look-color" data-key="pads"><label><input type="color"><span>발바닥</span></label><button type="button" class="look-color-reset" hidden aria-label="고양이 원래 색으로 되돌리기" title="고양이 원래 색으로 되돌리기">×</button></span>
               </div>
             </div>
+          </div>
           </div>
         </div>
 
