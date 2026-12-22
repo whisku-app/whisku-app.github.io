@@ -99,21 +99,6 @@
               <span><i class="look-map-key middle"></i>{{look.map.middle}}</span>
             </div>
           </div>
-          <!-- The live cat and the tools stay in view while the head map is scrolled to (look.css). -->
-          <div class="look-side">
-          <div class="look-cat card">
-            <canvas id="look-cat" role="img" aria-label="{{look.catLabel}}"></canvas>
-            <div class="look-poses" role="group" aria-label="{{look.posesLabel}}">
-            <button type="button" data-pose="sit" aria-pressed="true">{{look.pose.sit}}</button>
-            <button type="button" data-pose="type" aria-pressed="false">{{look.pose.type}}</button>
-            <button type="button" data-pose="mouse" aria-pressed="false">{{look.pose.mouse}}</button>
-            <button type="button" data-pose="wave" aria-pressed="false">{{look.pose.wave}}</button>
-            <button type="button" data-pose="cover" aria-pressed="false">{{look.pose.cover}}</button>
-            <button type="button" data-pose="grumpy" aria-pressed="false">{{look.pose.grumpy}}</button>
-            <button type="button" data-pose="foot" aria-pressed="false">{{look.pose.foot}}</button>
-            <button type="button" data-pose="sleep" aria-pressed="false">{{look.pose.sleep}}</button>
-            </div>
-          </div>
           <div class="look-tools card">
             <div class="look-row">
               <div class="look-seg" role="group" aria-label="{{look.toolsLabel}}">
@@ -145,8 +130,29 @@
               </div>
             </div>
           </div>
-          </div>
         </div>
+
+        <!-- The live cat floats over the page with nothing behind it: dragged by the cat itself, "–" folds it into the
+             round button (floatcat.js). -->
+        <div class="look-float" id="look-float">
+          <button type="button" class="look-float-hide" id="look-float-hide" aria-label="{{look.float.hide}}" title="{{look.float.hide}}"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+          <div class="look-cat">
+            <canvas id="look-cat" role="img" aria-label="{{look.catLabel}}"></canvas>
+            <div class="look-float-grab" id="look-float-grab"></div>
+          </div>
+          <div class="look-poses" role="group" aria-label="{{look.posesLabel}}">
+            <button type="button" data-pose="sit" aria-pressed="true">{{look.pose.sit}}</button>
+            <button type="button" data-pose="type" aria-pressed="false">{{look.pose.type}}</button>
+            <button type="button" data-pose="mouse" aria-pressed="false">{{look.pose.mouse}}</button>
+            <button type="button" data-pose="wave" aria-pressed="false">{{look.pose.wave}}</button>
+            <button type="button" data-pose="cover" aria-pressed="false">{{look.pose.cover}}</button>
+            <button type="button" data-pose="grumpy" aria-pressed="false">{{look.pose.grumpy}}</button>
+            <button type="button" data-pose="foot" aria-pressed="false">{{look.pose.foot}}</button>
+            <button type="button" data-pose="sleep" aria-pressed="false">{{look.pose.sleep}}</button>
+          </div>
+          <select class="look-pose-menu" id="look-pose-menu" aria-label="{{look.posesLabel}}"></select>
+        </div>
+        <button type="button" class="look-float-show" id="look-float-show" hidden aria-label="{{look.float.show}}" title="{{look.float.show}}"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M4.5 4.5l5 4.3a9.5 9 0 0 1 7 0l5-4.3-.6 7.2A9 8.6 0 0 1 13 23 9 8.6 0 0 1 5.1 11.7z" fill="#3b3d42"/><ellipse cx="9.6" cy="14.6" rx="1.7" ry="2.1" fill="#d7f05a"/><ellipse cx="16.4" cy="14.6" rx="1.7" ry="2.1" fill="#d7f05a"/></svg></button>
 
         <p class="look-privacy">{{look.privacy}}</p>
       </div>

@@ -12,6 +12,7 @@ import { CatView } from "./view.js";
 import { HeadMap, dabMap } from "./headmap.js";
 import { rings, simplify, colorMasks, colorOrder } from "./trace.js";
 import { LiveCat } from "./livecat.js";
+import { floatCat } from "./floatcat.js";
 
 let T = {};
 try { T = JSON.parse(document.getElementById("look-text").textContent); } catch (e) {}
@@ -45,6 +46,9 @@ function start() {
   const baseBack = document.createElement("canvas"), baseFront = document.createElement("canvas");   // ears; body and strips
   const baseHead = document.createElement("canvas");   // the head, when it's apart (drawn into baseFront)
   const live = new LiveCat($("look-cat"));
+  // The live cat floats over the page: dragged by the cat itself, folded away with "–", away while the editor is off screen.
+  floatCat({ float: $("look-float"), grab: $("look-float-grab"), partAt: (x, y) => live.partAt(x, y),
+             hide: $("look-float-hide"), show: $("look-float-show"), area: editor.querySelector(".look-main") });
 
   // ---- State ----
   // `start`: the cat picked under "Start from". The Shorthair and the Orange & white are the black cat with paint (their
@@ -744,10 +748,16 @@ function start() {
     for (const [key, c] of Object.entries(own)) if (!(key in state.colors)) state.colors[key] = c;
     live.coat = COATS[state.base]; showColors(); changed({ base: true });
   }));
-  editor.querySelectorAll("[data-pose]").forEach((b) => b.addEventListener("click", () => {
-    live.setPose(b.dataset.pose);
-    editor.querySelectorAll("[data-pose]").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
-  }));
+  // The poses: buttons, and on a phone the same in a menu (made from the buttons, so their texts are written once).
+  const poseButtons = [...editor.querySelectorAll("[data-pose]")], poseMenu = $("look-pose-menu");
+  for (const b of poseButtons) { const o = document.createElement("option"); o.value = b.dataset.pose; o.textContent = b.textContent; poseMenu.append(o); }
+  function setPose(pose) {
+    live.setPose(pose);
+    poseButtons.forEach((o) => o.setAttribute("aria-pressed", String(o.dataset.pose === pose)));
+    poseMenu.value = pose;
+  }
+  poseButtons.forEach((b) => b.addEventListener("click", () => setPose(b.dataset.pose)));
+  poseMenu.addEventListener("change", () => setPose(poseMenu.value));
 
   // ---- Turning the head (to paint its sides): a ball shaped like the head, with a dot where the face points, dragged ----
   const turnStep = 0.5;   // the arrow keys: two steps reach as far as the cat ever turns

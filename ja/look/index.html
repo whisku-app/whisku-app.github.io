@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
-  <link rel="stylesheet" href="/assets/look/look.css?v=e1d3cfbc83">
+  <link rel="stylesheet" href="/assets/look/look.css?v=914c0b0ba8">
 </head>
 <body>
   <a class="skip" href="#main">本文へスキップ</a>
@@ -117,21 +117,6 @@
               <span><i class="look-map-key middle"></i>顔の中心</span>
             </div>
           </div>
-          <!-- The live cat and the tools stay in view while the head map is scrolled to (look.css). -->
-          <div class="look-side">
-          <div class="look-cat card">
-            <canvas id="look-cat" role="img" aria-label="この見た目になった猫"></canvas>
-            <div class="look-poses" role="group" aria-label="ポーズ">
-            <button type="button" data-pose="sit" aria-pressed="true">おすわり</button>
-            <button type="button" data-pose="type" aria-pressed="false">タイピング</button>
-            <button type="button" data-pose="mouse" aria-pressed="false">マウス</button>
-            <button type="button" data-pose="wave" aria-pressed="false">手を振る</button>
-            <button type="button" data-pose="cover" aria-pressed="false">目を隠す</button>
-            <button type="button" data-pose="grumpy" aria-pressed="false">不機嫌</button>
-            <button type="button" data-pose="foot" aria-pressed="false">後ろ足</button>
-            <button type="button" data-pose="sleep" aria-pressed="false">おやすみ</button>
-            </div>
-          </div>
           <div class="look-tools card">
             <div class="look-row">
               <div class="look-seg" role="group" aria-label="ツール">
@@ -163,8 +148,29 @@
               </div>
             </div>
           </div>
-          </div>
         </div>
+
+        <!-- The live cat floats over the page with nothing behind it: dragged by the cat itself, "–" folds it into the
+             round button (floatcat.js). -->
+        <div class="look-float" id="look-float">
+          <button type="button" class="look-float-hide" id="look-float-hide" aria-label="猫を隠す" title="猫を隠す"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+          <div class="look-cat">
+            <canvas id="look-cat" role="img" aria-label="この見た目になった猫"></canvas>
+            <div class="look-float-grab" id="look-float-grab"></div>
+          </div>
+          <div class="look-poses" role="group" aria-label="ポーズ">
+            <button type="button" data-pose="sit" aria-pressed="true">おすわり</button>
+            <button type="button" data-pose="type" aria-pressed="false">タイピング</button>
+            <button type="button" data-pose="mouse" aria-pressed="false">マウス</button>
+            <button type="button" data-pose="wave" aria-pressed="false">手を振る</button>
+            <button type="button" data-pose="cover" aria-pressed="false">目を隠す</button>
+            <button type="button" data-pose="grumpy" aria-pressed="false">不機嫌</button>
+            <button type="button" data-pose="foot" aria-pressed="false">後ろ足</button>
+            <button type="button" data-pose="sleep" aria-pressed="false">おやすみ</button>
+          </div>
+          <select class="look-pose-menu" id="look-pose-menu" aria-label="ポーズ"></select>
+        </div>
+        <button type="button" class="look-float-show" id="look-float-show" hidden aria-label="猫を表示" title="猫を表示"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M4.5 4.5l5 4.3a9.5 9 0 0 1 7 0l5-4.3-.6 7.2A9 8.6 0 0 1 13 23 9 8.6 0 0 1 5.1 11.7z" fill="#3b3d42"/><ellipse cx="9.6" cy="14.6" rx="1.7" ry="2.1" fill="#d7f05a"/><ellipse cx="16.4" cy="14.6" rx="1.7" ry="2.1" fill="#d7f05a"/></svg></button>
 
         <p class="look-privacy">すべてブラウザーの中だけで行われ、何もアップロードされません。</p>
       </div>

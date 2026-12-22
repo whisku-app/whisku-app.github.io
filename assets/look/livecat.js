@@ -3,7 +3,7 @@
 // you" wave, a password field for covering its eyes, a long-held tail for grumpy, and a long quiet time for sleeping.
 
 import { CatPhysics } from "../cat/physics.js";
-import { drawCat } from "../cat/renderer.js";
+import { drawCat, hitTest } from "../cat/renderer.js";
 
 const CROP = { x: 20, y: 40, w: 320, h: 276 };
 const TYPING_KEYS = ["a", "s", "d", "f", "j", "k", "l", "e", "r", "u", "i", "o", "space", "n", "m", "h", "g", "t"];
@@ -36,6 +36,14 @@ export class LiveCat {
     this.canvas.width = Math.max(1, Math.round(rect.width * this.dpr));
     this.canvas.height = Math.max(1, Math.round(rect.height * this.dpr));
     this.draw();
+  }
+
+  /** The part of the cat under a page point ("head", "tail", "keyboard", "body", or null where it's see-through), as
+   *  the app tests it. */
+  partAt(clientX, clientY) {
+    const r = this.canvas.getBoundingClientRect();
+    if (!r.width || clientX < r.left || clientY < r.top || clientX > r.right || clientY > r.bottom) return null;
+    return hitTest((clientX - r.left) / this.scale + CROP.x, (clientY - r.top) / this.scale + CROP.y, this.cat);
   }
 
   setPose(pose) {

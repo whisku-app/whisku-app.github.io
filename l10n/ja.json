@@ -229,6 +229,8 @@
   "look.map.never": "どの向きでも見えない部分",
   "look.map.middle": "顔の中心",
   "look.map.label": "頭の塗りを平らに広げたものです。猫の上と同じように塗れます。",
+  "look.float.hide": "猫を隠す",
+  "look.float.show": "猫を表示",
   "look.catLabel": "この見た目になった猫",
   "look.posesLabel": "ポーズ",
   "look.pose.sit": "おすわり",

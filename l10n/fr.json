@@ -229,6 +229,8 @@
   "look.map.never": "Jamais visible",
   "look.map.middle": "Milieu du visage",
   "look.map.label": "La peinture de la tête, mise à plat. Peignez ici comme sur le chat.",
+  "look.float.hide": "Masquer le chat",
+  "look.float.show": "Afficher le chat",
   "look.catLabel": "Votre chat, avec ce style",
   "look.posesLabel": "Pose",
   "look.pose.sit": "Assis",

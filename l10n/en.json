@@ -229,6 +229,8 @@
   "look.map.never": "Never seen",
   "look.map.middle": "Middle of the face",
   "look.map.label": "The head's paint laid out flat. Paint here like on the cat.",
+  "look.float.hide": "Hide the cat",
+  "look.float.show": "Show the cat",
   "look.catLabel": "Your cat, wearing the look",
   "look.posesLabel": "Pose",
   "look.pose.sit": "Sitting",
