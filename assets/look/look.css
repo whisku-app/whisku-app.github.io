@@ -77,6 +77,7 @@
 /* "Preview": the floating cat is how the look will look, not a place to paint (clicks go through it). */
 .look-float-tag { position: absolute; z-index: 1; top: 14%; left: 6%; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; line-height: 16px;
   letter-spacing: 0.02em; color: #5c5f66; background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(0, 0, 0, 0.14); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14); pointer-events: none; white-space: nowrap; }
+html[lang="es"] .look-float-tag { top: 8%; }   /* "Vista previa" is longer: a little higher, over the left ear */
 .look-float-hide:focus-visible, .look-float-show:focus-visible { outline: 2px solid #0a64d8; outline-offset: 2px; }
 .look-float .look-poses, .look-pose-menu { pointer-events: auto; }
 .look-poses { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 0 0 2px; }
@@ -194,6 +195,7 @@
 /* A narrow sheet: the count gets a row of its own under the ball, two lines high. */
 @media (max-width: 560px) {
   .look-float-tag { top: 7%; left: 0; padding: 1px 7px; font-size: 10.5px; line-height: 14px; }   /* the small cat: clear of its ear */
+  html[lang="es"] .look-float-tag { top: 0; }
   .look-turn { font-size: 12px; }
   .look-status { font-size: 11.5px; padding: 6px 7px; }
   /* A phone: a smaller floating cat, its poses in a menu (eight buttons don't fit). */
