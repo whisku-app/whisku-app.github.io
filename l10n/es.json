@@ -303,7 +303,6 @@
   "lookjs.label.tail": "Cola",
   "lookjs.status": "Colores en {part}: {colors}",
   "lookjs.budgetsOf": "Presupuesto: {part}",
-  "lookjs.budgetShapes": "Formas",
   "lookjs.budgetPoints": "Puntos",
   "lookjs.budgetOutline": "Contorno",
   "lookjs.overBudget": "Presupuesto superado: {part}. El gato puede ir a tirones al moverse. Aun así puedes descargarlo.",

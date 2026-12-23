@@ -608,7 +608,7 @@ function start() {
     el.textContent = "";
     if (focus) shownPart = focus;
     const name = shownPart, { summary, over } = summaryOf(name), colors = parts[name].counts.size;
-    count.replaceChildren(...budgetRows(name, summary, colors));
+    count.replaceChildren(...budgetRows(name, summary));
     // Going over a budget never stops anything: a note says the cat may stutter (the apps load the look anyway).
     if (over) {
       const o = document.createElement("span");
@@ -622,17 +622,16 @@ function start() {
     el.hidden = !el.childNodes.length;
     placeNote();
   }
-  // A part's budgets, top left of the sheet: its shapes (colors; only a suggestion), points and outline, each a short
-  // bar (gray, amber from 80%, red when over) with its numbers.
-  function budgetRows(name, summary, colors) {
+  // A part's budgets, top left of the sheet: its points and outline, each a short bar (gray, amber from 80%, red when
+  // over) with its numbers. (Each color costs its share of the points.)
+  function budgetRows(name, summary) {
     const title = document.createElement("div");
     title.className = "budget-title"; title.textContent = fill(T.budgetsOf, { part: partName(name) });
-    const rows = [[T.budgetShapes, colors, summary.suggestedShapes, true], [T.budgetPoints, summary.drawnPoints, summary.maxDrawnPoints],
-      [T.budgetOutline, summary.length, summary.maxLength]];
-    return [title, ...rows.map(([label, n, max, onlySuggested]) => {
+    const rows = [[T.budgetPoints, summary.drawnPoints, summary.maxDrawnPoints], [T.budgetOutline, summary.length, summary.maxLength]];
+    return [title, ...rows.map(([label, n, max]) => {
       const row = document.createElement("div"), l = document.createElement("span"), bar = document.createElement("span"), f = document.createElement("i");
       const num = document.createElement("span"), share = n / max;
-      row.className = "budget" + (share > 1 && !onlySuggested ? " over" : share >= 0.8 ? " near" : "");
+      row.className = "budget" + (share > 1 ? " over" : share >= 0.8 ? " near" : "");
       l.textContent = label; bar.className = "budget-bar"; f.style.width = `${Math.min(100, share * 100)}%`; bar.append(f);
       num.className = "budget-num"; num.textContent = `${n.toLocaleString(document.documentElement.lang || "en")} / ${max.toLocaleString(document.documentElement.lang || "en")}`;
       row.append(l, bar, num);

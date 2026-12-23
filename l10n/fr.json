@@ -303,7 +303,6 @@
   "lookjs.label.tail": "Queue",
   "lookjs.status": "Couleurs sur {part} : {colors}",
   "lookjs.budgetsOf": "Budget : {part}",
-  "lookjs.budgetShapes": "Formes",
   "lookjs.budgetPoints": "Points",
   "lookjs.budgetOutline": "Contour",
   "lookjs.overBudget": "Budget dépassé : {part}. Le chat risque de saccader quand il bouge. Vous pouvez quand même télécharger.",

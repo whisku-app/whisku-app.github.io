@@ -303,7 +303,6 @@
   "lookjs.label.tail": "尾巴",
   "lookjs.status": "{part}上的顏色：{colors}",
   "lookjs.budgetsOf": "{part}的預算",
-  "lookjs.budgetShapes": "形狀",
   "lookjs.budgetPoints": "點數",
   "lookjs.budgetOutline": "輪廓",
   "lookjs.overBudget": "{part}超出了預算：貓咪動起來可能會卡頓。仍然可以下載。",

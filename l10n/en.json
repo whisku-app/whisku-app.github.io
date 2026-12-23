@@ -303,7 +303,6 @@
   "lookjs.label.tail": "Tail",
   "lookjs.status": "Colors on {part}: {colors}",
   "lookjs.budgetsOf": "Budget for {part}",
-  "lookjs.budgetShapes": "Shapes",
   "lookjs.budgetPoints": "Points",
   "lookjs.budgetOutline": "Outline",
   "lookjs.overBudget": "Over budget on {part}: the cat may stutter when it moves. You can still download it.",

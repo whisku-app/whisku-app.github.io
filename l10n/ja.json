@@ -303,7 +303,6 @@
   "lookjs.label.tail": "しっぽ",
   "lookjs.status": "{part}の色：{colors}",
   "lookjs.budgetsOf": "{part}の予算",
-  "lookjs.budgetShapes": "図形",
   "lookjs.budgetPoints": "ポイント",
   "lookjs.budgetOutline": "輪郭",
   "lookjs.overBudget": "{part}が予算を超えています。猫の動きがカクつくことがあります。ダウンロードはできます。",
