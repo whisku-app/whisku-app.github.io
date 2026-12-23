@@ -11,7 +11,7 @@ import { flatten, restPoint, cutToMap } from "./lookpaint.js";
 const DENSITY = 4;
 
 let gl = null, glCanvas = null, failed = false, lost = false, generation = 0;
-let imageProgram = null, headProgram = null, buffer = null, vao = null, aniso = null;
+let imageProgram = null, headProgram = null, colorProgram = null, buffer = null, vao = null, aniso = null;
 const pictures = new Map();   // part + shapes → { tex, rect, used, bytes }, most recently used last
 const MAX_BYTES = 48 << 20;   // GPU memory for kept pictures (a belly is about 2.7 MB with its smaller sizes)
 let keptBytes = 0;
@@ -32,8 +32,15 @@ export function gpuReady() {
 const VERTEX = `#version 300 es
 in vec4 a;            // device x, y (pixels of the cat's canvas, y down), then u, v
 uniform vec2 size;    // this canvas's size in pixels
+uniform float flip;   // 1: drawing a frame (row 0 at the top); -1: making a picture (row 0 first in memory)
 out vec2 uv;
-void main() { uv = a.zw; gl_Position = vec4(a.x / size.x * 2.0 - 1.0, 1.0 - a.y / size.y * 2.0, 0.0, 1.0); }`;
+void main() { uv = a.zw; gl_Position = vec4(a.x / size.x * 2.0 - 1.0, flip * (1.0 - a.y / size.y * 2.0), 0.0, 1.0); }`;
+
+const COLOR = `#version 300 es
+precision highp float;
+uniform vec4 color;
+out vec4 o;
+void main() { o = color; }`;
 
 const IMAGE = `#version 300 es
 precision highp float;
@@ -126,10 +133,12 @@ function init(g) {
     g.attachShader(p, v); g.attachShader(p, f); g.bindAttribLocation(p, 0, "a"); g.linkProgram(p);
     if (!g.getProgramParameter(p, g.LINK_STATUS)) { console.warn(g.getProgramInfoLog(p)); return null; }
     const u = (name) => g.getUniformLocation(p, name);
-    return { p, size: u("size"), pic: u("pic"), r0: u("r0"), r1: u("r1"), r2: u("r2") };
+    const out = { p, size: u("size"), pic: u("pic"), r0: u("r0"), r1: u("r1"), r2: u("r2"), color: u("color"), flip: u("flip") };
+    g.useProgram(p); g.uniform1f(out.flip, 1);
+    return out;
   };
-  imageProgram = program(IMAGE); headProgram = program(HEAD);
-  if (!imageProgram || !headProgram) return false;
+  imageProgram = program(IMAGE); headProgram = program(HEAD); colorProgram = program(COLOR);
+  if (!imageProgram || !headProgram || !colorProgram) return false;
   buffer = g.createBuffer();
   vao = g.createVertexArray();
   g.bindVertexArray(vao);
@@ -180,7 +189,7 @@ export function pictureShapes(part, shapes, skipWhole = false, pieces = null) {
   const place = ([u, v]) => (head ? [u, v] : bending ? [u * s.w, v * s.h] : restPoint(part, [u, v]));
   let list = [];
   shapes.forEach((shape, i) => {
-    const isFill = !!shape.fill, color = cssColor(isFill ? shape.fill : shape.stroke);
+    const isFill = !!shape.fill, c = isFill ? shape.fill : shape.stroke, color = cssColor(c), rgb = [c.r / 255, c.g / 255, c.b / 255];
     if (wholeFill(shape, part)) { list.push({ whole: true, color }); return; }
     let rings;
     const made = pieces?.[i];
@@ -194,7 +203,7 @@ export function pictureShapes(part, shapes, skipWhole = false, pieces = null) {
       if (isFill) for (const hole of shape.holes || []) rings.push(ring(hole, true));
     }
     if (head && !isFill) rings = cutToMap(rings[0]).map((r) => r.points).filter((r) => r.length);
-    list.push({ rings, isStroke: !isFill, width: isFill ? 0 : shape.width, color });
+    list.push({ rings, isStroke: !isFill, width: isFill ? 0 : shape.width, color, rgb });
   });
   if (skipWhole) {
     let last = -1;
@@ -220,43 +229,71 @@ function headScales(u, v) {
           Math.max(0.05, d(headBallPoint(u, v + 0.5), headBallPoint(u, v - 0.5)))];
 }
 
-/** A head line as round dabs on its map, each as wide as the line on the head ball itself (the map is stretched, more
- *  toward the top, so each dab is narrowed or widened by the stretch where it sits), added to `path`. */
-function headLine(path, piece) {
-  const half = piece.width / 2;
-  const dab = (x, y) => {
-    const [su, sv] = headScales(x, y);
-    path.moveTo(x + half / su, y);
-    path.ellipse(x, y, half / su, half / sv, 0, 0, Math.PI * 2);
+/** A head line on its map as triangles (picture units), handed to `send` in batches: a quad per piece, a fan over only
+ *  the outside of each turn (none where the gap wouldn't show), and a round cap at each end, so the work grows with the
+ *  line's points, not its length. The pen is a circle of the line's width on the head ball, so an ellipse on the
+ *  stretched map; the pieces are cut every 5 cat units on the ball so the width follows the stretch. As
+ *  LookPictures.lineTriangles in the app. `pxX`, `pxY`: picture pixels per map unit. */
+function headLineTriangles(line, half, pxX, pxY, send) {
+  if (!line.length || half <= 0) return;
+  let out = [];
+  const BATCH = 6 * 65536;   // numbers: about 64K corners a batch
+  const flush = () => { if (out.length >= BATCH) { send(out); out = []; } };
+  const sides = (s) => Math.max(8, Math.min(40, Math.ceil(Math.max((half / s[0]) * pxX, (half / s[1]) * pxY) * 1.2)));
+  // A fan round p: its points go round the pen by turning one vector a fixed step at a time.
+  const fan = (p, s, a0, sweep, steps) => {
+    const n = Math.max(1, steps), rx = half / s[0], ry = half / s[1], step = sweep / n, cs = Math.cos(step), sn = Math.sin(step);
+    let ux = Math.cos(a0), uy = Math.sin(a0), lx = p[0] + ux * rx, ly = p[1] + uy * ry;
+    for (let k = 0; k < n; k++) {
+      const tx = ux * cs - uy * sn; uy = ux * sn + uy * cs; ux = tx;
+      const qx = p[0] + ux * rx, qy = p[1] + uy * ry;
+      out.push(p[0], p[1], lx, ly, qx, qy);
+      lx = qx; ly = qy;
+    }
+    flush();
   };
-  for (const line of piece.rings) {
-    if (!line.length) continue;
-    dab(line[0][0], line[0][1]);
-    for (let i = 1; i < line.length; i++) {
-      const [ax, ay] = line[i - 1], [bx, by] = line[i];
-      const [su, sv] = headScales((ax + bx) / 2, (ay + by) / 2);
-      const len = Math.hypot((bx - ax) * su, (by - ay) * sv);
-      const n = Math.max(1, Math.ceil(len / Math.max(0.2, half / 3)));
-      for (let k = 1; k <= n; k++) dab(ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n);
+  let prev = line[0], sPrev = headScales(prev[0], prev[1]), prevDir = null;
+  fan(prev, sPrev, 0, 2 * Math.PI, sides(sPrev));   // the round start
+  const visit = (p) => {
+    const s1 = headScales(p[0], p[1]), sm0 = (sPrev[0] + s1[0]) / 2, sm1 = (sPrev[1] + s1[1]) / 2;
+    const dx = (p[0] - prev[0]) * sm0, dy = (p[1] - prev[1]) * sm1, len = Math.hypot(dx, dy);   // the piece on the ball
+    if (len <= 1e-6) return;
+    const d0x = dx / len, d0y = dy / len;
+    if (prevDir) {
+      // The turn at prev: only the gap on its outside gets a fan, and only if it would show.
+      const [ex, ey] = prevDir, turn = Math.atan2(ex * d0y - ey * d0x, ex * d0x + ey * d0y);
+      if (half * Math.abs(turn) * Math.max(pxX / sPrev[0], pxY / sPrev[1]) > 0.2) {
+        const n0 = Math.atan2(ex, -ey), steps = Math.ceil((Math.abs(turn) / (2 * Math.PI)) * sides(sPrev));
+        fan(prev, sPrev, turn > 0 ? n0 + Math.PI : n0, turn, steps);
+      }
+    }
+    const nx = -d0y * half, ny = d0x * half;
+    const a1x = prev[0] + nx / sPrev[0], a1y = prev[1] + ny / sPrev[1], a2x = prev[0] - nx / sPrev[0], a2y = prev[1] - ny / sPrev[1];
+    const b1x = p[0] + nx / s1[0], b1y = p[1] + ny / s1[1], b2x = p[0] - nx / s1[0], b2y = p[1] - ny / s1[1];
+    out.push(a1x, a1y, b1x, b1y, b2x, b2y, a1x, a1y, b2x, b2y, a2x, a2y);
+    flush();
+    prevDir = [d0x, d0y]; prev = p; sPrev = s1;
+  };
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1], b = line[i], s = headScales((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+    const pieces = Math.max(1, Math.ceil(Math.hypot((b[0] - a[0]) * s[0], (b[1] - a[1]) * s[1]) / 5));
+    for (let k = 1; k <= pieces; k++) {
+      const t = k / pieces;
+      visit(k === pieces ? b : [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
     }
   }
+  if (line.length > 1) fan(prev, sPrev, 0, 2 * Math.PI, sides(sPrev));   // the round end
+  if (out.length) send(out);
 }
 
 let drawCanvas = null;
-/** Draws a part's picture (Canvas 2D) and makes it a texture with mipmaps. */
-function makePicture(part, list) {
-  const r = pictureRect(part), [w, h] = pixelSize(part, r);
-  if (!drawCanvas) drawCanvas = document.createElement("canvas");
-  const c = drawCanvas;
-  c.width = w; c.height = h;   // also clears it
-  const g = c.getContext("2d");
-  // Row 0 = r.y (y down), then units of r.
+/** Draws pieces (no head lines) into a cleared w × h canvas covering `r`: row 0 = r.y (y down), then units of r. */
+function paintShapes(g, list, r, w, h) {
   g.setTransform(w / r.w, 0, 0, h / r.h, (-r.x * w) / r.w, (-r.y * h) / r.h);
   for (const piece of list) {
     g.fillStyle = piece.color; g.strokeStyle = piece.color;
     if (piece.whole) { g.fillRect(r.x - 1, r.y - 1, r.w + 2, r.h + 2); continue; }
     const path = new Path2D();
-    if (part === "head" && piece.isStroke) { headLine(path, piece); g.fill(path); continue; }
     for (const ring of piece.rings) {
       ring.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)));
       if (!piece.isStroke) path.closePath();
@@ -264,6 +301,16 @@ function makePicture(part, list) {
     if (piece.isStroke) { g.lineWidth = piece.width; g.lineCap = "round"; g.lineJoin = "round"; g.stroke(path); }
     else g.fill(path, "evenodd");
   }
+}
+
+/** Draws a part's picture (Canvas 2D; the head's with lines: makeHeadPicture) and makes it a texture with mipmaps. */
+function makePicture(part, list) {
+  const r = pictureRect(part), [w, h] = pixelSize(part, r);
+  if (part === "head" && list.some((piece) => piece.isStroke)) return makeHeadPicture(list, r, w, h);
+  if (!drawCanvas) drawCanvas = document.createElement("canvas");
+  const c = drawCanvas;
+  c.width = w; c.height = h;   // also clears it
+  paintShapes(c.getContext("2d"), list, r, w, h);
   const tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
@@ -277,6 +324,82 @@ function makePicture(part, list) {
   if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.name, aniso.max);
   c.width = c.height = 1;   // let the drawing's memory go
   return { tex, rect: r, used: usedArea(part, list, r), bytes: Math.round(w * h * 4 * 1.34) };
+}
+
+/** The head's picture when it has lines: drawn by WebGL into a picture with 4 samples a pixel (as the app's GPU makes
+ *  it). The lines are triangles drawn straight in (Canvas 2D takes minutes to fill millions of them); the shapes between
+ *  them are drawn by Canvas 2D a run at a time and laid in, so later shapes still cover earlier ones. */
+function makeHeadPicture(list, r, w, h) {
+  const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES));
+  const rb = gl.createRenderbuffer(), msFb = gl.createFramebuffer();
+  gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
+  gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.RGBA8, w, h);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, msFb);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rb);
+  gl.viewport(0, 0, w, h);
+  gl.disable(gl.SCISSOR_TEST);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.activeTexture(gl.TEXTURE0);
+  const kx = w / r.w, ky = h / r.h;
+  const use = (program) => { gl.useProgram(program.p); gl.uniform2f(program.size, w, h); gl.uniform1f(program.flip, -1); };
+  // A run of shapes (no lines): Canvas 2D, then laid over what's there.
+  let run = [];
+  const layer = gl.createTexture();
+  const flushRun = () => {
+    if (!run.length) return;
+    if (!drawCanvas) drawCanvas = document.createElement("canvas");
+    const c = drawCanvas;
+    c.width = w; c.height = h;
+    paintShapes(c.getContext("2d"), run, r, w, h);
+    run = [];
+    gl.bindTexture(gl.TEXTURE_2D, layer);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    use(imageProgram); gl.uniform1i(imageProgram.pic, 0);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 0, 0, w, 0, 1, 0, 0, h, 0, 1, w, 0, 1, 0, w, h, 1, 1, 0, h, 0, 1]), gl.STREAM_DRAW);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  };
+  for (const piece of list) {
+    if (!piece.isStroke) { run.push(piece); continue; }
+    flushRun();
+    use(colorProgram);
+    gl.uniform4f(colorProgram.color, piece.rgb[0], piece.rgb[1], piece.rgb[2], 1);
+    for (const line of piece.rings) {
+      headLineTriangles(line, piece.width / 2, kx, ky, (t) => {
+        const v = new Float32Array((t.length / 2) * 4);
+        for (let i = 0, j = 0; i < t.length; i += 2, j += 4) { v[j] = (t[i] - r.x) * kx; v[j + 1] = (t[i + 1] - r.y) * ky; }
+        gl.bufferData(gl.ARRAY_BUFFER, v, gl.STREAM_DRAW);
+        gl.drawArrays(gl.TRIANGLES, 0, v.length / 4);
+      });
+    }
+  }
+  flushRun();
+  gl.deleteTexture(layer);
+  // The samples become one pixel each, in the picture.
+  const tex = gl.createTexture(), fb = gl.createFramebuffer();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(Math.max(w, h))) + 1, gl.RGBA8, w, h);
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, msFb);
+  gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.deleteFramebuffer(fb); gl.deleteFramebuffer(msFb); gl.deleteRenderbuffer(rb);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.name, aniso.max);
+  gl.useProgram(imageProgram.p); gl.uniform1f(imageProgram.flip, 1);   // back to drawing frames
+  boundProgram = null;   // the frame's drawing sets its own state again
+  if (drawCanvas) drawCanvas.width = drawCanvas.height = 1;
+  return { tex, rect: r, used: usedArea("head", list, r), bytes: Math.round(w * h * 4 * 1.34) };
 }
 
 /** The part of a picture that has paint (picture units, a unit of room round it): only that much is laid on. */
