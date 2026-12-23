@@ -107,7 +107,7 @@ color with a white sock, paint the whole leg and then the sock on top of it, fro
 |---|---|---|
 | `head` | 1000 | 750 |
 | `belly`, `back` | 500 | 500 |
-| `leftEar`, `rightEar` | 60 | 120 |
+| `leftEar`, `rightEar` | 150 | 200 |
 | legs and `tail` | 150 | 200 |
 
 - **Points: a fill counts only its corners** (the points you write, holes too; smooth or not). A line counts one point

@@ -33,9 +33,9 @@ export const PART_INFO = Object.freeze(Object.fromEntries(PARTS.map((part) => {
     kind,
     // No limit on shapes (colors): more than this many gets a note, as each one costs a little drawing time.
     suggestedShapes: kind === "surface" ? 6 : 3,
-    maxDrawnPoints: part === "head" ? 1000 : kind === "surface" ? 500 : kind === "ear" ? 60 : 150,
+    maxDrawnPoints: part === "head" ? 1000 : kind === "surface" ? 500 : 150,
     // The outline: every edge of every shape in 5-unit pieces, at most this many (fill time follows it).
-    maxLength: part === "head" ? 750 : kind === "surface" ? 500 : kind === "ear" ? 120 : 200,
+    maxLength: part === "head" ? 750 : kind === "surface" ? 500 : 200,
     rest: Object.freeze(rest),
     // Legs and the tail bend, and head paint wraps around the head: every edge is drawn in short pieces.
     cutsEveryEdge: kind === "bending" || part === "head",
