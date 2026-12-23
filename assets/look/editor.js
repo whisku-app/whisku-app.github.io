@@ -62,7 +62,6 @@ function start() {
   let undo = [], redo = [];
   let focus = null, pointer = null, stroke = null;
   let retraceHead = false;   // what no turn shows became known during a stroke: the head is traced again when it ends
-  let shownPart = "head";    // the part the budgets show: the one under the pointer, else the last one
 
   const rgbaOf = (hex) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16), 255];
   const hexOf = (c) => "#" + c.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
@@ -107,7 +106,7 @@ function start() {
     headDirty = true;
     if (baseToo) { renderBase(); if (headMap) headMap.baseDirty = true; }
     live.look = new LookPaint(currentLook());
-    updateStatus(); drawSoon(); saveSoon();
+    drawSoon(); saveSoon();
   }
 
   // ---- Paint → shapes ----
@@ -226,7 +225,6 @@ function start() {
     sheet.height = Math.max(1, Math.round((rect.width * dpr * BOUNDS.h) / BOUNDS.w));
     k = sheet.width / BOUNDS.w;
     renderBase(); draw();
-    placeNote();
   }
   const place = (ctx) => ctx.setTransform(k, 0, 0, k, -BOUNDS.x * k, -BOUNDS.y * k);
   const css = (c, a) => `rgba(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)},${a === undefined ? c[3] : a})`;
@@ -394,14 +392,12 @@ function start() {
       ctx.fillText(text, p.label.x, p.label.y);
       ctx.restore();
     }
-    // Parts with too much detail, and the part under the brush.
+    // The part under the brush.
     for (const name of SHEET_PARTS) {
-      const t = traced[name];
-      const over = dirty.has(name) && t && t.over;
-      if (!over && name !== focus) continue;
+      if (name !== focus) continue;
       ctx.save();
-      ctx.lineWidth = over ? 2.4 : 1.4;
-      ctx.strokeStyle = over ? "#d0342c" : "rgba(31,111,174,0.55)";
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = "rgba(31,111,174,0.55)";
       if (name === "head") { ctx.clip(view.outline); ctx.stroke(view.cover); }
       else if (name.endsWith("Ear")) ctx.stroke(view.ears[name].outline);
       else { parts[name].clip(ctx); ctx.stroke(parts[name].outline); }
@@ -512,7 +508,7 @@ function start() {
     pointer = pt;
     if (headMap) { const g = view.pickHead(pt.x, pt.y); headMap.spot = g ? HeadMap.point(g[0], g[1]) : null; }
     const under = pickPart(pt.x, pt.y);
-    if (under && under.name !== focus) { focus = under.name; updateStatus(); }
+    if (under && under.name !== focus) focus = under.name;
     if (stroke && e.pointerId === stroke.id) {
       const d = Math.hypot(pt.x - stroke.last.x, pt.y - stroke.last.y), step = Math.max(0.5, state.size / 4);
       for (let s = step; s < d; s += step) paintAt(stroke.last.x + ((pt.x - stroke.last.x) * s) / d, stroke.last.y + ((pt.y - stroke.last.y) * s) / d);
@@ -567,7 +563,7 @@ function start() {
     map.addEventListener("pointermove", (e) => {
       const pt = headMap.toMap(e);
       headMap.pointer = pt;
-      if (focus !== "head") { focus = "head"; updateStatus(); }
+      if (focus !== "head") focus = "head";
       if (stroke && e.pointerId === stroke.id) {
         const d = Math.hypot(pt.x - stroke.last.x, pt.y - stroke.last.y), step = Math.max(0.5, state.size / 4);
         for (let s = step; s < d; s += step) paintMapAt(stroke.last.x + ((pt.x - stroke.last.x) * s) / d, stroke.last.y + ((pt.y - stroke.last.y) * s) / d);
@@ -596,63 +592,7 @@ function start() {
   function doRedo() { const e = redo.pop(); if (!e) return; undo.push(e); applyHistory(e, "after", e.isDirty); }
   function updateButtons() { $("look-undo").disabled = !undo.length; $("look-redo").disabled = !redo.length; }
 
-  // ---- Status and messages ----
-  function summaryOf(name) {
-    if (!dirty.has(name) && original[name]) { const summary = partSummary(name, original[name]); return { summary, over: !summary.fits }; }
-    return traced[name] || { summary: partSummary(name, []), over: false };
-  }
-  // The part under the pointer: its budgets at the top left of the sheet, and a note beside them when it's over one.
-  function updateStatus() {
-    const count = $("look-count"), el = $("look-status");
-    el.textContent = "";
-    if (focus) shownPart = focus;
-    const name = shownPart, { summary, over } = summaryOf(name);
-    count.replaceChildren(...budgetRows(name, summary));
-    // Going over a budget never stops anything: a note says the cat may stutter (the apps load the look anyway).
-    if (over) {
-      const o = document.createElement("span");
-      o.className = "over"; o.textContent = fill(T.overBudget, { part: partName(name) });
-      el.append(o);
-    }
-    el.hidden = !el.childNodes.length;
-    placeNote();
-  }
-  // A part's budgets, top left of the sheet: its points and outline, each a short bar (gray, amber from 80%, red when
-  // over) with its numbers. (Each color costs its share of the points.)
-  function budgetRows(name, summary) {
-    const title = document.createElement("div");
-    title.className = "budget-title"; title.textContent = fill(T.budgetsOf, { part: partName(name) });
-    const rows = [[T.budgetPoints, summary.drawnPoints, summary.maxDrawnPoints], [T.budgetOutline, summary.length, summary.maxLength]];
-    return [title, ...rows.map(([label, n, max]) => {
-      const row = document.createElement("div"), l = document.createElement("span"), bar = document.createElement("span"), f = document.createElement("i");
-      const num = document.createElement("span"), share = n / max;
-      row.className = "budget" + (share > 1 ? " over" : share >= 0.8 ? " near" : "");
-      l.textContent = label; bar.className = "budget-bar"; f.style.width = `${Math.min(100, share * 100)}%`; bar.append(f);
-      num.className = "budget-num"; num.textContent = `${n.toLocaleString(document.documentElement.lang || "en")} / ${max.toLocaleString(document.documentElement.lang || "en")}`;
-      row.append(l, bar, num);
-      return row;
-    })];
-  }
-  // The note sits beside the budgets, in the strip above the cat. Where it's taller than the strip, would cover the
-  // ball, or the sheet is narrow (a phone), it goes under the sheet instead, across its width.
-  function placeNote() {
-    const el = $("look-status"), box = $("look-count"), row = box.parentElement;
-    // The budgets: top left, in the strip above the cat (a narrow sheet: above it, centered); the note beside them.
-    const narrow = sheet.getBoundingClientRect().width < 420;
-    box.classList.toggle("flow", narrow); row.classList.toggle("flow", narrow);
-    if (el.hidden) return;
-    el.classList.remove("below");
-    el.style.top = el.style.left = el.style.right = "";
-    const below = () => { el.classList.add("below"); el.style.top = el.style.left = el.style.right = ""; };
-    if (narrow) return below();
-    const ref = el.offsetParent || el.parentElement, area = ref.getBoundingClientRect(), b = box.getBoundingClientRect();
-    el.style.top = `${b.top - area.top}px`;
-    el.style.left = `${b.right - area.left + 10}px`;
-    el.style.right = "12px";
-    // Too tall for the strip (it would cover the ears), or over the ball: under the sheet instead.
-    const n = el.getBoundingClientRect(), c = $("look-turn-ball").parentElement.getBoundingClientRect();
-    if (n.bottom > row.getBoundingClientRect().bottom + 2 || (n.bottom > c.top && n.top < c.bottom && n.right > c.left && n.left < c.right)) below();
-  }
+  // ---- Messages ----
   function message(text, error = false) {
     const el = $("look-message");
     el.textContent = text;
@@ -905,7 +845,7 @@ function start() {
     const area = sheet.getBoundingClientRect(), b = ball.getBoundingClientRect();
     control.classList.toggle("no-label", area.right - 8 - (b.right + 8) < 60);
   };
-  new ResizeObserver(() => { fitLabel(); placeNote(); }).observe(sheet);
+  new ResizeObserver(fitLabel).observe(sheet);
   fitLabel();
   drawBall();
   function turn(where) {
@@ -971,8 +911,6 @@ function start() {
       original[name] = shapes;
     }
     for (const name of HIDDEN) if (look.parts[name] && look.parts[name].length) hidden[name] = look.parts[name];
-    // The budgets show first a part that's over one (else the head), so a look over budget says so at once.
-    shownPart = SHEET_PARTS.find((n) => original[n] && !partSummary(n, original[n]).fits) || "head";
     syncControls();
     changed({ base: true });
   }

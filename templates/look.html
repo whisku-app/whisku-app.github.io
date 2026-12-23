@@ -64,9 +64,7 @@
 
         <div class="look-main">
           <div class="look-sheet card">
-            <div class="look-turn">
-              <span class="look-count" id="look-count" aria-live="polite"></span>
-            </div>
+            <div class="look-turn"></div>
             <div class="look-sheet-area">
               <!-- The sheet, and the ball that turns the head in its empty space right of the head (placed by editor.js). -->
               <div class="look-sheet-box">
@@ -76,8 +74,6 @@
                   <span class="look-turn-label" aria-hidden="true">{{look.turnHead}}</span>
                 </div>
               </div>
-              <!-- Notes about the part being painted float over the sheet's empty top corner, so the sheet never moves. -->
-              <div class="look-status" id="look-status" aria-live="polite" hidden></div>
             </div>
           </div>
           <!-- The head's paint laid out flat (its map, as the file keeps it), painted on directly (headmap.js). -->

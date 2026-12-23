@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/style.css?v=3a01d41a84">
-  <link rel="stylesheet" href="/assets/look/look.css?v=66f9e91302">
+  <link rel="stylesheet" href="/assets/look/look.css?v=d79cf3ec19">
 </head>
 <body>
   <a class="skip" href="#main">Aller au contenu</a>
@@ -82,9 +82,7 @@
 
         <div class="look-main">
           <div class="look-sheet card">
-            <div class="look-turn">
-              <span class="look-count" id="look-count" aria-live="polite"></span>
-            </div>
+            <div class="look-turn"></div>
             <div class="look-sheet-area">
               <!-- The sheet, and the ball that turns the head in its empty space right of the head (placed by editor.js). -->
               <div class="look-sheet-box">
@@ -94,8 +92,6 @@
                   <span class="look-turn-label" aria-hidden="true">Tourner la tête</span>
                 </div>
               </div>
-              <!-- Notes about the part being painted float over the sheet's empty top corner, so the sheet never moves. -->
-              <div class="look-status" id="look-status" aria-live="polite" hidden></div>
             </div>
           </div>
           <!-- The head's paint laid out flat (its map, as the file keeps it), painted on directly (headmap.js). -->
@@ -226,7 +222,7 @@
       </nav>
     </div>
   </footer>
-  <script type="application/json" id="look-text">{"defaultName":"Mon chat","part.head":"la tête","part.belly":"le ventre","part.leftEar":"l'oreille gauche","part.rightEar":"l'oreille droite","part.leftArmFront":"la patte avant gauche","part.leftArmBack":"le dessous de la patte avant gauche","part.rightArmFront":"la patte avant droite","part.rightArmBack":"le dessous de la patte avant droite","part.leftHindFront":"la patte arrière gauche","part.rightHindFront":"la patte arrière droite","part.tail":"la queue","label.arm":"Patte","label.pads":"Coussinets","label.hind":"Patte arrière","label.tail":"Queue","status":"Couleurs sur {part} : {colors}","budgetsOf":"Budget : {part}","budgetPoints":"Points","budgetOutline":"Contour","overBudget":"Budget dépassé : {part}. Le chat risque de saccader quand il bouge. Vous pouvez quand même télécharger.","saved":"{file} est téléchargé. Ajoutez-le maintenant dans Whisku : Réglages › Chat › Importer…","openFailed":"Ce fichier ne peut pas être ouvert :","openReplace":"Ouvrir ce fichier ? Votre peinture sera remplacée.","startOverQuestion":"Recommencer ? Votre peinture sera effacée.","asCat":"Comme le chat","patternReplace":"Partir du motif de ce chat ? Votre peinture sera remplacée.","startFromCat":"Partir de ce chat ? Votre peinture sera effacée.","copied":"Copié","copyProblems":"Copier les problèmes","problemsCopied":"Copié : collez-les dans votre IA"}</script>
+  <script type="application/json" id="look-text">{"defaultName":"Mon chat","part.head":"la tête","part.belly":"le ventre","part.leftEar":"l'oreille gauche","part.rightEar":"l'oreille droite","part.leftArmFront":"la patte avant gauche","part.leftArmBack":"le dessous de la patte avant gauche","part.rightArmFront":"la patte avant droite","part.rightArmBack":"le dessous de la patte avant droite","part.leftHindFront":"la patte arrière gauche","part.rightHindFront":"la patte arrière droite","part.tail":"la queue","label.arm":"Patte","label.pads":"Coussinets","label.hind":"Patte arrière","label.tail":"Queue","status":"Couleurs sur {part} : {colors}","saved":"{file} est téléchargé. Ajoutez-le maintenant dans Whisku : Réglages › Chat › Importer…","openFailed":"Ce fichier ne peut pas être ouvert :","openReplace":"Ouvrir ce fichier ? Votre peinture sera remplacée.","startOverQuestion":"Recommencer ? Votre peinture sera effacée.","asCat":"Comme le chat","patternReplace":"Partir du motif de ce chat ? Votre peinture sera remplacée.","startFromCat":"Partir de ce chat ? Votre peinture sera effacée.","copied":"Copié","copyProblems":"Copier les problèmes","problemsCopied":"Copié : collez-les dans votre IA"}</script>
   <script type="module" src="/assets/look/editor.js"></script>
   <script>
     // Remember a language picked from a menu; close the language menu on a click elsewhere or Escape.

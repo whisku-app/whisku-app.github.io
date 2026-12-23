@@ -43,19 +43,6 @@
 .look-sheet canvas.look-turn-ball { flex: none; display: block; width: 84px; height: 62px; aspect-ratio: auto; border-radius: 50%; touch-action: none; cursor: grab; }   /* not the sheet canvas's size and cursor */
 .look-sheet canvas.look-turn-ball.dragging { cursor: grabbing; }
 .look-turn-ball:focus-visible { outline: 2px solid #0a64d8; outline-offset: 2px; }
-.look-count { position: absolute; left: 10px; top: 8px; z-index: 2; width: max-content; min-width: 170px; max-width: 280px; padding: 6px 9px 5px; border-radius: 10px; background: rgba(255, 255, 255, 0.72); font-size: 12px; line-height: 1.3; color: #4a4d53; text-align: left; pointer-events: none; }   /* the part's budgets, top left of the sheet */
-.look-count.flow { position: static; width: auto; max-width: 300px; margin: 0 auto; }   /* a narrow sheet: above it (editor.js) */
-.look-turn.flow { height: auto; padding-bottom: 6px; }
-.look-count .budget-title { font-weight: 600; margin-bottom: 2px; }
-.look-count .budget { display: grid; grid-template-columns: auto 1fr auto; column-gap: 7px; align-items: center; margin: 2px 0; }
-.look-count .budget-bar { display: block; height: 6px; min-width: 30px; border-radius: 3px; background: #dfe3e8; overflow: hidden; }
-.look-count .budget-bar > i { display: block; height: 100%; border-radius: 3px; background: #9aa0a6; }
-.look-count .budget.near .budget-bar > i { background: #c77812; }
-.look-count .budget.over .budget-bar > i { background: #b3261e; }
-.look-count .budget.over .budget-num { color: #b3261e; font-weight: 600; }
-.look-count .budget-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.look-count .budget > span:first-child { white-space: nowrap; }
-.look-count .budget-bar { width: 52px; }
 
 /* The floating live cat: nothing behind it, a soft shadow round the cat's own shape. Only the cat itself takes the
    pointer (floatcat.js turns .look-float-grab on over it; on touch screens it covers the picture), its buttons, and the
@@ -150,10 +137,6 @@ html[lang="es"] .look-float-tag { top: calc(14% - 34px); letter-spacing: 0; padd
    right of the head buttons) and its top just under the count. */
 .look-sheet-area { position: relative; }
 .look-sheet-box { position: relative; }   /* the ball's place is a share of the sheet's size, not of the note under it */
-.look-status { position: absolute; top: 6px; left: 210px; right: 12px; z-index: 2; padding: 7px 9px; border-radius: 10px; background: rgba(255, 255, 255, 0.92); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); font-size: 12px; line-height: 1.35; color: #6e6e73; pointer-events: none; }
-.look-status[hidden] { display: none; }
-.look-status.below { position: static; margin: 2px 12px 12px; }   /* a narrow sheet: under it, across it (editor.js) */
-.look-status .over { color: #c0392b; font-weight: 600; }
 .look-message { font-size: 14px; color: var(--muted); }
 .look-message.error { color: #c0392b; white-space: pre-line; }
 .look-privacy { margin: 0; font-size: 13px; color: var(--muted); }
@@ -195,7 +178,6 @@ html[lang="es"] .look-float-tag { top: calc(14% - 34px); letter-spacing: 0; padd
 @media (max-width: 560px) {
   .look-float-tag, html[lang="es"] .look-float-tag { top: calc(14% - 26px); padding: 1px 7px; font-size: 10.5px; line-height: 14px; }
   .look-turn { font-size: 12px; }
-  .look-status { font-size: 11.5px; padding: 6px 7px; }
   /* A phone: a smaller floating cat, its poses in a menu (eight buttons don't fit). */
   .look-float { width: 190px; }
   .look-float .look-poses { display: none; }
