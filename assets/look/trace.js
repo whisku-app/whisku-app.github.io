@@ -203,8 +203,10 @@ function growOutside(mask, growInto, w, h, steps, x0, y0, x1, y1) {
 /**
  * Straightens a ring like `simplify`, then joins more of its corners where that changes nothing anyone sees: a corner may
  * be passed over only if the pixels around it don't matter (`care` 0: never shown, under a color drawn on top, or
- * outside the part), and the straight edge that skips it may only cross pixels that don't matter (or lie within
- * `tolerance` of it, as `simplify` allows). `mask` is the color's pixels (1); `care` is 1 where this color must show,
+ * outside the part), and the straight edge that skips it may only cross pixels that don't matter. It never cuts off a
+ * pixel of this color that must show (where two colors meet, that would leave a hairline of bare fur between them); it
+ * may cover a pixel that must show something else only within `tolerance` of it, as `simplify` allows. `mask` is the
+ * color's pixels (1); `care` is 1 where this color must show,
  * -1 where another color (or bare fur) must, 0 where it doesn't matter. Corners whose surroundings all show stay where
  * they are, so the visible shape doesn't change. Then the fewest jumps round the ring: for each corner the farthest
  * one a straight edge reaches, and the start that needs the fewest.
@@ -213,17 +215,16 @@ export function awareSimplify(ring, tolerance, mask, care, w, h) {
   const base = simplify(ring, tolerance);
   if (base.length <= 3) return base;
   const at = new Map(ring.map((pt, i) => [pt, i])), K = base.map((pt) => at.get(pt)), n = ring.length, m = K.length;
-  // A pixel the straight edge may not move across: one of this color that must show (inside the mask), or one that
-  // must show another color (outside it).
-  const bad = (px, py) => {
+  // A pixel the straight edge may not move across: one of this color that must show (inside the mask: never), or one
+  // that must show another color (outside it: only farther than the tolerance from the edge).
+  const bad = (px, py, far) => {
     const i = py * w + px;
-    return mask[i] ? care[i] === 1 : care[i] === -1;
+    return mask[i] ? care[i] === 1 : care[i] === -1 && far();
   };
   const absolute = (a) => K[a % m] + n * Math.floor(a / m);
-  // Whether one straight edge from corner a to corner b (b > a, round the ring) changes nothing that shows. Quick yes:
-  // the ring between them stays within the tolerance of the edge (as `simplify` allows). Otherwise every pixel between
-  // the ring and the edge (the polygon they close, filled row by row through pixel centers) must not matter, unless it
-  // lies within the tolerance of the edge.
+  // Whether one straight edge from corner a to corner b (b > a, round the ring) changes nothing that shows: every pixel
+  // between the ring and the edge (the polygon they close, filled row by row through pixel centers) must not matter,
+  // or (another color's, or bare fur) lie within the tolerance of the edge.
   const valid = (a, b) => {
     const A = ring[K[a % m]], B = ring[K[b % m]], dx = B[0] - A[0], dy = B[1] - A[1], len2 = dx * dx + dy * dy;
     const away = (x, y) => {   // distance from the edge A–B
@@ -232,7 +233,6 @@ export function awareSimplify(ring, tolerance, mask, care, w, h) {
     };
     const poly = [];
     for (let t = absolute(a), end = absolute(b); t <= end; t++) poly.push(ring[t % n]);
-    if (poly.every(([x, y]) => away(x, y) <= tolerance)) return true;
     let y0 = Infinity, y1 = -Infinity;
     for (const [, y] of poly) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const xs = [];
@@ -246,7 +246,7 @@ export function awareSimplify(ring, tolerance, mask, care, w, h) {
       xs.sort((u, v) => u - v);
       for (let k = 0; k + 1 < xs.length; k += 2) {
         for (let col = Math.max(0, Math.ceil(xs[k] - 0.5)); col + 0.5 < xs[k + 1] && col < w; col++) {
-          if (away(col + 0.5, yc) > tolerance && bad(col, row)) return false;
+          if (bad(col, row, () => away(col + 0.5, yc) > tolerance)) return false;
         }
       }
     }
