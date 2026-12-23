@@ -59,7 +59,8 @@ If the user sends back problems from Whisku or the website, fix exactly those an
 That's a black cat with a white muzzle, chest, front socks (both sides of each paw) and tail tip.
 
 - `whiskuLook`: always `1`. `name`: 1–40 characters. `base`: `black`, `siamese`, `shorthair`, `orangeWhite` or `blank`.
-- Colors are `"#RRGGBB"`, or `"#RRGGBBAA"` for see-through.
+- Colors are `"#RRGGBB"`. Paint is solid: a fill or line in `"#RRGGBBAA"` is drawn without its see-through part
+  (only the cat's own colors in `colors` may be see-through).
 - Strict JSON: no comments, no trailing commas. Keys starting with `_` are ignored anywhere (use them for notes).
 - Numbers may have decimals (they're counted to 2 places).
 
@@ -86,9 +87,8 @@ That's a black cat with a white muzzle, chest, front socks (both sides of each p
 | `tail` | from its base to the very tip | from its upper edge to its lower edge | a white tip: u 86–115, v −10–110; rings: thin bands across, like u 48–53 |
 
 A part all in one color: use a rectangle round its whole grid, `"smooth": false, "points": [[0,0],[100,0],[100,100],[0,100]]`
-(on the head, a leg or the tail it's drawn as the part's own outline and costs very little). Its area is 10,000 of the
-15,000 a part may paint, so a leg can't take it and a sock too: for a leg in another color with a white sock, paint the
-leg color from u 0 to 74 (v 0–100) and the sock from u 74 on. Let them meet at u 74, or a band of fur shows between.
+(on the head, a leg or the tail it's drawn as the part's own outline and costs very little). For a leg in another
+color with a white sock, paint the whole leg and then the sock on top of it, from u 74 on.
 
 ## Shapes
 
@@ -106,24 +106,20 @@ leg color from u 0 to 74 (v 0–100) and the sock from u 74 on. Let them meet at
 | Part | Points | Outline |
 |---|---|---|
 | `head` | 1000 | 750 |
-| `belly`, `back` | 500 | |
-| `leftEar`, `rightEar` | 60 | |
-| legs and `tail` | 150 | |
+| `belly`, `back` | 500 | 500 |
+| `leftEar`, `rightEar` | 60 | 120 |
+| legs and `tail` | 150 | 200 |
 
-- **On the head, a fill counts only its corners** (the points you write, holes too). A line on the head counts one
-  point per 5 cat units of its length (rounded up, at least 1), 12 times. **Each head shape counts 15 more.**
-- **The head's outline:** every edge of every head shape (fills and lines) counts one piece per 5 cat units of its
-  length on the head, at least 1: at most 750 in all. Long, zigzag or comb-like outlines use it up fastest.
-- Elsewhere, a shape's points: on the legs and tail, every edge counts one point per 3 cat units of its length,
-  rounded up, at least 1, so **long outlines cost more**. Smooth curves are cut too (per 3 cat units). Straight edges
-  of fills on the belly, back and ears count once. Each part's whole 0–100 grid is this big in cat units: head 166 × 93,
-  belly and back 104 × 76, an ear 28 × 45, a leg 60 × 16, the tail 70 × 11. Edges are counted as written (before
-  anything is cut off at the outline).
-- Off the head, a line's points count 6 times. **Each shape counts 7 more.**
-- Painted area: at most 15,000 per part, in grid units (1.5 times its 100 × 100 grid): every ring of every fill,
-  holes too, as written.
+- **Points: a fill counts only its corners** (the points you write, holes too; smooth or not). A line counts one point
+  per 5 cat units of its length (rounded up, at least 1), 6 times (12 times on the head). **Each shape counts 7 more**
+  (15 more on the head).
+- **Outline:** every edge of every shape (fills and lines) counts one piece per 5 cat units of its length (on the head,
+  its length on the head), at least 1. Long, zigzag or comb-like outlines use it up fastest. Each part's whole 0–100
+  grid is this big in cat units: head 166 × 93, belly and back 104 × 76, an ear 28 × 45, a leg 60 × 16, the tail
+  70 × 11. Edges are counted as written (before anything is cut off at the outline).
+- Shapes may cover each other freely: how much a part paints doesn't count.
 - To stay under: one shape per color (other islands of that color in `holes`), fills instead of lines, about 6–15
-  points per patch, and the whole-grid rectangle for a part in one color (on the head it counts 4 + 15).
+  points per patch, and the whole-grid rectangle for a part in one color (it counts 4 + 7, and 4 + 15 on the head).
 - More than 6 shapes on the head, belly or back (3 on an ear, leg or the tail) still loads, with a note: it can use a
   little more CPU. The fur doesn't count.
 

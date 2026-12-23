@@ -306,7 +306,6 @@
   "lookjs.budgetShapes": "Formes",
   "lookjs.budgetPoints": "Points",
   "lookjs.budgetOutline": "Contour",
-  "lookjs.budgetArea": "Surface",
   "lookjs.overBudget": "Budget dépassé : {part}. Le chat risque de saccader quand il bouge. Vous pouvez quand même télécharger.",
   "lookjs.manyColors": "Trop de couleurs consomment un peu plus de processeur et de batterie.",
   "lookjs.saved": "{file} est téléchargé. Ajoutez-le maintenant dans Whisku : Réglages › Chat › Importer…",

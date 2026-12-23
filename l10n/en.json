@@ -306,7 +306,6 @@
   "lookjs.budgetShapes": "Shapes",
   "lookjs.budgetPoints": "Points",
   "lookjs.budgetOutline": "Outline",
-  "lookjs.budgetArea": "Area",
   "lookjs.overBudget": "Over budget on {part}: the cat may stutter when it moves. You can still download it.",
   "lookjs.manyColors": "Too many colors would consume a little more CPU and battery.",
   "lookjs.saved": "Downloaded {file}. Now add it in Whisku: Settings › Cat › Import…",

@@ -306,7 +306,6 @@
   "lookjs.budgetShapes": "図形",
   "lookjs.budgetPoints": "ポイント",
   "lookjs.budgetOutline": "輪郭",
-  "lookjs.budgetArea": "面積",
   "lookjs.overBudget": "{part}が予算を超えています。猫の動きがカクつくことがあります。ダウンロードはできます。",
   "lookjs.manyColors": "色が多すぎると、CPU とバッテリーの消費が少し増えます。",
   "lookjs.saved": "{file} をダウンロードしました。次は Whisku で追加します：設定 › 猫 › 読み込む…",

@@ -306,7 +306,6 @@
   "lookjs.budgetShapes": "形状",
   "lookjs.budgetPoints": "点数",
   "lookjs.budgetOutline": "轮廓",
-  "lookjs.budgetArea": "面积",
   "lookjs.overBudget": "{part}超出了预算：猫咪动起来可能会卡顿。仍然可以下载。",
   "lookjs.manyColors": "颜色太多会多消耗一点 CPU 和电量。",
   "lookjs.saved": "已下载 {file}。现在在 Whisku 里添加：设置 › 猫咪 › 导入…",

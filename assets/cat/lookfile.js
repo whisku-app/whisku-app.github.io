@@ -14,12 +14,10 @@ export const COLOR_KEYS = ["fur", "nose", "mouth", "whiskers", "outline", "bodyO
 export const LIMITS = Object.freeze({
   fileBytes: 512 * 1024,
   nameLength: 40,
-  areaPerPart: 15000,     // grid units², 1.5 times a part's 100 × 100 grid
-  strokeWeight: 6,        // a stroke's drawn points count 6 times (lines draw slowly)
-  shapePoints: 7,         // and each shape counts 7 more (each one costs a fill or a line)
+  strokeWeight: 6,        // a line's drawn points count 6 times (lines draw slowly), and a fill only its corners;
+  shapePoints: 7,         // each shape counts 7 more (each one costs a fill or a line)
   headStrokeWeight: 12,   // on the head (twice the room): a line's drawn points count 12 times,
-  headShapePoints: 15,    // each shape 15 more, and a fill only its corners (its edges are cut when drawn)
-  headLength: 750,        // the head's outline: at most this many 5-unit pieces, fills and lines (fill time follows it)
+  headShapePoints: 15,    // and each shape 15 more
   minCoordinate: -50,
   maxCoordinate: 150,
   maxStrokeWidth: 12,
@@ -36,6 +34,8 @@ export const PART_INFO = Object.freeze(Object.fromEntries(PARTS.map((part) => {
     // No limit on shapes (colors): more than this many gets a note, as each one costs a little drawing time.
     suggestedShapes: kind === "surface" ? 6 : 3,
     maxDrawnPoints: part === "head" ? 1000 : kind === "surface" ? 500 : kind === "ear" ? 60 : 150,
+    // The outline: every edge of every shape in 5-unit pieces, at most this many (fill time follows it).
+    maxLength: part === "head" ? 750 : kind === "surface" ? 500 : kind === "ear" ? 120 : 200,
     rest: Object.freeze(rest),
     // Legs and the tail bend, and head paint wraps around the head: every edge is drawn in short pieces.
     cutsEveryEdge: kind === "bending" || part === "head",
@@ -44,7 +44,7 @@ export const PART_INFO = Object.freeze(Object.fromEntries(PARTS.map((part) => {
   })];
 })));
 
-// MARK: Drawn points and area (whole numbers, so every checker counts the same)
+// MARK: Drawn points and outlines (whole numbers, so every checker counts the same)
 
 /** A coordinate in hundredths of a grid unit, rounded half away from zero (Math.round would round -0.5 up). */
 export function centi(x) {
@@ -53,9 +53,9 @@ export function centi(x) {
   return r === 0 ? 0 : r;
 }
 
-/** How many pieces a segment (du, dv in hundredths) is drawn with: each at most 3 cat units long (`step`, in 1/10,000
+/** How many pieces a segment (du, dv in hundredths) is drawn with: each at most 5 cat units long (`step`, in 1/10,000
  *  cat units), at least 1. */
-export function pieces(du, dv, size, step = 30000) {
+export function pieces(du, dv, size, step = 50000) {
   const a = du * size.u, b = dv * size.v;   // 1/10,000 cat units
   const d = a * a + b * b;
   let k = Math.max(1, Math.ceil(Math.sqrt(d) / step));
@@ -137,15 +137,24 @@ export function shapeDrawnPoints(shape, part) {
   return n;
 }
 
-/** What a shape counts toward its part's point limit: its drawn points, 6 times for a stroke, and 7 more. On the head,
- *  a fill counts its corners (4 for a whole-head fill), a line its drawn points 12 times, and each shape 15 more. */
+/** What a shape counts toward its part's point limit: a fill its corners (all its rings; 4 for a whole-part fill), a
+ *  line its drawn points 6 times, and each shape 7 more. On the head, a line counts 12 times and each shape 15 more. */
 export function shapeCost(shape, part) {
-  if (part === "head") {
-    if (!shape.fill) return shapeDrawnPoints(shape, part) * LIMITS.headStrokeWeight + LIMITS.headShapePoints;
-    const corners = wholeFill(shape, part) ? 4 : shape.points.length + (shape.holes || []).reduce((n, h) => n + h.length, 0);
-    return corners + LIMITS.headShapePoints;
-  }
-  return shapeDrawnPoints(shape, part) * (shape.fill ? 1 : LIMITS.strokeWeight) + LIMITS.shapePoints;
+  const head = part === "head";
+  const charge = head ? LIMITS.headShapePoints : LIMITS.shapePoints;
+  if (!shape.fill) return shapeDrawnPoints(shape, part) * (head ? LIMITS.headStrokeWeight : LIMITS.strokeWeight) + charge;
+  const corners = wholeFill(shape, part) ? 4 : shape.points.length + (shape.holes || []).reduce((n, h) => n + h.length, 0);
+  return corners + charge;
+}
+
+/** What a shape adds to its part's outline: every edge in 5-unit pieces (on the head, by its length on the ball), fills
+ *  and lines alike, at least 1 per edge, a line 1 more for its end; a whole-part fill counts 4. */
+export function shapeLength(shape, part) {
+  if (wholeFill(shape, part)) return 4;
+  const info = PART_INFO[part], isFill = !!shape.fill, head = part === "head";
+  let n = drawnPoints(shape.points, isFill, true, info.rest, head);
+  if (isFill) for (const hole of shape.holes || []) n += drawnPoints(hole, true, true, info.rest, head);
+  return n;
 }
 
 /** Twice a ring's area, in 1/10,000 grid units² (the shoelace formula on hundredths; exact). */
@@ -158,43 +167,19 @@ export function doubleArea(ring) {
   return Math.abs(sum);
 }
 
-/** Twice the painted area of a part's fills: every ring counts, holes too. Strokes have no area. */
-export function partDoubleArea(shapes) {
-  let sum = 0;
-  for (const s of shapes) {
-    if (!s.fill) continue;
-    sum += doubleArea(s.points);
-    for (const hole of s.holes || []) sum += doubleArea(hole);
-  }
-  return sum;
-}
-
-/** An area as the checker prints it, with one decimal: twice-area in 1/10,000 units → "512.3". */
-export function areaText(doubled) {
-  const n = doubled + 1000, tenths = (n - (n % 2000)) / 2000;
-  return `${(tenths - (tenths % 10)) / 10}.${tenths % 10}`;
-}
-
 /** A part's numbers, as `--look-check` prints them, and whether they're within its limits. `underneath`: the base
  *  cat's own paint on this part (builtinLook), drawn under the shapes and counted with them. */
 export function partSummary(part, shapes, underneath = []) {
-  const info = PART_INFO[part], head = part === "head";
+  const info = PART_INFO[part];
   let drawn = 0, baseDrawn = 0, length = 0, baseLength = 0;
-  for (const s of shapes) drawn += shapeCost(s, part);
-  for (const s of underneath) baseDrawn += shapeCost(s, part);
-  // The head's outline: every edge of its shapes (fills and lines) in 5-unit pieces, as they're drawn.
-  if (head) {
-    for (const s of shapes) length += shapeDrawnPoints(s, part);
-    for (const s of underneath) baseLength += shapeDrawnPoints(s, part);
-  }
-  const baseDoubled = partDoubleArea(underneath), doubled = partDoubleArea(shapes) + baseDoubled;
+  for (const s of shapes) { drawn += shapeCost(s, part); length += shapeLength(s, part); }
+  for (const s of underneath) { baseDrawn += shapeCost(s, part); baseLength += shapeLength(s, part); }
   return {
     shapes: shapes.length, suggestedShapes: info.suggestedShapes,
     drawnPoints: drawn + baseDrawn, maxDrawnPoints: info.maxDrawnPoints,
-    length: head ? length + baseLength : null, maxLength: head ? LIMITS.headLength : null, baseLength,
-    doubleArea: doubled, area: areaText(doubled), maxArea: LIMITS.areaPerPart,
-    baseShapes: underneath.length, baseDrawnPoints: baseDrawn, baseDoubleArea: baseDoubled, baseArea: areaText(baseDoubled),
-    fits: drawn + baseDrawn <= info.maxDrawnPoints && doubled <= LIMITS.areaPerPart * 20000 && (!head || length + baseLength <= LIMITS.headLength),
+    length: length + baseLength, maxLength: info.maxLength,
+    baseShapes: underneath.length, baseDrawnPoints: baseDrawn, baseLength,
+    fits: drawn + baseDrawn <= info.maxDrawnPoints && length + baseLength <= info.maxLength,
   };
 }
 
@@ -630,20 +615,15 @@ class Checker {
           if (sum.drawnPoints > info.maxDrawnPoints) {
             const withBase = sum.baseDrawnPoints > 0 ? `, ${sum.baseDrawnPoints} of them the base cat's own pattern` : "";
             this.warning("limit-points", path, `counts ${sum.drawnPoints} points${withBase} (more than ${info.maxDrawnPoints}, so the cat may stutter `
-              + "when it moves; " + (key === "head"
-              ? "on the head a fill counts its corners, a line a point per 5 cat units 12 times, and each shape counts 15 more)"
-              : "smooth curves, strokes, and every edge on the legs and the tail take a point per 3 cat units, a stroke's points count 6 times, "
-                + "and each shape counts 7 more)"));
+              + "when it moves; a fill counts its corners, " + (key === "head"
+              ? "a line a point per 5 cat units 12 times, and each shape counts 15 more)"
+              : "a line a point per 5 cat units 6 times, and each shape counts 7 more)"));
           }
-          if (key === "head" && sum.length > LIMITS.headLength) {
+          if (sum.length > info.maxLength) {
             const withBase = sum.baseLength > 0 ? `, ${sum.baseLength} of them the base cat's own pattern` : "";
-            this.warning("limit-length", path, `has an outline ${sum.length} pieces long${withBase} (more than ${LIMITS.headLength}, so the cat may `
-              + "stutter when it moves; every edge counts a piece per 5 cat units of its length on the head ball, at least 1)");
-          }
-          if (sum.doubleArea > LIMITS.areaPerPart * 2 * 10000) {
-            const withBase = sum.baseDoubleArea > 0 ? `, ${sum.baseArea} of it the base cat's own pattern` : "";
-            this.warning("limit-area", path, `paints an area of ${sum.area}${withBase} (more than ${LIMITS.areaPerPart}, so the cat may stutter `
-              + "when it moves; 1.5 times the part's grid; holes count too)");
+            this.warning("limit-length", path, `has an outline ${sum.length} pieces long${withBase} (more than ${info.maxLength}, so the cat may `
+              + "stutter when it moves; every edge counts a piece per 5 cat units of its length" + (key === "head" ? " on the head ball" : "")
+              + ", at least 1)");
           }
           if (value.length && !info.shown) this.note("hidden-part", path, "no pose shows this part yet; it's kept for later poses");
           parts[key] = shapes;
@@ -711,6 +691,12 @@ class Checker {
     } else if (fillValue !== undefined || strokeValue !== undefined) {
       col = this.color(isStroke ? strokeValue : fillValue, path + (isStroke ? ".stroke" : ".fill"));
       if (!col) ok = false;
+      // Paint is solid: a see-through color is drawn without its see-through part.
+      else if (col.a !== 255) {
+        col = { r: col.r, g: col.g, b: col.b, a: 255 };
+        this.warning("see-through", path + (isStroke ? ".stroke" : ".fill"), `"${shown(isStroke ? strokeValue : fillValue)}" is see-through: `
+          + `paint is drawn solid, as "${colorText(col)}"`);
+      }
     } else {
       this.error("shape-kind", path, "needs \"fill\" (a filled shape) or \"stroke\" (a line)");
       ok = false;
@@ -855,10 +841,9 @@ export function checkOutput(input, size) {
       if (!shapes || !shapes.length) continue;
       // With the base cat's own pattern drawn under it (the Shorthair's, the Orange & white's), as checked.
       const s = partSummary(part, shapes, builtinLook(look.base)?.parts[part] || []);
-      const withBase = s.baseShapes ? ` (the base cat's own pattern: ${s.baseDrawnPoints} points, area ${s.baseArea})` : "";
-      const outline = s.length === null ? "" : `outline ${s.length} of ${s.maxLength}, `;
-      lines.push(`  ${part}: ${s.shapes} ${s.shapes === 1 ? "shape" : "shapes"}, ${s.drawnPoints} of ${s.maxDrawnPoints} points, ${outline}`
-        + `area ${s.area} of ${s.maxArea}${withBase}`);
+      const withBase = s.baseShapes ? ` (the base cat's own pattern: ${s.baseDrawnPoints} points, outline ${s.baseLength})` : "";
+      lines.push(`  ${part}: ${s.shapes} ${s.shapes === 1 ? "shape" : "shapes"}, ${s.drawnPoints} of ${s.maxDrawnPoints} points, `
+        + `outline ${s.length} of ${s.maxLength}${withBase}`);
     }
     lines.push(...problemLines(problems));
     return { text: lines.join("\n") + "\n", exitCode: 0 };

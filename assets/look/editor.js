@@ -10,7 +10,7 @@ import { FONT } from "../cat/text.js";
 import { RES, MID, HC, SEAT, BOUNDS, BODY_TOP, LIFT, SHEET_PARTS, GROW, makeParts, partAt, dab, recount, refreshLayer, rasterizeShapes } from "./sheet.js";
 import { CatView } from "./view.js";
 import { HeadMap, dabMap } from "./headmap.js";
-import { rings, simplify, awareSimplify, colorMasks, colorOrder } from "./trace.js";
+import { rings, awareSimplify, colorMasks, colorOrder } from "./trace.js";
 import { LiveCat } from "./livecat.js";
 import { floatCat } from "./floatcat.js";
 
@@ -128,11 +128,11 @@ function start() {
       // on it: the part's own outline, counted as 4 points (docs/look-format.md, "A whole part").
       const whole = PART_INFO[p.name].cutsEveryEdge && masks.length > 0 && inside.every((v, i) => !v || p.paint[i]);
       const found = masks.map(({ color, mask }, k) => {
-        // On the head, where a pixel's color doesn't matter: no turn shows it (once that's known), or an opaque color
-        // drawn later covers it, or it's off the head. Edges may be straightened across those (awareSimplify), and a
-        // first color that shows wherever anything does is the whole head.
-        const care = p.name === "head" ? careOf(p, color, k, masks) : null;
-        const all = care && k === 0 && !care.some((v) => v === -1);
+        // Where a pixel's color doesn't matter: a color drawn later covers it, it's off the part, or (on the head) no
+        // turn shows it, once that's known. Edges may be straightened across those (awareSimplify). On the head, a leg
+        // or the tail, a first color that shows wherever anything does is the whole part.
+        const care = careOf(p, color, k, masks);
+        const all = k === 0 && PART_INFO[p.name].cutsEveryEdge && !care.some((v) => v === -1);
         return { color, mask, care, rings: k === 0 && (whole || all) ? null : rings(mask, p.w, p.h) };
       });
       for (const tolerance of TOLERANCES) {
@@ -141,7 +141,7 @@ function start() {
           if (!edges) { shapes.push({ fill: toColor(palette[color]), smooth: false, points: [[0, 0], [100, 0], [100, 100], [0, 100]], holes: [] }); continue; }
           const list = [];
           for (const ring of edges) {
-            const points = toGrid(p, care ? awareSimplify(ring, tolerance, mask, care, p.w, p.h) : simplify(ring, tolerance));
+            const points = toGrid(p, awareSimplify(ring, tolerance, mask, care, p.w, p.h));
             if (points) list.push(points);
           }
           if (list.length) shapes.push({ fill: toColor(palette[color]), smooth: false, points: list[0], holes: list.slice(1) });
@@ -154,21 +154,29 @@ function start() {
     }
     return best;
   }
-  // For one color of the head (drawn k-th of `masks`): 1 where it must show, -1 where something else must (another
-  // color, or bare fur), 0 where it doesn't matter (see tracePart).
+  // For one color of a part (drawn k-th of `masks`): 1 where it must show, -1 where something else must (another
+  // color, or bare fur), 0 where it doesn't matter (see tracePart). Past a leg's or the body's edge, paint grown there
+  // keeps its place (it covers a little past the outline, which the app cuts off): this color's own grown paint must
+  // stay, an earlier color's must not be covered, and a later color covers whatever is under it.
   function careOf(p, color, k, masks) {
-    const ever = headMap && headMap.ever, later = new Set(masks.slice(k + 1).map((m) => m.color).filter((c) => palette[c][3] === 255));
+    const head = p.name === "head", inside = head ? p.inside : p.traceInside || p.inside;
+    const ever = head && headMap ? headMap.ever : null, later = new Set(masks.slice(k + 1).map((m) => m.color));
     const care = new Int8Array(p.paint.length);
     for (let i = 0; i < care.length; i++) {
-      if (!p.inside[i] || (ever && !ever[i])) continue;
+      if (!inside[i] || (ever && !ever[i])) {
+        if (head || ever) continue;
+        let top = -1;
+        for (let j = masks.length - 1; j >= 0; j--) if (masks[j].mask[i]) { top = j; break; }
+        care[i] = top === k ? 1 : top >= 0 && top < k ? -1 : 0;
+        continue;
+      }
       const c = p.paint[i];
       if (later.has(c)) continue;
       care[i] = c === color ? 1 : -1;
     }
     return care;
   }
-  const overBy = (s) => Math.max(0, s.drawnPoints / s.maxDrawnPoints - 1) + Math.max(0, s.doubleArea / (s.maxArea * 20000) - 1)
-    + (s.length !== null ? Math.max(0, s.length / s.maxLength - 1) : 0);
+  const overBy = (s) => Math.max(0, s.drawnPoints / s.maxDrawnPoints - 1) + Math.max(0, s.length / s.maxLength - 1);
   // Paint pixels → the part's grid, in hundredths. (Paint that reaches a leg's edge goes on a little past it, so it
   // also covers the wider paw; the app cuts it off at the real outline.)
   function toGrid(p, ring) {
@@ -614,20 +622,16 @@ function start() {
     el.hidden = !el.childNodes.length;
     placeNote();
   }
-  // A part's budgets, top left of the sheet: its shapes (colors; only a suggestion), points and, on the head, outline,
-  // each a short bar (gray, amber from 80%, red when over) with its numbers.
+  // A part's budgets, top left of the sheet: its shapes (colors; only a suggestion), points and outline, each a short
+  // bar (gray, amber from 80%, red when over) with its numbers.
   function budgetRows(name, summary, colors) {
     const title = document.createElement("div");
     title.className = "budget-title"; title.textContent = fill(T.budgetsOf, { part: partName(name) });
-    const rows = [[T.budgetShapes, colors, summary.suggestedShapes, true], [T.budgetPoints, summary.drawnPoints, summary.maxDrawnPoints]];
-    if (summary.length !== null) rows.push([T.budgetOutline, summary.length, summary.maxLength]);
-    // The painted area has a budget too, shown once it's nearly used (so a note about it always has its row).
-    // (Its share from the exact area; the number shown rounded up when it's over, so it never reads as just full.)
-    const areaShare = summary.doubleArea / (summary.maxArea * 20000);
-    if (areaShare >= 0.8) rows.push([T.budgetArea, (areaShare > 1 ? Math.ceil : Math.round)(summary.doubleArea / 20000), summary.maxArea, false, areaShare]);
-    return [title, ...rows.map(([label, n, max, onlySuggested, exact]) => {
+    const rows = [[T.budgetShapes, colors, summary.suggestedShapes, true], [T.budgetPoints, summary.drawnPoints, summary.maxDrawnPoints],
+      [T.budgetOutline, summary.length, summary.maxLength]];
+    return [title, ...rows.map(([label, n, max, onlySuggested]) => {
       const row = document.createElement("div"), l = document.createElement("span"), bar = document.createElement("span"), f = document.createElement("i");
-      const num = document.createElement("span"), share = exact ?? n / max;
+      const num = document.createElement("span"), share = n / max;
       row.className = "budget" + (share > 1 && !onlySuggested ? " over" : share >= 0.8 ? " near" : "");
       l.textContent = label; bar.className = "budget-bar"; f.style.width = `${Math.min(100, share * 100)}%`; bar.append(f);
       num.className = "budget-num"; num.textContent = `${n.toLocaleString(document.documentElement.lang || "en")} / ${max.toLocaleString(document.documentElement.lang || "en")}`;
