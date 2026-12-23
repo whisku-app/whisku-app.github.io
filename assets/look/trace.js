@@ -209,6 +209,27 @@ function growOutside(mask, growInto, w, h, steps, x0, y0, x1, y1) {
   }
 }
 
+// Per row, running counts (w + 1 per row) of the pixels a straightened edge must never cross (this color's, that must
+// show) and of those it may cross only near the edge (another color's, that must show): any run of a row is then
+// checked by two subtractions. Worked out once per color (its `care`), for all its rings and tolerances.
+const counted = new WeakMap();
+function rowCounts(mask, care, w, h) {
+  let c = counted.get(care);
+  if (c && c.mask === mask) return c;
+  const never = new Int32Array((w + 1) * h), near = new Int32Array((w + 1) * h);
+  for (let y = 0; y < h; y++) {
+    let a = 0, b = 0;
+    const o = y * (w + 1);
+    for (let x = 0, i = y * w; x < w; x++, i++) {
+      if (mask[i]) { if (care[i] === 1) a++; } else if (care[i] === -1) b++;
+      never[o + x + 1] = a; near[o + x + 1] = b;
+    }
+  }
+  c = { mask, never, near };
+  counted.set(care, c);
+  return c;
+}
+
 /**
  * Straightens a ring like `simplify`, then joins more of its corners where that changes nothing anyone sees: a corner may
  * be passed over only if the pixels around it don't matter (`care` 0: never shown, under a color drawn on top, or
@@ -224,6 +245,7 @@ function growOutside(mask, growInto, w, h, steps, x0, y0, x1, y1) {
 export function awareSimplify(ring, tolerance, mask, care, w, h) {
   const base = simplify(ring, tolerance);
   if (base.length <= 3) return base;
+  const { never, near } = rowCounts(mask, care, w, h);
   const at = new Map(ring.map((pt, i) => [pt, i])), K = base.map((pt) => at.get(pt)), n = ring.length, m = K.length;
   // A pixel the straight edge may not move across: one of this color that must show (inside the mask: never), or one
   // that must show another color (outside it: only farther than the tolerance from the edge).
@@ -264,7 +286,14 @@ export function awareSimplify(ring, tolerance, mask, care, w, h) {
       if (!xs) continue;
       xs.sort((u, v) => u - v);
       for (let k = 0; k + 1 < xs.length; k += 2) {
-        for (let col = Math.max(0, Math.ceil(xs[k] - 0.5)); col + 0.5 < xs[k + 1] && col < w; col++) {
+        // The columns between the two crossings: none may be a pixel that must show this color, and every pixel that
+        // must show another must be within the tolerance (only those are looked at one by one).
+        const c0 = Math.max(0, Math.ceil(xs[k] - 0.5)), c1 = Math.min(w, Math.ceil(xs[k + 1] - 0.5));   // [c0, c1)
+        if (c1 <= c0) continue;
+        const base = row * (w + 1);
+        if (never[base + c1] !== never[base + c0]) return false;
+        if (near[base + c1] === near[base + c0]) continue;
+        for (let col = c0; col < c1; col++) {
           if (bad(col, row, () => away(col + 0.5, yc) > tolerance)) return false;
         }
       }
