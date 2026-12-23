@@ -7,6 +7,7 @@ import { KEYCAPS, screenQuadPoint, keyPoint, keycapLegend } from "./keymap.js";
 import { SEAT, MOUSE_BASE, YARN_R, YARN_Y, LEFT_PAW_REST, RIGHT_PAW_REST, smoothstep } from "./physics.js";
 import { FONT } from "./text.js";
 import { LimbGrid, LookPaint, restEar, transform, TUCKED_PAWS, builtinPaint } from "./lookpaint.js";
+import { gpuReady, collectStart, collectEnd, frameEnd, dryContext } from "./gpupaint.js";
 
 const C = (r, g, b, a = 1) => `rgba(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)},${a})`;
 const hex = (h, a = 1) => C(((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255, a);
@@ -527,6 +528,7 @@ function armLayer(ctx, coat, fades, line, clip) {
     const g = ctx.createLinearGradient(line[0], line[1], line[2], line[3]); fadeIn(g, chestColor(coat), fades.chest);
     ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 320); ctx.restore();
   }
+  if (ctx.dry) return { ctx, end: () => ctx };   // the pretend pass (drawCat): nothing to lay on
   armCanvas ||= document.createElement("canvas");
   const c = armCanvas;
   if (c.width !== ctx.canvas.width || c.height !== ctx.canvas.height) { c.width = ctx.canvas.width; c.height = ctx.canvas.height; }
@@ -1025,22 +1027,28 @@ function drawYarn(ctx, x, y, spin) {
 export function drawCat(ctx, p, coat, look = null) {
   look ||= builtinPaint(coat);   // the Shorthair and the Orange & white are looks
   LOOK = look; FACE_COAT = look ? look.baseCoat : coat;
-  try { drawWholeCat(ctx, p, look ? look.coat : coat); } finally { LOOK = null; FACE_COAT = null; }
+  try {
+    // A look's paint with WebGL (gpupaint.js): first a pretend pass finds where each part's paint goes, then it's all
+    // drawn at once, and the real pass lays each part on.
+    if (look && Object.keys(look.pieces).length && gpuReady()) { collectStart(); drawWholeCat(dryContext(ctx), p, look.coat, true); collectEnd(); }
+    drawWholeCat(ctx, p, look ? look.coat : coat);
+  } finally { frameEnd(); LOOK = null; FACE_COAT = null; }
 }
 // The cat a look starts from, for its eye colors: the Shorthair and the Orange & white are drawn as the black cat with
 // their look on, but keep their own eyes.
 let FACE_COAT = null;
-function drawWholeCat(ctx, p, coat) {
+/** `paintOnly`: only the parts that can wear paint (the pretend pass). */
+function drawWholeCat(ctx, p, coat, paintOnly = false) {
   const eye = EYES[COAT_EYES[FACE_COAT || coat]];
   const breath = Math.sin(p.time * 2.1) * 1.6;
   const seatX = SEAT.x + p.bodyShiftX.value, seatY = SEAT.y;
   const hc = p.headCenter;
-  drawMouse(ctx, p);
-  drawKeyboard(ctx, p, eye);
+  if (!paintOnly) { drawMouse(ctx, p); drawKeyboard(ctx, p, eye); }
   drawTail(ctx, p, coat);
   drawEars(ctx, hc, p, coat);
   drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat);
   if (p.hindFootActive.value > 0.03) drawHindFoot(ctx, seatX, seatY, p, coat);
+  if (paintOnly) { drawFrontPaws(ctx, seatX, seatY, breath, p, coat); return; }
   if (p.yarn) drawYarn(ctx, p.yarn.x, YARN_Y, p.yarn.spin);
   drawHeadFeatures(ctx, hc, p, eye, coat);
   drawFrontPaws(ctx, seatX, seatY, breath, p, coat);

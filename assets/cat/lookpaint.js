@@ -4,6 +4,7 @@
 // point by point along their bent shape.
 
 import { centi, pieces, headPieces, wholeFill, PART_INFO, HEAD_BALL, headBallPoint, builtinLook } from "./lookfile.js";
+import * as gpu from "./gpupaint.js";
 export { HEAD_BALL, headBallPoint };
 
 const COATS = { black: "classicBlack", siamese: "siamese", shorthair: "shorthair", orangeWhite: "orangeWhite", blank: "classicBlack" };
@@ -44,6 +45,8 @@ export class LookPaint {
     for (const source of [builtin?.parts || {}, look.parts || {}]) {
       for (const [part, shapes] of Object.entries(source)) parts[part] = [...(parts[part] || []), ...shapes];
     }
+    /** part → the shapes drawn, the base cat's pattern first (for pictures: gpupaint.js). */
+    this.shapes = parts;
     for (const [part, shapes] of Object.entries(parts)) {
       if (!shapes.length) continue;
       const info = PART_INFO[part], bending = info.kind === "bending";
@@ -106,6 +109,7 @@ export class LookPaint {
   drawRigid(ctx, part, m) {
     const list = this.pieces[part];
     if (!list) return;
+    if (gpu.gpuReady()) { gpu.drawRigid(ctx, this, part, m); return; }
     ctx.save();
     ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
     for (const piece of list) paintPath(ctx, piece, piece.path);
@@ -118,6 +122,7 @@ export class LookPaint {
   drawShifted(ctx, part, m, shift, weight) {
     const list = this.pieces[part];
     if (!list) return;
+    if (gpu.gpuReady()) { gpu.drawShifted(ctx, this, part, m, shift, weight); return; }
     this.turned ||= {};
     const cut = (this.turned[part] ||= turnCut(list, weight));
     ctx.save();
@@ -137,7 +142,11 @@ export class LookPaint {
   }
 
   /** A leg or the tail: every point moved onto the bent shape. The caller clips when `needsClip` says so. */
-  drawBending(ctx, part, grid, fillWhole) { this.drawMapped(ctx, part, (u, v) => grid.map(u, v), fillWhole); }
+  drawBending(ctx, part, grid, fillWhole) {
+    if (!this.pieces[part]) return;
+    if (gpu.gpuReady()) { gpu.drawBending(ctx, this, part, grid, fillWhole); return; }
+    this.drawMapped(ctx, part, (u, v) => grid.map(u, v), fillWhole);
+  }
 
   /** The head, a leg or the tail: every grid point moved by `map` (canvas points), this frame. A whole-part fill fills
    *  the caller's clip, or calls `fillWhole(color)` to draw the part itself in that color. */
@@ -162,6 +171,12 @@ export class LookPaint {
   drawHead(ctx, center, yaw, pitch, tilt) {
     const list = this.pieces.head;
     if (!list) return;
+    if (gpu.gpuReady()) {
+      const cover = new Path2D();
+      LookPaint.addHeadCover(cover, center, yaw, pitch, tilt);
+      ctx.save(); ctx.clip(cover); gpu.drawHead(ctx, this, center, yaw, pitch, tilt); ctx.restore();
+      return;
+    }
     // A whole-head fill: the head's paint is drawn as one group and cut once to where head paint shows, so no hairline
     // is left where the paint meets that edge.
     const whole = list.some((piece) => piece.whole), real = ctx;
@@ -230,7 +245,10 @@ export class LookPaint {
   }
 
   /** The belly's paint on the tucked hind paws (the caller has moved to body-local space and clipped to the paws). */
-  drawPawPaint(ctx) { for (const piece of this.pawPieces) paintPath(ctx, piece, piece.path); }
+  drawPawPaint(ctx) {
+    if (gpu.gpuReady()) { if (this.pawPieces.length) gpu.drawRigid(ctx, this, "belly", [1, 0, 0, 1, 0, 0]); return; }
+    for (const piece of this.pawPieces) paintPath(ctx, piece, piece.path);
+  }
 }
 
 /** The tucked hind paws' paint, body-local: the paw (drawn at y 3–14) down to the curved line under it (y 16), so
@@ -489,6 +507,8 @@ export class LimbGrid {
       centers.push(c); this.lengths.push(sum); last = c;
     }
     this.total = Math.max(0.001, sum + tipLength);
+    /** Each sample's u (its center-line length over the whole length, 0–100). */
+    this.columns = this.lengths.map((l) => (l / this.total) * 100);
     const unit = (a, b) => { const l = Math.max(0.001, Math.hypot(b.x - a.x, b.y - a.y)); return { x: (b.x - a.x) / l, y: (b.y - a.y) / l }; };
     this.startDir = { x: 0, y: 1 }; this.endDir = { x: 0, y: 1 };
     if (centers.length >= 2) {
