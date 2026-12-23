@@ -63,6 +63,7 @@ That's a black cat with a white muzzle, chest, front socks (both sides of each p
   (only the cat's own colors in `colors` may be see-through).
 - Strict JSON: no comments, no trailing commas. Keys starting with `_` are ignored anywhere (use them for notes).
 - Numbers may have decimals (they're counted to 2 places).
+- The file may be at most 512 KB; Whisku refuses a bigger one.
 
 ## Parts and where things are
 
@@ -108,7 +109,7 @@ Whisku can check a look and draw it:
 - macOS: `/Applications/Whisku.app/Contents/MacOS/Whisku --look-check Mochi.whiskulook`
 - Windows: `Whisku.exe --look-check Mochi.whiskulook`
 
-It prints `OK`, or every problem (a warning that a part is over its points or outline can be ignored).
+It prints `OK` with numbers for each part (points and outline: only a guide, ignore them), or every problem to fix.
 `--look-preview Mochi.whiskulook preview.png` draws the cat in eight poses: look at the picture and fix what you see.
 Then save the file in the looks folder, so it shows up in Settings › Cat: `~/Library/Application Support/Whisku/Looks/`
 (macOS) or `%APPDATA%\Whisku\Looks\` (Windows).
