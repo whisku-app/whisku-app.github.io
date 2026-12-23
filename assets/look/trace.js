@@ -203,10 +203,11 @@ function growOutside(mask, growInto, w, h, steps, x0, y0, x1, y1) {
 /**
  * Straightens a ring like `simplify`, then joins more of its corners where that changes nothing anyone sees: a corner may
  * be passed over only if the pixels around it don't matter (`care` 0: never shown, under a color drawn on top, or
- * outside the part), and the straight edge that skips it may only cross pixels that don't matter. It never cuts off a
- * pixel of this color that must show (where two colors meet, that would leave a hairline of bare fur between them); it
- * may cover a pixel that must show something else only within `tolerance` of it, as `simplify` allows. `mask` is the
- * color's pixels (1); `care` is 1 where this color must show,
+ * outside the part), and the straight edge that skips it may only cross pixels that don't matter. Such an edge never
+ * cuts off a pixel of this color that must show (where two colors meet, that would leave a hairline of bare fur between
+ * them); it may cover a pixel that must show something else only within `tolerance` of it. (The edges `simplify` keeps
+ * between neighboring corners are taken as they are, within its tolerance.) `mask` is the color's pixels (1); `care` is
+ * 1 where this color must show,
  * -1 where another color (or bare fur) must, 0 where it doesn't matter. Corners whose surroundings all show stay where
  * they are, so the visible shape doesn't change. Then the fewest jumps round the ring: for each corner the farthest
  * one a straight edge reaches, and the start that needs the fewest.
