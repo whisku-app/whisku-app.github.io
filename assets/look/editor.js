@@ -209,6 +209,7 @@ function start() {
     // A part already over its limit is traced again only when the stroke ends (tracing it is the slow case).
     const run = () => {
       clearTimeout(traceTimer); traceTimer = 0;
+      freshen();
       for (const n of [...pendingTrace]) {
         if (!now && stroke && traced[n] && traced[n].over) continue;
         traced[n] = tracePart(parts[n]); pendingTrace.delete(n);
@@ -315,8 +316,13 @@ function start() {
   }
 
   let drawQueued = false;
+  // Brush dots only change the paint: a changed part's picture (and the strip past its edge, which tracing and saving
+  // read too) is made again once, by whoever needs it next: the next frame, tracing, the stroke's end or saving.
+  const stale = new Set();
+  function freshen() { for (const n of stale) refreshLayer(parts[n], palette); stale.clear(); }
   function drawSoon() { if (!drawQueued) { drawQueued = true; requestAnimationFrame(() => { drawQueued = false; draw(); }); } }
   function draw() {
+    freshen();
     const ctx = sctx, coat = COATS[state.base], look = colorsLook();
     if (headDirty) { view.renderHead(palette, !!drag); headDirty = false; }   // quicker while the ball is dragged
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -491,7 +497,7 @@ function start() {
     results.push({ changed: head.changed ? ["head"] : [] }, ears);
     const touched = new Set();
     for (const { changed: c } of results) for (const n of c) touched.add(n);
-    for (const n of touched) { dirty.add(n); stroke.changed.add(n); refreshLayer(parts[n], palette); }
+    for (const n of touched) { dirty.add(n); stroke.changed.add(n); stale.add(n); }
     if (touched.has("head")) headDirty = true;
     if (touched.size) { traceSoon(touched); drawSoon(); }
   }
@@ -522,6 +528,7 @@ function start() {
     if (!stroke || (e && e.pointerId !== stroke.id)) return;
     const s = stroke;
     stroke = null;
+    freshen();
     if (retraceHead) {
       retraceHead = false;
       if (dirty.has("head") && !s.changed.has("head")) traceSoon(["head"], true);
@@ -546,7 +553,7 @@ function start() {
     const p = parts.head, color = state.tool === "eraser" ? 0 : state.color;
     if (!stroke.before.has("head")) stroke.before.set("head", p.paint.slice());
     if (!dabMap(p, x, y, state.size / 2, color, state.mirror, headMap.ever)) return;
-    dirty.add("head"); stroke.changed.add("head"); refreshLayer(p, palette);
+    dirty.add("head"); stroke.changed.add("head"); stale.add("head");
     headDirty = true; traceSoon(["head"]); drawSoon();
   }
   if (headMap) {
@@ -938,6 +945,7 @@ function start() {
   let saveTimer = 0;
   function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 600); }
   function save() {
+    freshen();
     const paint = {};
     const sizes = {};
     const boxes = {};
