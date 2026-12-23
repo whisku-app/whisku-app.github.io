@@ -45,7 +45,7 @@ If the user sends back problems from Whisku or the website, fix exactly those an
   "base": "black",
   "colors": { "eyes": "#D9C24A", "nose": "#E8A0A8" },
   "parts": {
-    "head": [ { "fill": "#F4F1EA", "points": [[50,54],[58,58],[64,70],[60,88],[50,96],[40,88],[36,70],[42,58]] } ],
+    "head": [ { "fill": "#F4F1EA", "points": [[50,57],[58,61],[61,71],[54,84],[50,89],[46,84],[39,71],[42,61]] } ],
     "belly": [ { "fill": "#F4F1EA", "points": [[40,-20],[60,-20],[68,30],[64,70],[50,88],[36,70],[32,30]] } ],
     "leftArmFront": [ { "fill": "#F4F1EA", "smooth": false, "points": [[74,-15],[115,-15],[115,115],[74,115]] } ],
     "leftArmBack": [ { "fill": "#F4F1EA", "smooth": false, "points": [[74,-15],[115,-15],[115,115],[74,115]] } ],
@@ -81,7 +81,7 @@ That's a black cat with a white muzzle, chest, front socks (both sides of each p
 
 | Part | u (0 → 100) | v (0 → 100) | Landmarks |
 |---|---|---|---|
-| `head` | round the head, left to right, from 100° left of the middle of the face to 100° right (50 = the middle) | from over the top of the head (0) to under the chin (100) | eyes at about u 35 and 65, v 44; nose about u 50, v 58; muzzle and chin u 38–62, v 55–100; the sides (u below 16, above 84) and the top (v below 16) show only when the head turns |
+| `head` | the face map: like a photo of the face from the front, across from left to right (50 = the middle of the face) | down from over the top of the head to under the chin (50 = the middle) | eyes at about u 35 and 65, v 49; nose about u 50, v 61; muzzle and chin u 40–60, v 60–90; under the chin about v 92; within about 42 of (50, 50) is the face as seen from the front, farther out wraps round the sides, the top and under the chin (shows only when the head turns); past about 51 from the middle is taken at that distance |
 | `belly` | across the body, left to right | from the chest (0) to the bottom (100) | a chest patch about u 35–65; the cat's sides are its left and right edges (u 0–15, 85–100); v below 0 goes up behind the head (to −50); the tucked hind paws are at u 16–33 and 67–84, v 83–103 |
 | `leftEar`, `rightEar` | from the ear's inner base to its outer edge | from the base up past the tip | ears are plain fur; paint an inner ear (pink or darker) at about u 25–75, v 0–60 if you like |
 | arms and hind legs | along the leg, from the shoulder or hip to the tip of the paw | across, inner edge (toward the middle) to outer edge | a sock: u 74–115, v −15–115 (the paw is wider than the leg); stripes: thin bands across, like u 40–46 |

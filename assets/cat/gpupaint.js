@@ -50,7 +50,7 @@ out vec4 o;
 void main() { o = texture(pic, uv); }`;
 
 // The head paint: uv is the head-local point (cat units, before the tilt); find it on the head ball (the nearer of the
-// egg's two halves), then its spot on the map. z = 0 where the ball or the map isn't. Four samples per pixel, each found
+// egg's two halves), then its spot on the face map. z = 0 where the ball or the map isn't. Four samples per pixel, each found
 // on the ball on its own (where the map is squeezed hard, one sample would pick stray lines). As fHead in GPUCanvas.swift.
 const HEAD = `#version 300 es
 precision highp float;
@@ -60,7 +60,7 @@ uniform sampler2D pic;
 out vec4 o;
 const float PI = 3.14159265358979;
 const float SIDE = ${HEAD_BALL.side.toFixed(4)}, UP = ${HEAD_BALL.up.toFixed(4)}, DOWN = ${HEAD_BALL.down.toFixed(4)}, DEEP = ${HEAD_BALL.deep.toFixed(4)};
-const float ROUND = ${HEAD_BALL.round.toFixed(4)} * PI / 180.0, TOP = ${HEAD_BALL.top.toFixed(4)}, BOTTOM = ${HEAD_BALL.bottom.toFixed(4)};
+const float SPAN = ${HEAD_BALL.span.toFixed(4)}, REACH = ${HEAD_BALL.reach.toFixed(4)};
 vec3 headMap(vec2 l) {
   vec3 a = r0 * l.x + r1 * l.y, c = r2;
   float bestZ = -1e9, bestB = UP; vec3 bestP = vec3(0.0); bool found = false;
@@ -76,10 +76,11 @@ vec3 headMap(vec2 l) {
     if (own && z > bestZ) { bestZ = z; bestP = p; bestB = b; found = true; }
   }
   if (!found) return vec3(0.0);
-  float th = atan(bestP.x / SIDE, bestP.z / DEEP);
-  float ph = asin(clamp(bestP.y / bestB, -1.0, 1.0)) * 180.0 / PI;
-  float uu = th / (2.0 * ROUND) + 0.5, vv = (ph - TOP) / (BOTTOM - TOP);
-  if (uu < 0.0 || uu > 1.0 || vv < 0.0 || vv > 1.0) return vec3(0.0);
+  // The face map: the point on the unit ball, laid flat by the equal-area map centred on the face.
+  vec3 q = vec3(bestP.x / SIDE, bestP.y / bestB, bestP.z / DEEP);
+  vec2 f = q.xy * sqrt(2.0 / max(1e-6, 1.0 + q.z));
+  if (length(f) > REACH) return vec3(0.0);
+  float uu = f.x / (2.0 * SPAN) + 0.5, vv = f.y / (2.0 * SPAN) + 0.5;
   // Fade over the last sliver seen edge-on (facing the viewer under about 7 degrees).
   vec3 n = normalize(vec3(bestP.x / (SIDE * SIDE), bestP.y / (bestB * bestB), bestP.z / (DEEP * DEEP)));
   return vec3(uu, vv, smoothstep(0.0, 0.12, dot(n, normalize(c))));
@@ -173,11 +174,11 @@ export function pictureRect(part) {
   return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
 }
 
-/** The picture's size in pixels. */
+/** The picture's size in pixels. The head's is square: DENSITY pixels a cat unit across the middle of the face (the face
+ *  map is equal-area, so about as many everywhere): 4 × 47.5 × 2 × 1.7 = 646. */
 export function pixelSize(part, r) {
-  const rest = PART_INFO[part].rest;
-  const kx = part === "head" ? (rest.u / 100) * DENSITY : DENSITY, ky = part === "head" ? (rest.v / 100) * DENSITY : DENSITY;
-  return [Math.max(1, Math.ceil(r.w * kx)), Math.max(1, Math.ceil(r.h * ky))];
+  if (part === "head") { const n = Math.ceil(DENSITY * HEAD_BALL.side * 2 * HEAD_BALL.span); return [n, n]; }
+  return [Math.max(1, Math.ceil(r.w * DENSITY)), Math.max(1, Math.ceil(r.h * DENSITY))];
 }
 
 /** What to draw into a part's picture, straight from the look's shapes (the base cat's pattern first), in the picture's
@@ -222,67 +223,78 @@ function hash(text) {
 
 const cssColor = (c) => `rgb(${c.r},${c.g},${c.b})`;   // paint is solid
 
-/** Cat units per grid unit across u and v, on the head ball at map point (u, v). */
-function headScales(u, v) {
-  const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-  return [Math.max(0.05, d(headBallPoint(u + 0.5, v), headBallPoint(u - 0.5, v))),
-          Math.max(0.05, d(headBallPoint(u, v + 0.5), headBallPoint(u, v - 0.5)))];
+/** How the face map stretches near grid point (x, y): [a, b, c] with a grid step (dx, dy) as long on the head ball as
+ *  the step (a·dx + b·dy, c·dy) (the lower-triangular factor of the map's metric, from the ball points half a unit
+ *  away). Kept above 0.05 so a step past `reach` (where the map holds still) stays finite. */
+function headMetric(x, y) {
+  const P = headBallPoint, sub = (p, q) => [(p[0] - q[0]), (p[1] - q[1]), (p[2] - q[2])];
+  const ju = sub(P(x + 0.5, y), P(x - 0.5, y)), jv = sub(P(x, y + 0.5), P(x, y - 0.5));
+  const g11 = ju[0] * ju[0] + ju[1] * ju[1] + ju[2] * ju[2], g12 = ju[0] * jv[0] + ju[1] * jv[1] + ju[2] * jv[2];
+  const g22 = jv[0] * jv[0] + jv[1] * jv[1] + jv[2] * jv[2];
+  const a = Math.max(0.05, Math.sqrt(g11)), b = g12 / a, c = Math.max(0.05, Math.sqrt(Math.max(0, g22 - b * b)));
+  return [a, b, c];
 }
+const toBall = (m, L) => [L[0] * m[0] + L[1] * m[1], L[2] * m[1]];   // a grid step → that step on the ball
+const toGrid = (t, L) => { const y = t[1] / L[2]; return [(t[0] - L[1] * y) / L[0], y]; };
 
 /** A head line on its map as triangles (picture units), handed to `send` in batches: a quad per piece, a fan over only
  *  the outside of each turn (none where the gap wouldn't show), and a round cap at each end, so the work grows with the
- *  line's points, not its length. The pen is a circle of the line's width on the head ball, so an ellipse on the
- *  stretched map; the pieces are cut every 5 cat units on the ball so the width follows the stretch. As
- *  LookPictures.lineTriangles in the app. `pxX`, `pxY`: picture pixels per map unit. */
+ *  line's points, not its length. The pen is a circle of the line's width on the head ball, so an ellipse on the face
+ *  map (headMetric: its axes need not run along x and y); the pieces are cut every 5 cat units on the ball so the width
+ *  follows the stretch. As LookPictures.lineTriangles in the app. `pxX`, `pxY`: picture pixels per grid unit. */
 function headLineTriangles(line, half, pxX, pxY, send) {
   if (!line.length || half <= 0) return;
   let out = [];
   const BATCH = 6 * 65536;   // numbers: about 64K corners a batch
   const flush = () => { if (out.length >= BATCH) { send(out); out = []; } };
-  const sides = (s) => Math.max(8, Math.min(40, Math.ceil(Math.max((half / s[0]) * pxX, (half / s[1]) * pxY) * 1.2)));
-  // A fan round p: its points go round the pen by turning one vector a fixed step at a time.
-  const fan = (p, s, a0, sweep, steps) => {
-    const n = Math.max(1, steps), rx = half / s[0], ry = half / s[1], step = sweep / n, cs = Math.cos(step), sn = Math.sin(step);
-    let ux = Math.cos(a0), uy = Math.sin(a0), lx = p[0] + ux * rx, ly = p[1] + uy * ry;
+  const reach = (L) => { const ex = toGrid([half, 0], L), ey = toGrid([0, half], L); return Math.max(Math.hypot(ex[0] * pxX, ex[1] * pxY), Math.hypot(ey[0] * pxX, ey[1] * pxY)); };
+  const sides = (L) => Math.max(8, Math.min(40, Math.ceil(reach(L) * 1.2)));
+  // A fan round p: the pen's points, turning one vector a fixed step at a time (on the ball, then onto the map).
+  const fan = (p, L, a0, sweep, steps) => {
+    const n = Math.max(1, steps), step = sweep / n, cs = Math.cos(step), sn = Math.sin(step);
+    let ux = Math.cos(a0), uy = Math.sin(a0), e = toGrid([ux * half, uy * half], L), lx = p[0] + e[0], ly = p[1] + e[1];
     for (let k = 0; k < n; k++) {
       const tx = ux * cs - uy * sn; uy = ux * sn + uy * cs; ux = tx;
-      const qx = p[0] + ux * rx, qy = p[1] + uy * ry;
+      e = toGrid([ux * half, uy * half], L);
+      const qx = p[0] + e[0], qy = p[1] + e[1];
       out.push(p[0], p[1], lx, ly, qx, qy);
       lx = qx; ly = qy;
     }
     flush();
   };
-  let prev = line[0], sPrev = headScales(prev[0], prev[1]), prevDir = null;
-  fan(prev, sPrev, 0, 2 * Math.PI, sides(sPrev));   // the round start
+  let prev = line[0], Lp = headMetric(prev[0], prev[1]), prevDir = null;
+  fan(prev, Lp, 0, 2 * Math.PI, sides(Lp));   // the round start
   const visit = (p) => {
-    const s1 = headScales(p[0], p[1]), sm0 = (sPrev[0] + s1[0]) / 2, sm1 = (sPrev[1] + s1[1]) / 2;
-    const dx = (p[0] - prev[0]) * sm0, dy = (p[1] - prev[1]) * sm1, len = Math.hypot(dx, dy);   // the piece on the ball
+    const L1 = headMetric(p[0], p[1]), Lm = [(Lp[0] + L1[0]) / 2, (Lp[1] + L1[1]) / 2, (Lp[2] + L1[2]) / 2];
+    const t = toBall([p[0] - prev[0], p[1] - prev[1]], Lm), len = Math.hypot(t[0], t[1]);   // the piece on the ball
     if (len <= 1e-6) return;
-    const d0x = dx / len, d0y = dy / len;
+    const dx = t[0] / len, dy = t[1] / len;
     if (prevDir) {
-      // The turn at prev: only the gap on its outside gets a fan, and only if it would show.
-      const [ex, ey] = prevDir, turn = Math.atan2(ex * d0y - ey * d0x, ex * d0x + ey * d0y);
-      if (half * Math.abs(turn) * Math.max(pxX / sPrev[0], pxY / sPrev[1]) > 0.2) {
-        const n0 = Math.atan2(ex, -ey), steps = Math.ceil((Math.abs(turn) / (2 * Math.PI)) * sides(sPrev));
-        fan(prev, sPrev, turn > 0 ? n0 + Math.PI : n0, turn, steps);
+      // The turn at prev: the gap on its outside gets a fan. Every gap, however small: the face map's stretch changes
+      // direction from piece to piece, so even a straight line turns a little at each joint, and a sliver left open
+      // there shows as a faint line across it (a tiny turn's fan is one triangle).
+      const [ex, ey] = prevDir, turn = Math.atan2(ex * dy - ey * dx, ex * dx + ey * dy);
+      if (Math.abs(turn) > 1e-6) {
+        const n0 = Math.atan2(ex, -ey), steps = Math.ceil((Math.abs(turn) / (2 * Math.PI)) * sides(Lp));
+        fan(prev, Lp, turn > 0 ? n0 + Math.PI : n0, turn, steps);
       }
     }
-    const nx = -d0y * half, ny = d0x * half;
-    const a1x = prev[0] + nx / sPrev[0], a1y = prev[1] + ny / sPrev[1], a2x = prev[0] - nx / sPrev[0], a2y = prev[1] - ny / sPrev[1];
-    const b1x = p[0] + nx / s1[0], b1y = p[1] + ny / s1[1], b2x = p[0] - nx / s1[0], b2y = p[1] - ny / s1[1];
+    const nA = toGrid([-dy * half, dx * half], Lp), nB = toGrid([-dy * half, dx * half], L1);
+    const a1x = prev[0] + nA[0], a1y = prev[1] + nA[1], a2x = prev[0] - nA[0], a2y = prev[1] - nA[1];
+    const b1x = p[0] + nB[0], b1y = p[1] + nB[1], b2x = p[0] - nB[0], b2y = p[1] - nB[1];
     out.push(a1x, a1y, b1x, b1y, b2x, b2y, a1x, a1y, b2x, b2y, a2x, a2y);
     flush();
-    prevDir = [d0x, d0y]; prev = p; sPrev = s1;
+    prevDir = [dx, dy]; prev = p; Lp = L1;
   };
   for (let i = 1; i < line.length; i++) {
-    const a = line[i - 1], b = line[i], s = headScales((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
-    const pieces = Math.max(1, Math.ceil(Math.hypot((b[0] - a[0]) * s[0], (b[1] - a[1]) * s[1]) / 5));
+    const a = line[i - 1], b = line[i], L = headMetric((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), t = toBall([b[0] - a[0], b[1] - a[1]], L);
+    const pieces = Math.max(1, Math.ceil(Math.hypot(t[0], t[1]) / 5));
     for (let k = 1; k <= pieces; k++) {
-      const t = k / pieces;
-      visit(k === pieces ? b : [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+      const f = k / pieces;
+      visit(k === pieces ? b : [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
     }
   }
-  if (line.length > 1) fan(prev, sPrev, 0, 2 * Math.PI, sides(sPrev));   // the round end
+  if (line.length > 1) fan(prev, Lp, 0, 2 * Math.PI, sides(Lp));   // the round end
   if (out.length) send(out);
 }
 

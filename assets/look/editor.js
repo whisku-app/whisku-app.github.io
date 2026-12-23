@@ -5,9 +5,9 @@
 import { CatPhysics } from "../cat/physics.js";
 import { CHEST_STILL, CHEST_TURN, catOutline, chestTurn, drawCatLayer, legColors } from "../cat/renderer.js";
 import { BASE_COLORS, LookPaint } from "../cat/lookpaint.js";
-import { PART_INFO, LIMITS, builtinLook, centi, cleanName, doubleArea, partSummary, readLook, serializeLook, problemLines } from "../cat/lookfile.js";
+import { PART_INFO, LIMITS, HEAD_BALL, builtinLook, centi, cleanName, doubleArea, headBallPoint, partSummary, readLook, serializeLook, problemLines } from "../cat/lookfile.js";
 import { FONT } from "../cat/text.js";
-import { RES, MID, HC, SEAT, BOUNDS, BODY_TOP, LIFT, SHEET_PARTS, GROW, makeParts, partAt, dab, recount, refreshLayer, rasterizeShapes } from "./sheet.js";
+import { RES, MID, HC, SEAT, BOUNDS, BODY_TOP, LIFT, SHEET_PARTS, GROW, HEAD_MAP, makeParts, partAt, dab, recount, refreshLayer, rasterizeShapes } from "./sheet.js";
 import { CatView } from "./view.js";
 import { HeadMap, dabMap } from "./headmap.js";
 import { rings, awareSimplify, colorMasks, colorOrder } from "./trace.js";
@@ -971,12 +971,14 @@ function start() {
       for (const [key, hex] of Object.entries(BASE_COLORS[state.base] || {})) if (sameColor(state.colors[key], hex)) delete state.colors[key];
       palette = [null, ...(data.palette || [])];
       paletteIndex = new Map(palette.slice(1).map((c, i) => [c.join(","), i + 1]));
+      let oldHead = false;
       for (const [name, text] of Object.entries(data.paint || {})) {
         const p = parts[name], size = (data.sizes || {})[name];
         if (!p || !size) continue;
         // Where the part's box was when saved (saves before 12-19 didn't say: the body's box was narrower then).
         const [bx, by, bw] = (data.boxes || {})[name] || (name === "belly" ? [128, p.box.y, 112] : [p.box.x, p.box.y, p.box.w]);
-        if (size[0] === p.w && size[1] === p.h && bx === p.box.x && by === p.box.y) unruns(text, p.paint);
+        if (name === "head" && bw === OLD_HEAD_MAP.w + 6) { fromOldHeadMap(p, text, size, bx, by, bw); oldHead = true; }
+        else if (size[0] === p.w && size[1] === p.h && bx === p.box.x && by === p.box.y) unruns(text, p.paint);
         else {
           // Saved at this or half the detail, maybe from another box: each pixel takes the saved one at its place.
           const r = size[0] / bw;
@@ -992,6 +994,9 @@ function start() {
         recount(p); refreshLayer(p, palette);
       }
       original = data.original || {}; hidden = data.hidden || {}; dirty = new Set(data.dirty || []);
+      // Head paint saved on the old flat map (before the face map): moved onto the face map above; its file shapes are
+      // in the old map's numbers, so the head is traced again from the paint.
+      if (oldHead) { delete original.head; dirty.add("head"); }
       // Saved work goes through the reader before it's used, so a damaged save can't stop the page.
       const kept = readLook(new TextEncoder().encode(serializeLook({ name: "x", base: state.base, colors: state.colors,
                                                                       parts: { ...original, ...hidden } })));
@@ -1001,6 +1006,25 @@ function start() {
       if (builtinLook(state.base)) load({ ...currentLook(), name: state.name });
       return true;
     } catch (e) { reset(); return false; }
+  }
+  // The head's map before the face map (12-23): u round the head ±100°, v from 75° up to under the chin, 166 × 93.
+  const OLD_HEAD_MAP = { x: 1000, y: 0, w: 166, h: 93 };
+  /** Head paint saved on the old map, onto the face map: each pixel takes the old one at its spot on the ball. */
+  function fromOldHeadMap(p, text, size, bx, by, bw) {
+    const old = new Uint16Array(size[0] * size[1]), r = size[0] / bw, B = HEAD_BALL;
+    unruns(text, old);
+    for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+      const i = y * p.w + x;
+      p.paint[i] = 0;
+      if (!p.inside[i]) continue;
+      const g = [((p.box.x + (x + 0.5) / RES - HEAD_MAP.x) / HEAD_MAP.w) * 100, ((p.box.y + (y + 0.5) / RES - HEAD_MAP.y) / HEAD_MAP.h) * 100];
+      const [qx, qy, qz] = headBallPoint(g[0], g[1]), b = qy < 0 ? B.up : B.down;
+      const th = (Math.atan2(qx / B.side, qz / B.deep) * 180) / Math.PI, ph = (Math.asin(Math.max(-1, Math.min(1, qy / b))) * 180) / Math.PI;
+      const u = 50 + th / 2, v = ((ph + 75) / 165) * 100;
+      if (u < 0 || u > 100 || v < 0 || v > 100) continue;
+      const ox = Math.floor((OLD_HEAD_MAP.x + (u / 100) * OLD_HEAD_MAP.w - bx) * r), oy = Math.floor((OLD_HEAD_MAP.y + (v / 100) * OLD_HEAD_MAP.h - by) * r);
+      if (ox >= 0 && oy >= 0 && ox < size[0] && oy < size[1]) p.paint[i] = old[oy * size[0] + ox];
+    }
   }
   const runs = (arr) => { const out = []; for (let i = 0; i < arr.length;) { let j = i; while (j < arr.length && arr[j] === arr[i]) j++; out.push(arr[i], j - i); i = j; } return out.join(","); };
   const unruns = (text, arr) => { const v = text.split(",").map(Number); let i = 0; for (let k2 = 0; k2 + 1 < v.length; k2 += 2) { arr.fill(v[k2], i, Math.min(arr.length, i + v[k2 + 1])); i += v[k2 + 1]; } };

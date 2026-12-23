@@ -27,7 +27,7 @@ export const LIMITS = Object.freeze({
 // yet, and its size at rest in cat units for the whole grid (u, v), which drawn points are counted with.
 export const PART_INFO = Object.freeze(Object.fromEntries(PARTS.map((part) => {
   const kind = part === "head" || part === "belly" || part === "back" ? "surface" : part.endsWith("Ear") ? "ear" : "bending";
-  const rest = part === "head" ? { u: 166, v: 93 } : kind === "surface" ? { u: 104, v: 76 } : kind === "ear" ? { u: 28, v: 45 }
+  const rest = part === "head" ? { u: 160, v: 160 } : kind === "surface" ? { u: 104, v: 76 } : kind === "ear" ? { u: 28, v: 45 }
     : part === "tail" ? { u: 70, v: 11 } : { u: 60, v: 16 };
   return [part, Object.freeze({
     kind,
@@ -64,22 +64,39 @@ export function pieces(du, dv, size, step = 50000) {
 }
 
 /** The head paint's ball (part of the look format; the app's LookPaint.swift HeadBall): an egg shape round the head
- *  center, 47.5 to each side, 40 up, 30 down to under the chin, 29.6 deep (the eyes sit on it). Laid out flat, u runs round
- *  it from 100° left of the middle of the face (0) to 100° right (100), v from 75° up (0) to under the chin (100); paint
- *  past the map's edges stops at them. */
-export const HEAD_BALL = { side: 47.5, up: 40, down: 30, deep: 29.6, round: 100, top: -75, bottom: 90 };
+ *  center, 47.5 to each side, 40 up, 30 down to under the chin, 29.6 deep (the eyes sit on it). Its map is the face
+ *  map: the egg taken as a unit ball (x / 47.5, y / 40 above the middle or / 30 below, z / 29.6) and laid flat by an
+ *  equal-area map centred on the face (Lambert azimuthal): the middle of the face at grid (50, 50), x to the cat's
+ *  right as you look at it, y down. The grid's 0–100 square spans `span` of the map's units each way; a point farther
+ *  than `reach` from the middle (past what any turn of the head shows, before the back of the head) is taken at
+ *  `reach` in its direction. */
+export const HEAD_BALL = { side: 47.5, up: 40, down: 30, deep: 29.6, span: 1.7, reach: 1.72 };
 
-/** A head grid point on the ball, head-local [x, y, z] (z toward the viewer). */
-export function headBallPoint(u, v) {
+/** A head grid point on the ball, head-local [x, y, z] (y down, z toward the viewer). */
+export function headBallPoint(x, y) {
   const B = HEAD_BALL;
-  u = Math.min(100, Math.max(0, u)); v = Math.min(100, Math.max(0, v));
-  const th = ((u / 100 - 0.5) * 2 * B.round * Math.PI) / 180, ph = ((B.top + (v / 100) * (B.bottom - B.top)) * Math.PI) / 180;
-  return [B.side * Math.sin(th) * Math.cos(ph), (ph < 0 ? B.up : B.down) * Math.sin(ph), B.deep * Math.cos(th) * Math.cos(ph)];
+  // Only square roots and arithmetic, in this order, in every app (LookPaint.swift, LookPaint.hpp): the same numbers.
+  let X = (x / 50 - 1) * B.span, Y = (y / 50 - 1) * B.span;
+  const r = Math.sqrt(X * X + Y * Y);
+  if (r > B.reach) { X = (X * B.reach) / r; Y = (Y * B.reach) / r; }
+  const r2 = X * X + Y * Y, s = Math.sqrt(1 - r2 / 4), uy = Y * s;
+  return [B.side * X * s, (uy < 0 ? B.up : B.down) * uy, B.deep * (1 - r2 / 2)];
+}
+
+/** A point on the ball (head-local [x, y, z]) → its head grid point [x, y] (beyond `reach` for the back of the head). */
+export function headGridPoint([bx, by, bz]) {
+  const B = HEAD_BALL;
+  let ux = bx / B.side, uy = by / (by < 0 ? B.up : B.down), uz = bz / B.deep;
+  const l = Math.hypot(ux, uy, uz) || 1;
+  ux /= l; uy /= l; uz /= l;
+  const k = Math.sqrt(2 / Math.max(1e-12, 1 + uz));
+  return [50 + ((ux * k) / B.span) * 50, 50 + ((uy * k) / B.span) * 50];
 }
 
 /** How many pieces a head edge from p to q is drawn with: its true length on the head ball, in pieces of at most 5 cat
- *  units, at least 1 (the flat map is stretched near the top of the head, so it would cut more than needed there). Every checker measures it the same way: the edge in 1-unit steps of the flat map (as
- *  `pieces` cuts), the straight distances between their ends on the ball added up. */
+ *  units, at least 1 (the face map stretches toward its rim, so its own lengths would cut wrongly there). Every checker
+ *  measures it the same way: the edge in 1-unit steps of the map (as `pieces` cuts), the straight distances between
+ *  their ends on the ball added up. */
 export function headPieces(p, q) {
   const pu = centi(p[0]), pv = centi(p[1]), qu = centi(q[0]), qv = centi(q[1]);
   const m = pieces(qu - pu, qv - pv, PART_INFO.head.rest, 10000);

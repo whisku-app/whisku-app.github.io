@@ -5,7 +5,7 @@
 
 import { CatPhysics } from "../cat/physics.js";
 import { catOutline, earCorners, projectHead3D } from "../cat/renderer.js";
-import { HEAD_BALL, HeadView, headBallPoint, restEar, transform } from "../cat/lookpaint.js";
+import { HEAD_BALL, HeadView, headBallPoint, headGridPoint, restEar, transform } from "../cat/lookpaint.js";
 import { RES, MID, HC, BOUNDS, HEAD_MAP, LIFT, EAR_GAP, withPaws } from "./sheet.js";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -94,10 +94,8 @@ export class CatView {
       if (!best || Z > best.Z) best = { Z, p, b };
     }
     if (!best) return null;
-    const [px, py, pz] = best.p;
-    const th = (Math.atan2(px / B.side, pz / B.deep) * 180) / Math.PI, ph = (Math.asin(clamp(py / best.b, -1, 1)) * 180) / Math.PI;
-    const u = 50 + (th / (2 * B.round)) * 100, v = ((ph - B.top) / (B.bottom - B.top)) * 100;
-    return u >= 0 && u <= 100 && v >= 0 && v <= 100 ? [u, v] : null;
+    const [u, v] = headGridPoint(best.p);   // the face map
+    return Math.hypot(u - 50, v - 50) <= (50 * B.reach) / B.span ? [u, v] : null;
   }
 
   /** Where a head grid point is seen now on the sheet, or null when it's round the back. */

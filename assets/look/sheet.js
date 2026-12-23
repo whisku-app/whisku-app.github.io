@@ -12,8 +12,9 @@ export const RES = 4;            // paint pixels per cat point
 export const MID = 184;          // the mirror line
 export const HC = { x: 184, y: 126 };   // the resting head center (with no breath)
 export const SEAT = { x: 184, y: 226 };
-// Where the head's paint is kept: its grid at its size at rest (166 × 93), in a space of its own off the sheet.
-export const HEAD_MAP = { x: 1000, y: 0, w: 166, h: 93 };
+// Where the head's paint is kept: its grid (the face map, a disk centred on the face) at about its size across the
+// middle of the face (160 × 160), in a space of its own off the sheet.
+export const HEAD_MAP = { x: 1000, y: 0, w: 160, h: 160 };
 export const BODY_TOP = HC.y;    // the body's paint reaches up to the middle of the head (v −50); the head covers it there
 // The head is shown apart from the body: the head and ears this much higher, so the body is seen whole:
 // its paint behind the head too. 35 points is as far below its middle as the head ever reaches, plus a gap of 7.

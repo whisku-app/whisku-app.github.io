@@ -3,9 +3,9 @@
 // and ears with one affine transform each, the head point by point as a ball that turns (headBall), legs and the tail
 // point by point along their bent shape.
 
-import { centi, pieces, headPieces, wholeFill, PART_INFO, HEAD_BALL, headBallPoint, builtinLook } from "./lookfile.js";
+import { centi, pieces, headPieces, wholeFill, PART_INFO, HEAD_BALL, headBallPoint, headGridPoint, builtinLook } from "./lookfile.js";
 import * as gpu from "./gpupaint.js";
-export { HEAD_BALL, headBallPoint };
+export { HEAD_BALL, headBallPoint, headGridPoint };
 
 const COATS = { black: "classicBlack", siamese: "siamese", shorthair: "shorthair", orangeWhite: "orangeWhite", blank: "classicBlack" };
 /** A base cat's own colors where it has some besides its coat's: Blank is the black cat in white, with gray whiskers,
@@ -190,12 +190,15 @@ export class LookPaint {
       }
       const path = new Path2D();
       if (!piece.isStroke) {
-        for (const ring of piece.ball) {
-          const seen = view.visibleRing(ring);
-          if (seen.length < 2) continue;
+        piece.ball.forEach((ring, k) => {
+          let seen = view.visibleRing(ring);
+          // A ring wholly out of sight that goes round the face (the face map's middle, always in sight): everything
+          // in sight is inside it, so it shows as the ball's outline.
+          if (!seen.length && insideRing(piece.rings[k], 50, 50)) seen = view.outline();
+          if (seen.length < 2) return;
           seen.forEach((q, i) => { const [px, py] = place(q); if (i) path.lineTo(px, py); else path.moveTo(px, py); });
           path.closePath();
-        }
+        });
         paintPath(ctx, piece, path);
         // Over a whole-head fill, an opaque fill also gets a thin edge in its own color: where it meets the head's edge,
         // its soft edge would let the fill under it show through as a hairline (the group is cut once, below).
@@ -298,15 +301,15 @@ function scratch(ctx) {
   return s;
 }
 
-/** The map's own edges on the ball (a point every 2.5 grid units): where the head can show paint. */
-const MAP_EDGE = (() => {
-  const ring = [];
-  for (let i = 0; i < 40; i++) ring.push(headBallPoint(i * 2.5, 0));
-  for (let i = 0; i < 40; i++) ring.push(headBallPoint(100, i * 2.5));
-  for (let i = 0; i < 40; i++) ring.push(headBallPoint(100 - i * 2.5, 100));
-  for (let i = 0; i < 40; i++) ring.push(headBallPoint(0, 100 - i * 2.5));
-  return ring;
-})();
+/** Whether grid point (x, y) is inside a ring of grid points (even-odd). */
+function insideRing(ring, x, y) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
 
 const wrap = (a) => { let d = a % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
 
@@ -396,8 +399,12 @@ export class HeadView {
     return runs;
   }
 
-  /** Where the head can show paint now (the map's edges as seen), pulled in a little so belly paint goes under its rim. */
-  covered() { return this.visibleRing(MAP_EDGE).map(([x, y]) => [x * 0.985, y * 0.985]); }
+  /** The ball's outline as seen now: a point every 5°. */
+  outline() { return Array.from({ length: 72 }, (_, i) => this.edge((i * 5 * Math.PI) / 180)); }
+
+  /** Where the head can show paint now: the ball's whole outline (the face map reaches past every side any turn
+   *  shows), pulled in a little so belly paint goes under its rim. */
+  covered() { return this.outline().map(([x, y]) => [x * 0.985, y * 0.985]); }
 }
 
 // Cutting edges for drawShifted: each edge into pieces over which the weight changes at most TURN_STEP; if a part would

@@ -1,5 +1,5 @@
-// The head map: the head's paint laid out flat, as the file keeps it (its ball's map, HEAD_MAP: 166 × 93 cat points,
-// u round the head from one side to the other, v from the top of the head to the chin), painted on directly. What the
+// The head map: the head's paint laid out flat, as the file keeps it (its face map, HEAD_MAP: 160 × 160 cat points, a
+// disk centred on the face that wraps round to the sides, the top and under the chin), painted on directly. What the
 // sheet's head shows at its turn now is inside a blue line, the rest under a light veil; what no turn ever shows isn't
 // on the map at all (cut out; nothing can be painted there). Faint face guides (eyes, nose, mouth, whiskers, where the resting cat has them) show where the face is.
 // The pictures are kept at the head paint's own detail (RES pixels a point) and drawn scaled.
