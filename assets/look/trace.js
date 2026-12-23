@@ -211,7 +211,8 @@ function growOutside(mask, growInto, w, h, steps, x0, y0, x1, y1) {
 
 // Per row, running counts (w + 1 per row) of the pixels a straightened edge must never cross (this color's, that must
 // show) and of those it may cross only near the edge (another color's, that must show): any run of a row is then
-// checked by two subtractions. Worked out once per color (its `care`), for all its rings and tolerances.
+// checked by two subtractions. Worked out once per color (its `care`), for all its rings and tolerances: `care` and
+// `mask` must not be changed after the first call with them (careOf makes a new `care` each time).
 const counted = new WeakMap();
 function rowCounts(mask, care, w, h) {
   let c = counted.get(care);
