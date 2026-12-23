@@ -109,7 +109,7 @@ Whisku can check a look and draw it:
 - macOS: `/Applications/Whisku.app/Contents/MacOS/Whisku --look-check Mochi.whiskulook`
 - Windows: `Whisku.exe --look-check Mochi.whiskulook`
 
-It prints `OK` with numbers for each part (points and outline: only a guide, ignore them), or every problem to fix.
+It prints `OK`, or every problem to fix.
 `--look-preview Mochi.whiskulook preview.png` draws the cat in eight poses: look at the picture and fix what you see.
 Then save the file in the looks folder, so it shows up in Settings › Cat: `~/Library/Application Support/Whisku/Looks/`
 (macOS) or `%APPDATA%\Whisku\Looks\` (Windows).

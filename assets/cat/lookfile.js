@@ -31,10 +31,9 @@ export const PART_INFO = Object.freeze(Object.fromEntries(PARTS.map((part) => {
     : part === "tail" ? { u: 70, v: 11 } : { u: 60, v: 16 };
   return [part, Object.freeze({
     kind,
-    // No limit on shapes (colors): more than this many gets a note, as each one costs a little drawing time.
-    suggestedShapes: kind === "surface" ? 6 : 3,
+    // Not limits (files aren't checked against them): the look editor straightens a part's traced edges until its
+    // points and outline (partSummary) fit these, so its files stay small.
     maxDrawnPoints: part === "head" ? 1000 : kind === "surface" ? 500 : 150,
-    // The outline: every edge of every shape in 5-unit pieces, at most this many (fill time follows it).
     maxLength: part === "head" ? 750 : kind === "surface" ? 500 : 200,
     rest: Object.freeze(rest),
     // Legs and the tail bend, and head paint wraps around the head: every edge is drawn in short pieces.
@@ -167,15 +166,15 @@ export function doubleArea(ring) {
   return Math.abs(sum);
 }
 
-/** A part's numbers, as `--look-check` prints them, and whether they're within its limits. `underneath`: the base
- *  cat's own paint on this part (builtinLook), drawn under the shapes and counted with them. */
+/** A part's points and outline, and whether they fit the look editor's straightening targets (PART_INFO).
+ *  `underneath`: the base cat's own paint on this part (builtinLook), drawn under the shapes and counted with them. */
 export function partSummary(part, shapes, underneath = []) {
   const info = PART_INFO[part];
   let drawn = 0, baseDrawn = 0, length = 0, baseLength = 0;
   for (const s of shapes) { drawn += shapeCost(s, part); length += shapeLength(s, part); }
   for (const s of underneath) { baseDrawn += shapeCost(s, part); baseLength += shapeLength(s, part); }
   return {
-    shapes: shapes.length, suggestedShapes: info.suggestedShapes,
+    shapes: shapes.length,
     drawnPoints: drawn + baseDrawn, maxDrawnPoints: info.maxDrawnPoints,
     length: length + baseLength, maxLength: info.maxLength,
     baseShapes: underneath.length, baseDrawnPoints: baseDrawn, baseLength,
@@ -601,30 +600,8 @@ class Checker {
             this.error("type", path, "must be a list [ ] of shapes");
             continue;
           }
-          if (value.length > info.suggestedShapes) {
-            this.note("many-shapes", path, `has ${value.length} shapes (more than ${info.suggestedShapes} can make Whisku use a `
-              + "little more CPU and battery)");
-          }
           const shapes = [];
           value.forEach((item, index) => { const s = this.shape(item, `${path}[${index}]`); if (s) shapes.push(s); });
-          // Counted on the shapes without errors (the others are refused anyway), with the base cat's own paint (the
-          // Shorthair's, the Orange & white's) drawn under them.
-          const underneath = (base !== "black" && builtinLook(base)?.parts[key]) || [];
-          const sum = partSummary(key, shapes, underneath);
-          // Over a budget, the look still loads, but the cat may stutter when it moves.
-          if (sum.drawnPoints > info.maxDrawnPoints) {
-            const withBase = sum.baseDrawnPoints > 0 ? `, ${sum.baseDrawnPoints} of them the base cat's own pattern` : "";
-            this.warning("limit-points", path, `counts ${sum.drawnPoints} points${withBase} (more than ${info.maxDrawnPoints}, so the cat may stutter `
-              + "when it moves; a fill counts its corners, " + (key === "head"
-              ? "a line a point per 5 cat units 12 times, and each shape counts 15 more)"
-              : "a line a point per 5 cat units 6 times, and each shape counts 7 more)"));
-          }
-          if (sum.length > info.maxLength) {
-            const withBase = sum.baseLength > 0 ? `, ${sum.baseLength} of them the base cat's own pattern` : "";
-            this.warning("limit-length", path, `has an outline ${sum.length} pieces long${withBase} (more than ${info.maxLength}, so the cat may `
-              + "stutter when it moves; every edge counts a piece per 5 cat units of its length" + (key === "head" ? " on the head ball" : "")
-              + ", at least 1)");
-          }
           if (value.length && !info.shown) this.note("hidden-part", path, "no pose shows this part yet; it's kept for later poses");
           parts[key] = shapes;
         }
@@ -839,11 +816,9 @@ export function checkOutput(input, size) {
     for (const part of PARTS) {
       const shapes = look.parts[part];
       if (!shapes || !shapes.length) continue;
-      // With the base cat's own pattern drawn under it (the Shorthair's, the Orange & white's), as checked.
-      const s = partSummary(part, shapes, builtinLook(look.base)?.parts[part] || []);
-      const withBase = s.baseShapes ? ` (the base cat's own pattern: ${s.baseDrawnPoints} points, outline ${s.baseLength})` : "";
-      lines.push(`  ${part}: ${s.shapes} ${s.shapes === 1 ? "shape" : "shapes"}, ${s.drawnPoints} of ${s.maxDrawnPoints} points, `
-        + `outline ${s.length} of ${s.maxLength}${withBase}`);
+      // Over the base cat's own pattern (the Shorthair's, the Orange & white's), if it has one there.
+      const withBase = builtinLook(look.base)?.parts[part]?.length ? " (over the base cat's own pattern)" : "";
+      lines.push(`  ${part}: ${shapes.length} ${shapes.length === 1 ? "shape" : "shapes"}${withBase}`);
     }
     lines.push(...problemLines(problems));
     return { text: lines.join("\n") + "\n", exitCode: 0 };
