@@ -159,7 +159,8 @@ function start() {
   // stay, an earlier color's must not be covered, and a later color covers whatever is under it.
   function careOf(p, color, k, masks) {
     const head = p.name === "head", inside = head ? p.inside : p.traceInside || p.inside;
-    const ever = head && headMap ? headMap.ever : null, later = new Set(masks.slice(k + 1).map((m) => m.color));
+    const ever = head && headMap ? headMap.ever : null, later = [];   // later[c]: color c is drawn after this one
+    for (const m of masks.slice(k + 1)) later[m.color] = true;
     const care = new Int8Array(p.paint.length);
     for (let i = 0; i < care.length; i++) {
       if (!inside[i] || (ever && !ever[i])) {
@@ -170,7 +171,7 @@ function start() {
         continue;
       }
       const c = p.paint[i];
-      if (later.has(c)) continue;
+      if (later[c]) continue;
       care[i] = c === color ? 1 : -1;
     }
     return care;

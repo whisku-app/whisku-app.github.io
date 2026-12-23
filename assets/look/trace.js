@@ -146,19 +146,28 @@ export function colorMasks(paint, inside, growInto, w, h, grow, order = "spread"
 export const colorOrder = (paint, inside, w, order = "spread") => tally(paint, inside, w, order).colors;
 
 function tally(paint, inside, w, order) {
-  const counts = new Map(), box = new Map();
-  for (let i = 0; i < paint.length; i++) {
-    const c = paint[i];
-    if (!c || !inside[i]) continue;
-    counts.set(c, (counts.get(c) || 0) + 1);
-    const x = i % w, y = (i / w) | 0, b = box.get(c);
-    if (b) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); }
-    else box.set(c, [x, y, x, y]);
+  // Per color number (small integers): its pixel count and box, in plain arrays (a Map per pixel is slow).
+  let size = 64, counts = new Int32Array(size), bx0 = new Int32Array(size), by0 = new Int32Array(size), bx1 = new Int32Array(size), by1 = new Int32Array(size);
+  const grow = (c) => {
+    const m = Math.max(c + 1, size * 2), more = (a) => { const b = new Int32Array(m); b.set(a); return b; };
+    counts = more(counts); bx0 = more(bx0); by0 = more(by0); bx1 = more(bx1); by1 = more(by1); size = m;
+  };
+  const found = [];
+  for (let y = 0, i = 0, h = paint.length / w; y < h; y++) {
+    for (let x = 0; x < w; x++, i++) {
+      const c = paint[i];
+      if (!c || !inside[i]) continue;
+      if (c >= size) grow(c);
+      if (counts[c]++ === 0) { bx0[c] = bx1[c] = x; by0[c] = by1[c] = y; found.push(c); continue; }
+      if (x < bx0[c]) bx0[c] = x; else if (x > bx1[c]) bx1[c] = x;
+      by1[c] = y;   // rows come in order: the first one seen is the top, the last the bottom
+    }
   }
-  const spread = (c) => { const b = box.get(c); return (b[2] - b[0] + 1) * (b[3] - b[1] + 1); };
-  const colors = [...counts.keys()].sort(order === "spread"
-    ? (a, b) => spread(b) - spread(a) || counts.get(b) - counts.get(a) || a - b
-    : (a, b) => counts.get(b) - counts.get(a) || a - b);
+  const box = new Map(found.map((c) => [c, [bx0[c], by0[c], bx1[c], by1[c]]]));
+  const spread = (c) => (bx1[c] - bx0[c] + 1) * (by1[c] - by0[c] + 1);
+  const colors = found.sort(order === "spread"
+    ? (a, b) => spread(b) - spread(a) || counts[b] - counts[a] || a - b
+    : (a, b) => counts[b] - counts[a] || a - b);
   return { colors, box };
 }
 
@@ -236,14 +245,23 @@ export function awareSimplify(ring, tolerance, mask, care, w, h) {
     for (let t = absolute(a), end = absolute(b); t <= end; t++) poly.push(ring[t % n]);
     let y0 = Infinity, y1 = -Infinity;
     for (const [, y] of poly) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    const xs = [];
-    for (let row = Math.max(0, Math.floor(y0)); row < Math.min(h, Math.ceil(y1)); row++) {
-      const yc = row + 0.5;
-      xs.length = 0;
-      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-        const [px, py] = poly[i], [qx, qy] = poly[j];
-        if ((py > yc) !== (qy > yc)) xs.push(px + ((yc - py) * (qx - px)) / (qy - py));
+    const r0 = Math.max(0, Math.floor(y0)), r1 = Math.min(h, Math.ceil(y1));
+    if (r1 <= r0) return true;
+    // Where each edge crosses each row's middle, found edge by edge (most edges are one pixel long and cross one row).
+    const cross = new Array(r1 - r0);
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [px, py] = poly[i], [qx, qy] = poly[j];
+      if (py === qy) continue;
+      // Rows whose middle yc has (py > yc) !== (qy > yc), i.e. min ≤ yc < max.
+      const lo = Math.min(py, qy), hi = Math.max(py, qy);
+      for (let row = Math.max(r0, Math.ceil(lo - 0.5)); row < r1 && row + 0.5 < hi; row++) {
+        const yc = row + 0.5;
+        (cross[row - r0] ||= []).push(px + ((yc - py) * (qx - px)) / (qy - py));
       }
+    }
+    for (let row = r0; row < r1; row++) {
+      const yc = row + 0.5, xs = cross[row - r0];
+      if (!xs) continue;
       xs.sort((u, v) => u - v);
       for (let k = 0; k + 1 < xs.length; k += 2) {
         for (let col = Math.max(0, Math.ceil(xs[k] - 0.5)); col + 0.5 < xs[k + 1] && col < w; col++) {
