@@ -87,7 +87,7 @@ html[lang="es"] .look-float-tag { top: calc(14% - 34px); letter-spacing: 0; padd
 .look-map { padding: 12px 14px 12px; color: #161618; }
 .look-map-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin-bottom: 4px; }
 .look-map-head h2 { margin: 0; font-size: 17px; line-height: 1.3; }
-.look-map canvas { display: block; width: 100%; aspect-ratio: 166 / 93; touch-action: none; cursor: none; }   /* no frame: the map's own shape is what shows */
+.look-map canvas { display: block; width: 100%; aspect-ratio: 1 / 1; touch-action: none; cursor: none; }   /* no frame: the map's own shape is what shows */
 .look-map-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin-top: 8px; font-size: 12.5px; color: #5c5f66; }
 .look-map-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .look-map-key { flex: none; display: inline-block; width: 18px; height: 12px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2); }
