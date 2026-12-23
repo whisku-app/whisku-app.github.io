@@ -153,7 +153,6 @@ html[lang="es"] .look-float-tag { top: 8%; }   /* "Vista previa" is longer: a li
 .look-status { position: absolute; top: 6px; left: 210px; right: 12px; z-index: 2; padding: 7px 9px; border-radius: 10px; background: rgba(255, 255, 255, 0.92); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); font-size: 12px; line-height: 1.35; color: #6e6e73; pointer-events: none; }
 .look-status[hidden] { display: none; }
 .look-status.below { position: static; margin: 2px 12px 12px; }   /* a narrow sheet: under it, across it (editor.js) */
-.look-status .many { color: #8a6d00; font-weight: 600; }
 .look-status .over { color: #c0392b; font-weight: 600; }
 .look-message { font-size: 14px; color: var(--muted); }
 .look-message.error { color: #c0392b; white-space: pre-line; }

@@ -601,23 +601,18 @@ function start() {
     if (!dirty.has(name) && original[name]) { const summary = partSummary(name, original[name]); return { summary, over: !summary.fits }; }
     return traced[name] || { summary: partSummary(name, []), over: false };
   }
-  // The part under the pointer: its colors and points beside the head buttons, and a note floating over the sheet when
-  // it's too full or has many colors.
+  // The part under the pointer: its budgets at the top left of the sheet, and a note beside them when it's over one.
   function updateStatus() {
     const count = $("look-count"), el = $("look-status");
     el.textContent = "";
     if (focus) shownPart = focus;
-    const name = shownPart, { summary, over } = summaryOf(name), colors = parts[name].counts.size;
+    const name = shownPart, { summary, over } = summaryOf(name);
     count.replaceChildren(...budgetRows(name, summary));
     // Going over a budget never stops anything: a note says the cat may stutter (the apps load the look anyway).
     if (over) {
       const o = document.createElement("span");
       o.className = "over"; o.textContent = fill(T.overBudget, { part: partName(name) });
       el.append(o);
-    } else if (colors > PART_INFO[name].suggestedShapes) {   // no limit, but each color costs a little drawing time
-      const note = document.createElement("span");
-      note.className = "many"; note.textContent = T.manyColors;
-      el.append(note);
     }
     el.hidden = !el.childNodes.length;
     placeNote();

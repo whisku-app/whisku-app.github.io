@@ -306,7 +306,6 @@
   "lookjs.budgetPoints": "點數",
   "lookjs.budgetOutline": "輪廓",
   "lookjs.overBudget": "{part}超出了預算：貓咪動起來可能會卡頓。仍然可以下載。",
-  "lookjs.manyColors": "顏色太多會多消耗一點 CPU 和電量。",
   "lookjs.saved": "已下載 {file}。現在到 Whisku 裡加入：設定 › 貓咪 › 匯入…",
   "lookjs.openFailed": "這個檔案無法開啟：",
   "lookjs.openReplace": "要開啟這個檔案嗎？你現在畫的會被取代。",

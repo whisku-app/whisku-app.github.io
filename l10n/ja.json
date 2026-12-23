@@ -306,7 +306,6 @@
   "lookjs.budgetPoints": "ポイント",
   "lookjs.budgetOutline": "輪郭",
   "lookjs.overBudget": "{part}が予算を超えています。猫の動きがカクつくことがあります。ダウンロードはできます。",
-  "lookjs.manyColors": "色が多すぎると、CPU とバッテリーの消費が少し増えます。",
   "lookjs.saved": "{file} をダウンロードしました。次は Whisku で追加します：設定 › 猫 › 読み込む…",
   "lookjs.openFailed": "このファイルは開けません：",
   "lookjs.openReplace": "このファイルを開きますか？今の塗りは置き換えられます。",
