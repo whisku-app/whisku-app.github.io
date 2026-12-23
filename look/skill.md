@@ -25,7 +25,7 @@ If the user sends back problems from Whisku or the website, fix exactly those an
    color: the look is that fur with paint on top. For a cat of several colors, make the one that covers most of the
    body the fur, and paint the others. Other bases: `"siamese"` (cream with dark points, for pointed cats),
    `"blank"` (white with a gray outline), `"shorthair"` and `"orangeWhite"` (Whisku's own tabby coats; their pattern
-   comes first and counts toward the limits).
+   comes first, under your paint).
 2. **Set the colors** (`colors`): `fur` (main color), `eyes`; if you like, `nose`, `mouth`, `whiskers`, `pads`,
    `outline` (the leg lines) and `bodyOutline` (a line round the cat, for a light cat on a light screen). On the
    black base, colors you don't set stay the black cat's: light gray leg lines and whiskers, brown pads, no nose or
@@ -87,7 +87,7 @@ That's a black cat with a white muzzle, chest, front socks (both sides of each p
 | `tail` | from its base to the very tip | from its upper edge to its lower edge | a white tip: u 86–115, v −10–110; rings: thin bands across, like u 48–53 |
 
 A part all in one color: use a rectangle round its whole grid, `"smooth": false, "points": [[0,0],[100,0],[100,100],[0,100]]`
-(on the head, a leg or the tail it's drawn as the part's own outline and costs very little). For a leg in another
+(on the head, a leg or the tail it's drawn as the part's own outline). For a leg in another
 color with a white sock, paint the whole leg and then the sock on top of it, from u 74 on.
 
 ## Shapes
@@ -101,28 +101,6 @@ color with a white sock, paint the whole leg and then the sock on top of it, fro
 - `smooth` (default `true`): smooth curves through all the shape's rings. `false` keeps straight edges.
 - Shapes are drawn in order: later ones cover earlier ones.
 
-## Budgets (a part over its budget still loads, but the cat may stutter when it moves: stay within)
-
-| Part | Points | Outline |
-|---|---|---|
-| `head` | 1000 | 750 |
-| `belly`, `back` | 500 | 500 |
-| `leftEar`, `rightEar` | 150 | 200 |
-| legs and `tail` | 150 | 200 |
-
-- **Points: a fill counts only its corners** (the points you write, holes too; smooth or not). A line counts one point
-  per 5 cat units of its length (rounded up, at least 1), 6 times (12 times on the head). **Each shape counts 7 more**
-  (15 more on the head).
-- **Outline:** every edge of every shape (fills and lines) counts one piece per 5 cat units of its length (on the head,
-  its length on the head), at least 1. Long, zigzag or comb-like outlines use it up fastest. Each part's whole 0–100
-  grid is this big in cat units: head 166 × 93, belly and back 104 × 76, an ear 28 × 45, a leg 60 × 16, the tail
-  70 × 11. Edges are counted as written (before anything is cut off at the outline).
-- Shapes may cover each other freely: how much a part paints doesn't count.
-- To stay under: one shape per color (other islands of that color in `holes`), fills instead of lines, about 6–15
-  points per patch, and the whole-grid rectangle for a part in one color (it counts 4 + 7, and 4 + 15 on the head).
-- More than 6 shapes on the head, belly or back (3 on an ear, leg or the tail) still loads, with a note: it can use a
-  little more CPU. The fur doesn't count.
-
 ## Checking (if you can run commands: Claude Code, Codex)
 
 Whisku can check a look and draw it:
@@ -130,10 +108,11 @@ Whisku can check a look and draw it:
 - macOS: `/Applications/Whisku.app/Contents/MacOS/Whisku --look-check Mochi.whiskulook`
 - Windows: `Whisku.exe --look-check Mochi.whiskulook`
 
-It prints `OK` with each part's points, or every problem. `--look-preview Mochi.whiskulook preview.png` draws the cat
-in eight poses: look at the picture and fix what you see. Then save the file in the looks folder, so it shows up in
-Settings › Cat: `~/Library/Application Support/Whisku/Looks/` (macOS) or `%APPDATA%\Whisku\Looks\` (Windows).
+It prints `OK`, or every problem (a warning that a part is over its points or outline can be ignored).
+`--look-preview Mochi.whiskulook preview.png` draws the cat in eight poses: look at the picture and fix what you see.
+Then save the file in the looks folder, so it shows up in Settings › Cat: `~/Library/Application Support/Whisku/Looks/`
+(macOS) or `%APPDATA%\Whisku\Looks\` (Windows).
 
 Keep this skill for next time (in Claude Code: save it as `~/.claude/skills/whisku-look/SKILL.md`).
 
-The full format, with the exact counting: https://github.com/whisku-app/whisku/blob/main/docs/look-format.md
+The full format: https://github.com/whisku-app/whisku/blob/main/docs/look-format.md
