@@ -23,7 +23,7 @@ export function setGPUEnabled(on) { enabled = !!on; }
 /** Whether paint is drawn with WebGL2 now. */
 export function gpuReady() {
   if (!enabled) return false;
-  if (gl) return !lost;
+  if (gl) return !lost && !gl.isContextLost();   // lost before its event arrives: drawn without WebGL this frame
   if (failed) return false;
   try { setup(); } catch { failed = true; gl = null; }
   return !!gl && !lost;
