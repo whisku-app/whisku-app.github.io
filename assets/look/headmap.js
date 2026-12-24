@@ -1,12 +1,13 @@
 // The head map: the head's paint laid out flat, as the file keeps it (its face map, HEAD_MAP: 160 × 160 cat points, a
 // disk centred on the face that wraps round to the sides, the top and under the chin), painted on directly. What the
-// sheet's head shows at its turn now is inside a blue line, the rest under a light veil; what no turn ever shows isn't
-// on the map at all (cut out; nothing can be painted there). Faint face guides (eyes, nose, mouth, whiskers, where the resting cat has them) show where the face is.
+// sheet's head shows at its turn now is inside a blue line, the rest under a light veil; what no turn of the ball
+// reaches isn't on the map at all (cut out; nothing can be painted there). The thin rim of that which the cat still
+// shows when it tilts its head gets the paint next to it (`withRim`). Faint face guides (eyes, nose, mouth, whiskers, where the resting cat has them) show where the face is.
 // The pictures are kept at the head paint's own detail (RES pixels a point) and drawn scaled.
 
 import { HEAD_BALL, headBallPoint } from "../cat/lookfile.js";
 import { drawCatLayer } from "../cat/renderer.js";
-import { RES, HEAD_MAP, BOUNDS } from "./sheet.js";
+import { RES, HEAD_MAP, BOUNDS, fillBand, recount } from "./sheet.js";
 import { CatView } from "./view.js";
 
 const SRC = 6;           // the resting cat's head, drawn at this many pixels a point to take the guides from
@@ -14,9 +15,10 @@ const GUIDE_FACING = 0.45, BASE_FACING = 0.15;   // how squarely the ball must f
 // Every turn the head can make (the ball's whole range, in steps): a map point seen in none of them never shows.
 const TURNS = [-1, -0.5, 0, 0.5, 1].flatMap((hy) => [-1, -0.5, 0, 0.5, 1].map((hp) => [hy, hp]));
 // The app also tilts the head and lifts it a little (petting, grumpy), which the turns above leave out: at the edge of
-// what they show, a sliver more shows on the cat. So "seen" reaches this many points further. The review agent mapped
-// what the Mac shows in 208 poses (a dot every 2.5 grid units): about 1 point past the turns'. 2.5 also covers spots
-// between those dots and faintly drawn rim pixels: it errs only toward calling a never-shown spot seen.
+// what they show, a sliver more shows on the cat. So "seen" reaches this many points further: the rim, which no turn of
+// the ball reaches, so it takes the paint next to it. The review agent mapped what the Mac showed in 208 poses on the
+// head's earlier layout: about 1 point past the turns'. On the face map, simulated tilts reach up to 2.5 (an outside
+// review, 12-24). A wider rim costs nothing: it only carries the edge's paint further.
 const SEEN_MARGIN = 2.5;
 // The veil: half a gray-blue, so it shows on white fur and black fur alike (look.css .look-map-key matches it).
 const VEIL = [154, 166, 180, 128];
@@ -29,11 +31,13 @@ export class HeadMap {
     this.baseLayer = layer();    // the base cat's head: its fur (and the Siamese's mask), under the paint
     this.guideLayer = layer();   // the face guides, over the paint
     this.turnLayer = layer();    // the veil over what this turn doesn't show, and the blue line round what it does
-    this.neverMask = layer();    // opaque where no turn shows the map
-    this.hatch = document.createElement("canvas");   // what no turn shows, cut out of the map, at the canvas's own size
+    this.neverMask = layer();    // opaque where no turn of the ball reaches the map
+    this.hatch = document.createElement("canvas");   // what no turn reaches, cut out of the map, at the canvas's own size
     this.seen = new Uint8Array(p.w * p.h);
-    this.ever = null;            // where some turn shows the map (worked out a little after the page starts)
-    this.ready = new Promise((resolve) => { this.resolveReady = resolve; });   // once `ever` is known
+    // Worked out a little after the page starts: `reach`, what some turn of the ball shows (where paint can go), and
+    // `ever`, what the cat may show (`reach` and the rim past it).
+    this.reach = null; this.ever = null; this.rim = null;
+    this.ready = new Promise((resolve) => { this.resolveReady = resolve; });   // once they're known
     this.pointer = null;         // the brush on the map (map point)
     this.spot = null;            // the brush on the sheet's head, as a map point
     this.baseDirty = true; this.turnDirty = true;
@@ -83,18 +87,30 @@ export class HeadMap {
 
   /** Every turn, one at a time between frames (a view of its own, so the sheet's isn't turned). */
   findEverSeen() {
-    const p = this.parts.head, own = new CatView(this.parts), ever = new Uint8Array(p.w * p.h), one = new Uint8Array(p.w * p.h);
+    const p = this.parts.head, w = p.w, own = new CatView(this.parts), reach = new Uint8Array(w * p.h), one = new Uint8Array(w * p.h);
     let k = 0;
     const next = () => {
       const [hy, hp] = TURNS[k++];
       own.set(hy, hp);
       this.seenAt(own, one);
-      for (let i = 0; i < ever.length; i++) ever[i] |= one[i];
+      for (let i = 0; i < reach.length; i++) reach[i] |= one[i];
       if (k < TURNS.length) { setTimeout(next, 0); return; }
-      grow(ever, p.w, p.h, Math.round(SEEN_MARGIN * RES));
-      this.ever = ever;
-      const ctx = this.neverMask.getContext("2d"), img = ctx.createImageData(p.w, p.h);
-      for (let i = 0; i < ever.length; i++) if (p.inside[i] && !ever[i]) img.data[4 * i + 3] = 255;
+      // A mirror image of itself (the head's drawing isn't quite, by a pixel here and there), so Mirror always paints
+      // both sides: a spot is in reach when it or its mirror spot is.
+      for (let i = 0; i < reach.length; i++) { const m = i - (i % w) + (w - 1 - (i % w)); if (reach[m]) reach[i] = 1; }
+      const ever = reach.slice();
+      grow(ever, w, p.h, Math.round(SEEN_MARGIN * RES));
+      this.reach = reach; this.ever = ever;
+      // The rim: shown by the cat, out of the ball's reach. Filled from the reached pixels next to it (sheet.js fillBand).
+      const rim = ever.map((v, i) => (v && p.inside[i] && !reach[i] ? 1 : 0)), edge = [];
+      for (let i = 0; i < rim.length; i++) {
+        if (!reach[i]) continue;
+        const x = i % w;
+        if ((x > 0 && rim[i - 1]) || (x < w - 1 && rim[i + 1]) || (i >= w && rim[i - w]) || (i + w < rim.length && rim[i + w])) edge.push(i);
+      }
+      this.rim = { band: rim, bandEdge: Int32Array.from(edge), w, inside: reach, paint: null };
+      const ctx = this.neverMask.getContext("2d"), img = ctx.createImageData(w, p.h);
+      for (let i = 0; i < reach.length; i++) if (p.inside[i] && !reach[i]) img.data[4 * i + 3] = 255;
       ctx.putImageData(img, 0, 0);
       this.makeHatch(); this.turnDirty = true;
       if (this.onReady) this.onReady();
@@ -103,7 +119,20 @@ export class HeadMap {
     next();
   }
 
-  /** Opaque only where no turn shows the map: cut out of the map when it's drawn, so that part isn't there at all. */
+  /** The head as it's traced and saved: a stand-in for `part` whose paint has the rim filled from the paint next to it,
+   *  so paint that reaches the edge goes on into what the tilting cat shows, and bare fur stays bare. A copy: the part's
+   *  own paint, which undo and the saved draft keep, isn't changed, and paint in the rim (a coat's pattern, or older
+   *  paint) gives way to the copy. Before the rim is known, `part` itself. */
+  withRim(part) {
+    if (!this.rim) return part;
+    const traced = Object.create(part);
+    traced.paint = part.paint.slice();
+    this.rim.paint = traced.paint; fillBand(this.rim); this.rim.paint = null;
+    recount(traced);
+    return traced;
+  }
+
+  /** Opaque only where no turn reaches the map: cut out of the map when it's drawn, so that part isn't there at all. */
   makeHatch() {
     const c = this.hatch, w = this.canvas.width, h = this.canvas.height;
     c.width = w; c.height = h;
@@ -254,15 +283,15 @@ function grow(mask, w, h, r) {
 }
 
 /** Paints a round dab of `color` (0 erases) on the head's map at map point (x, y), and with `mirror` the same pixels on
- *  the other side of the face (as the sheet's Mirror does on the head); not where `ever` says no turn shows the map.
+ *  the other side of the face (as the sheet's Mirror does on the head); not where `reach` says no turn reaches the map.
  *  Returns whether any pixel changed. */
-export function dabMap(p, x, y, radius, color, mirror, ever = null) {
+export function dabMap(p, x, y, radius, color, mirror, reach = null) {
   const bx = (x - p.box.x) * RES, by = (y - p.box.y) * RES, r = radius * RES;
   const x0 = Math.max(0, Math.floor(bx - r)), x1 = Math.min(p.w - 1, Math.ceil(bx + r));
   const y0 = Math.max(0, Math.floor(by - r)), y1 = Math.min(p.h - 1, Math.ceil(by + r));
   let changed = false;
   const set = (i) => {
-    if (!p.inside[i] || (ever && !ever[i]) || p.paint[i] === color) return;   // (no paint where no turn shows it)
+    if (!p.inside[i] || (reach && !reach[i]) || p.paint[i] === color) return;   // (no paint where no turn reaches)
     const old = p.paint[i];
     if (old) { const n = p.counts.get(old) - 1; if (n) p.counts.set(old, n); else p.counts.delete(old); }
     if (color) p.counts.set(color, (p.counts.get(color) || 0) + 1);

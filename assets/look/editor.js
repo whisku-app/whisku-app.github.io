@@ -114,6 +114,7 @@ function start() {
   // hole), or the color with the most paint first; each with straighter and straighter edges.
   function tracePart(p) {
     if (!p.counts.size) return { shapes: [], summary: partSummary(p.name, []) };
+    if (p === parts.head && headMap) p = headMap.withRim(p);   // the rim the tilting cat shows, from the paint next to it
     let best = null, tried = "";
     for (const order of ["spread", "amount"]) {
       // Often both orders put the colors the same way round, and then give the same masks: tried once.
@@ -603,7 +604,7 @@ function start() {
   function paintMapAt(x, y) {
     const p = parts.head, color = state.tool === "eraser" ? 0 : state.color;
     if (!stroke.before.has("head")) stroke.before.set("head", p.paint.slice());
-    if (!dabMap(p, x, y, state.size / 2, color, state.mirror, headMap.ever)) return;
+    if (!dabMap(p, x, y, state.size / 2, color, state.mirror, headMap.reach)) return;
     dirty.add("head"); stroke.changed.add("head"); stale.add("head");
     headDirty = true; traceSoon(["head"]); drawSoon();
   }
