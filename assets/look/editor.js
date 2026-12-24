@@ -58,7 +58,7 @@ function start() {
   let original = {};    // part → shapes from an opened file, used until that part is painted on
   let hidden = {};      // HIDDEN parts from an opened file
   let dirty = new Set();
-  let traced = {};      // part → { shapes, summary, over }
+  let traced = {};      // part → { shapes, summary }
   let undo = [], redo = [];
   let focus = null, pointer = null, stroke = null;
   let retraceHead = false;   // what no turn shows became known during a stroke: the head is traced again when it ends
@@ -113,7 +113,7 @@ function start() {
   // Tried in turn until the part fits: the widest-spread color drawn first (a patch inside another color then needs no
   // hole), or the color with the most paint first; each with straighter and straighter edges.
   function tracePart(p) {
-    if (!p.counts.size) return { shapes: [], summary: partSummary(p.name, []), over: false };
+    if (!p.counts.size) return { shapes: [], summary: partSummary(p.name, []) };
     let best = null, tried = "";
     for (const order of ["spread", "amount"]) {
       // Often both orders put the colors the same way round, and then give the same masks: tried once.
@@ -146,7 +146,7 @@ function start() {
           if (list.length) shapes.push({ fill: toColor(palette[color]), smooth: false, points: list[0], holes: list.slice(1) });
         }
         const summary = partSummary(p.name, shapes);
-        const result = { shapes, summary, over: !summary.fits };
+        const result = { shapes, summary };
         if (summary.fits) return result;
         if (!best || overBy(result.summary) < overBy(best.summary)) best = result;
       }
