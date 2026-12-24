@@ -201,22 +201,15 @@ function start() {
     }
     return out.length >= 3 && doubleArea(out) > 0 ? out : null;
   }
-  let traceTimer = 0;
   const pendingTrace = new Set();
-  // While painting, the live cat catches up a few times a second; at the end of a stroke, at once.
+  // Tracing is the slow step (a big head takes tens of milliseconds), so a stroke only paints the sheet and the map: the
+  // parts it changed are traced when it ends (`now`), and the live cat catches up then.
   function traceSoon(names, now = false) {
     for (const n of names) pendingTrace.add(n);
-    // A part already over its limit is traced again only when the stroke ends (tracing it is the slow case).
-    const run = () => {
-      clearTimeout(traceTimer); traceTimer = 0;
-      freshen();
-      for (const n of [...pendingTrace]) {
-        if (!now && stroke && traced[n] && traced[n].over) continue;
-        traced[n] = tracePart(parts[n]); pendingTrace.delete(n);
-      }
-      changed();
-    };
-    if (now) run(); else if (!traceTimer) traceTimer = setTimeout(run, 140);
+    if (!now) return;
+    freshen();
+    for (const n of [...pendingTrace]) { traced[n] = tracePart(parts[n]); pendingTrace.delete(n); }
+    changed();
   }
 
   // ---- The sheet ----
@@ -226,10 +219,83 @@ function start() {
     sheet.width = Math.max(1, Math.round(rect.width * dpr));
     sheet.height = Math.max(1, Math.round((rect.width * dpr * BOUNDS.h) / BOUNDS.w));
     k = sheet.width / BOUNDS.w;
-    renderBase(); draw();
+    updateCursors(); renderBase(); draw();
   }
   const place = (ctx) => ctx.setTransform(k, 0, 0, k, -BOUNDS.x * k, -BOUNDS.y * k);
   const css = (c, a) => `rgba(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)},${a === undefined ? c[3] : a})`;
+
+  // ---- The brush rings ----
+  // The brush is the system's own pointer, a ring the brush's size, so it never trails the mouse. A see-through canvas
+  // over the sheet and one over the head map show the rest: where Mirror paints too, and the same spot on the other
+  // canvas. Moving the pointer redraws only these, never the cat under them.
+  function ringLayer(canvas) {
+    const layer = document.createElement("canvas");
+    layer.className = "look-rings"; layer.setAttribute("aria-hidden", "true");
+    canvas.after(layer);
+    return layer;
+  }
+  const sheetRings = ringLayer(sheet), mapRings = headMap ? ringLayer(headMap.canvas) : null;
+  let sheetCursor = false, mapCursor = false;   // whether the system draws the brush (else its ring layer does)
+  // A picture pointer `d` CSS pixels across, drawn at the screen's own detail; its hot spot (CSS pixels) is the middle.
+  // Browsers refuse a picture pointer over 128 pixels (taken here as screen pixels, the stricter reading): a bigger brush
+  // gets none (null), and its ring layer draws the brush instead.
+  const cursorCache = new Map();
+  const imageSet = ["image-set", "-webkit-image-set"].find((f) => window.CSS && CSS.supports("cursor", `${f}(url("a.png") 2x) 1 1, auto`));
+  function brushCursor(d) {
+    const dpr = imageSet ? window.devicePixelRatio || 1 : 1, half = Math.ceil(d / 2 + 4), side = 2 * half, px = Math.ceil(side * dpr);
+    if (px > 128) return null;
+    const key = `${d.toFixed(2)}|${px}`;
+    if (cursorCache.has(key)) return cursorCache.get(key);
+    const c = document.createElement("canvas");
+    c.width = c.height = px;
+    const g = c.getContext("2d");
+    g.scale(px / side, px / side);
+    const r = Math.max(1, d / 2);
+    g.lineWidth = 1.4;
+    g.strokeStyle = "rgba(22,22,24,0.9)"; g.beginPath(); g.arc(half, half, r, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = "rgba(255,255,255,0.9)"; g.beginPath(); g.arc(half, half, r + 1.4, 0, Math.PI * 2); g.stroke();
+    const url = `url("${c.toDataURL()}")`;
+    const value = `${imageSet ? `${imageSet}(${url} ${px / side}x)` : url} ${half} ${half}, crosshair`;
+    cursorCache.set(key, value);
+    return value;
+  }
+  // The brush's width in CSS pixels on each canvas: cat points on the sheet, map points on the map.
+  function updateCursors() {
+    const set = (canvas, perPoint) => {
+      const value = perPoint ? brushCursor(state.size * perPoint) : null;
+      canvas.style.cursor = value || "none";
+      return !!value;
+    };
+    sheetCursor = set(sheet, sheet.getBoundingClientRect().width / BOUNDS.w);
+    if (headMap) mapCursor = set(headMap.canvas, headMap.canvas.getBoundingClientRect().width / HEAD_MAP.w);
+  }
+  function drawRings() {
+    const g = sheetRings.getContext("2d");
+    if (sheetRings.width !== sheet.width || sheetRings.height !== sheet.height) { sheetRings.width = sheet.width; sheetRings.height = sheet.height; }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, sheetRings.width, sheetRings.height);
+    place(g);
+    const r = state.size / 2, ring = (pt, dashed) => {
+      g.setLineDash(dashed ? [1.5, 1.5] : []); g.lineWidth = 0.6;
+      g.strokeStyle = "rgba(22,22,24,0.9)"; g.beginPath(); g.arc(pt.x, pt.y, r, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = "rgba(255,255,255,0.9)"; g.beginPath(); g.arc(pt.x, pt.y, r + 0.6, 0, Math.PI * 2); g.stroke();
+      g.setLineDash([]);
+    };
+    // The brush (when the system doesn't draw it), and where Mirror paints too.
+    if (pointer) {
+      if (!sheetCursor) ring(pointer, false);
+      const m = state.mirror && mirrorPoint(pointer.x, pointer.y);
+      if (m && Math.hypot(m.x - pointer.x, m.y - pointer.y) > r * 0.5) {
+        g.setLineDash([1.5, 1.5]); g.lineWidth = 0.6; g.strokeStyle = "rgba(22,22,24,0.6)";
+        g.beginPath(); g.arc(m.x, m.y, r, 0, Math.PI * 2); g.stroke();
+        g.setLineDash([]);
+      }
+    }
+    // The brush on the head map: the same spot on the sheet's head, dashed, when this turn shows it.
+    const spot = headMap && headMap.pointer && view.headPoint(...HeadMap.grid(headMap.pointer));
+    if (spot && view.inCat(spot.x, spot.y)) ring(spot, true);
+    if (headMap) headMap.drawRings(mapRings, state.size, state.mirror, !mapCursor);
+  }
 
   // The base cat under the paint, as the sheet shows it (head turned): its ears behind, its body (with the head), and
   // the legs and tail in their own colors. The parts are apart: the head LIFT higher, the ears higher again, and the body below cut
@@ -410,31 +476,8 @@ function start() {
       else { parts[name].clip(ctx); ctx.stroke(parts[name].outline); }
       ctx.restore();
     }
-    // The brush, and where Mirror paints too.
-    if (pointer) {
-      const r = state.size / 2;
-      ctx.lineWidth = 0.6;
-      ctx.strokeStyle = "rgba(22,22,24,0.9)";
-      ctx.beginPath(); ctx.arc(pointer.x, pointer.y, r, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = "rgba(255,255,255,0.9)";
-      ctx.beginPath(); ctx.arc(pointer.x, pointer.y, r + 0.6, 0, Math.PI * 2); ctx.stroke();
-      const m = state.mirror && mirrorPoint(pointer.x, pointer.y);
-      if (m && Math.hypot(m.x - pointer.x, m.y - pointer.y) > r * 0.5) {
-        ctx.setLineDash([1.5, 1.5]); ctx.strokeStyle = "rgba(22,22,24,0.6)";
-        ctx.beginPath(); ctx.arc(m.x, m.y, r, 0, Math.PI * 2); ctx.stroke();
-        ctx.setLineDash([]);
-      }
-    }
-    // The brush on the head map: the same spot on the sheet's head, dashed, when this turn shows it.
-    const spot = headMap && headMap.pointer && view.headPoint(...HeadMap.grid(headMap.pointer));
-    if (spot && view.inCat(spot.x, spot.y)) {
-      const r = state.size / 2;
-      ctx.setLineDash([1.5, 1.5]); ctx.lineWidth = 0.6;
-      ctx.strokeStyle = "rgba(22,22,24,0.9)"; ctx.beginPath(); ctx.arc(spot.x, spot.y, r, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.beginPath(); ctx.arc(spot.x, spot.y, r + 0.6, 0, Math.PI * 2); ctx.stroke();
-      ctx.setLineDash([]);
-    }
     if (headMap) drawMap();
+    drawRings();   // (the head may have turned under them)
   }
   // The map's base picture (its outline left out: on the map it would be a line across the head), then the map.
   function drawMap() {
@@ -442,7 +485,7 @@ function start() {
       const look = new LookPaint({ base: state.base, colors: { ...state.colors, bodyOutline: { r: 0, g: 0, b: 0, a: 0 } }, parts: {} });
       headMap.updateBase(COATS[state.base], look, legColors(COATS[state.base], colorsLook()).body);
     }
-    headMap.draw(state.size, state.mirror, !!drag || !!stroke);   // quicker while the ball is dragged or a stroke is painted
+    headMap.draw(!!drag || !!stroke);   // quicker while the ball is dragged or a stroke is painted
   }
 
   // Where the body's paint shows: below the middle of the head, inside the cat's outline as it is now (the part near
@@ -515,14 +558,14 @@ function start() {
     pointer = pt;
     if (headMap) { const g = view.pickHead(pt.x, pt.y); headMap.spot = g ? HeadMap.point(g[0], g[1]) : null; }
     const under = pickPart(pt.x, pt.y);
-    if (under && under.name !== focus) focus = under.name;
+    if (under && under.name !== focus) { focus = under.name; drawSoon(); }   // its outline moves to the new part
     if (stroke && e.pointerId === stroke.id) {
       const d = Math.hypot(pt.x - stroke.last.x, pt.y - stroke.last.y), step = Math.max(0.5, state.size / 4);
       for (let s = step; s < d; s += step) paintAt(stroke.last.x + ((pt.x - stroke.last.x) * s) / d, stroke.last.y + ((pt.y - stroke.last.y) * s) / d);
       paintAt(pt.x, pt.y);
       stroke.last = pt;
     }
-    drawSoon();
+    drawRings();   // (paint that changed is drawn at the next frame)
   });
   const endStroke = (e) => {
     if (!stroke || (e && e.pointerId !== stroke.id)) return;
@@ -541,12 +584,13 @@ function start() {
       redo = [];
       traceSoon(s.changed, true);
     }
+    drawSoon();   // (the map drawn sharp again)
     updateButtons();
   };
   sheet.addEventListener("pointerup", endStroke);
   sheet.addEventListener("pointercancel", endStroke);
   sheet.addEventListener("lostpointercapture", endStroke);
-  sheet.addEventListener("pointerleave", () => { pointer = null; if (headMap) headMap.spot = null; drawSoon(); });
+  sheet.addEventListener("pointerleave", () => { pointer = null; if (headMap) headMap.spot = null; drawRings(); });
 
   // On the head map: the brush paints the head's map itself (one stroke, one undo, as on the sheet).
   function paintMapAt(x, y) {
@@ -571,23 +615,23 @@ function start() {
     map.addEventListener("pointermove", (e) => {
       const pt = headMap.toMap(e);
       headMap.pointer = pt;
-      if (focus !== "head") focus = "head";
+      if (focus !== "head") { focus = "head"; drawSoon(); }
       if (stroke && e.pointerId === stroke.id) {
         const d = Math.hypot(pt.x - stroke.last.x, pt.y - stroke.last.y), step = Math.max(0.5, state.size / 4);
         for (let s = step; s < d; s += step) paintMapAt(stroke.last.x + ((pt.x - stroke.last.x) * s) / d, stroke.last.y + ((pt.y - stroke.last.y) * s) / d);
         paintMapAt(pt.x, pt.y);
         stroke.last = pt;
       }
-      drawSoon();
+      drawRings();
     });
     for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) map.addEventListener(type, endStroke);
-    map.addEventListener("pointerleave", () => { headMap.pointer = null; drawSoon(); });
+    map.addEventListener("pointerleave", () => { headMap.pointer = null; drawRings(); });
     // Once what no turn shows is known, an edited head is traced again (its edges may straighten across that part).
     headMap.onReady = () => {
       if (stroke) { retraceHead = true; drawSoon(); return; }
       if (dirty.has("head")) traceSoon(["head"], true); else drawSoon();
     };
-    new ResizeObserver(() => { headMap.resize(); drawSoon(); }).observe(map);
+    new ResizeObserver(() => { headMap.resize(); updateCursors(); drawSoon(); }).observe(map);
   }
 
   function applyHistory(entry, side, dirtySet) {
@@ -639,9 +683,9 @@ function start() {
     editor.querySelectorAll("[data-tool]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tool === tool)));
   }
   const size = $("look-size");
-  size.addEventListener("input", () => { state.size = Number(size.value); drawSoon(); });
+  size.addEventListener("input", () => { state.size = Number(size.value); updateCursors(); drawRings(); });
   const mirror = $("look-mirror");
-  mirror.addEventListener("change", () => { state.mirror = mirror.checked; drawSoon(); });
+  mirror.addEventListener("change", () => { state.mirror = mirror.checked; drawRings(); });
   $("look-undo").addEventListener("click", doUndo);
   $("look-redo").addEventListener("click", doRedo);
   $("look-reset").addEventListener("click", () => {

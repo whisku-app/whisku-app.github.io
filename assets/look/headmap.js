@@ -179,9 +179,8 @@ export class HeadMap {
     ctx.setTransform(k, 0, 0, k, -HEAD_MAP.x * k, -HEAD_MAP.y * k);
   }
 
-  /** Draws the map. `size`: the brush's width in cat points; `mirror`: show where Mirror paints too; `quick`: the head
-   *  is being turned by dragging (the veil at half the detail, so it keeps up). */
-  draw(size, mirror, quick = false) {
+  /** Draws the map. `quick`: the head is being turned by dragging (the veil at half the detail, so it keeps up). */
+  draw(quick = false) {
     const ctx = this.canvas.getContext("2d"), p = this.parts.head, M = HEAD_MAP, c = this.canvas;
     if (this.turnDirty) this.updateTurn(quick);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -204,8 +203,22 @@ export class HeadMap {
     ctx.globalCompositeOperation = "destination-out";
     ctx.drawImage(this.hatch, 0, 0);
     ctx.globalCompositeOperation = "source-over";
+    ctx.restore();
+  }
+
+  /** Draws the brush's rings on `layer`, a see-through canvas over the map: the brush (with `brush`: when the system
+   *  doesn't draw it as the pointer) and where Mirror paints too (`mirror`), or the spot the brush is over on the
+   *  sheet's head (dashed). `size`: the brush's width in map points. */
+  drawRings(layer, size, mirror, brush) {
+    const c = this.canvas, M = HEAD_MAP;
+    if (layer.width !== c.width || layer.height !== c.height) { layer.width = c.width; layer.height = c.height; }
+    const ctx = layer.getContext("2d");
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, c.width, c.height);
     this.placeLayer(ctx);
-    // The brush (and where Mirror paints too), or the spot the brush is over on the sheet's head (dashed).
+    ctx.save();
+    ctx.beginPath(); ctx.rect(M.x, M.y, M.w, M.h); ctx.clip();
+    const px = (this.dpr || 1) / (c.width / M.w);   // a CSS pixel, in map points
     const r = size / 2, ring = (pt, dashed) => {
       ctx.setLineDash(dashed ? [4 * px, 4 * px] : []);
       ctx.lineWidth = 1.4 * px; ctx.strokeStyle = "rgba(22,22,24,0.9)";
@@ -216,7 +229,7 @@ export class HeadMap {
     };
     for (const [pt, dashed] of [[this.pointer, false], [this.spot, true]]) {
       if (!pt) continue;
-      ring(pt, dashed);
+      if (dashed || brush) ring(pt, dashed);
       const m = { x: 2 * M.x + M.w - pt.x, y: pt.y };
       if (mirror && Math.abs(m.x - pt.x) > r * 0.5) ring(m, true);
     }
