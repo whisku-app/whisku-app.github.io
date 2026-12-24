@@ -330,44 +330,97 @@ export function refreshLayer(part, palette) {
 /** Paints a look's shapes for one part into its pixels (later shapes on top; fills even-odd, strokes by width).
  *  `colorOf(rgba)` gives the palette number for a color. A pixel holds one color, so a see-through color over paint
  *  already there gets `over(under, rgba)`: the two mixed, as the apps draw it (the Orange & white's stripes over its
- *  orange; the tracer puts the orange back under them). Over no paint it stays see-through: the cat's fur shows. */
+ *  orange; the tracer puts the orange back under them). Over no paint it stays see-through: the cat's fur shows.
+ *  Each shape only visits the pixels near it: a file may hold one line of tens of thousands of points. */
 export function rasterizeShapes(part, shapes, colorOf, over) {
   part.paint.fill(0);
-  for (const shape of shapes) {
+  const done = new Uint32Array(part.w * part.h);   // the last shape (its number + 1) that reached each pixel
+  shapes.forEach((shape, k) => {
     const rgba = shape.fill || shape.stroke, color = colorOf(rgba);
     const mixed = rgba.a < 255 && over ? new Map() : null;   // under → the mix, once each
     const paintOver = (under) => {
       if (!mixed.has(under)) mixed.set(under, over(under, rgba));
       return mixed.get(under);
     };
+    const paint = (i) => {   // once per pixel and shape, so a see-through color is mixed in once
+      if (done[i] === k + 1) return;
+      done[i] = k + 1;
+      if (part.inside[i]) part.paint[i] = mixed && part.paint[i] ? paintOver(part.paint[i]) : color;
+    };
     const rings = [shape.points, ...(shape.holes || [])].map((r) => r.map(([u, v]) => part.fromGrid(u, v)));
-    for (let py = 0; py < part.h; py++) {
-      for (let px = 0; px < part.w; px++) {
-        const i = py * part.w + px;
-        if (!part.inside[i]) continue;
-        const x = part.box.x + (px + 0.5) / RES, y = part.box.y + (py + 0.5) / RES;
-        let hit = false;
-        if (shape.fill) {
-          for (const ring of rings) {
-            for (let a = 0, b = ring.length - 1; a < ring.length; b = a++) {
-              const [ax, ay] = ring[a], [bx, by] = ring[b];
-              if ((ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) hit = !hit;
-            }
-          }
-        } else {
-          const half = shape.width / 2;
-          const ring = rings[0];
-          for (let a = 0; a + 1 < ring.length && !hit; a++) {
-            const [ax, ay] = ring[a], [bx, by] = ring[a + 1], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
-            const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0;
-            if ((ax + t * dx - x) ** 2 + (ay + t * dy - y) ** 2 <= half * half) hit = true;
-          }
-        }
-        if (hit) part.paint[i] = mixed && part.paint[i] ? paintOver(part.paint[i]) : color;
+    if (shape.fill) fillPixels(part, rings, paint);
+    else strokePixels(part, rings[0], shape.width / 2, paint, done, k + 1);
+  });
+  recount(part);
+}
+
+// A pixel's center in sheet points.
+const centerX = (part, px) => part.box.x + (px + 0.5) / RES;
+const centerY = (part, py) => part.box.y + (py + 0.5) / RES;
+
+/** Calls `paint(i)` for each pixel whose center is inside the rings (even-odd), one row at a time: a pixel is in when
+ *  an odd number of edges cross its row to its right. */
+function fillPixels(part, rings, paint) {
+  const { w, h } = part;
+  for (let py = 0; py < h; py++) {
+    const y = centerY(part, py), xs = [];
+    for (const ring of rings) {
+      for (let a = 0, b = ring.length - 1; a < ring.length; b = a++) {
+        const [ax, ay] = ring[a], [bx, by] = ring[b];
+        if ((ay > y) !== (by > y)) xs.push(((bx - ax) * (y - ay)) / (by - ay) + ax);
+      }
+    }
+    if (!xs.length) continue;
+    xs.sort((p, q) => p - q);
+    // The pixels from the j-th crossing to the next have n − j crossings to their right.
+    let from = 0;
+    for (let j = 0; j <= xs.length; j++) {
+      const to = j < xs.length ? firstPixelFrom(part, xs[j]) : w;
+      if ((xs.length - j) % 2) for (let px = from; px < to; px++) paint(py * w + px);
+      from = Math.max(from, to);
+    }
+  }
+}
+
+// The first pixel whose center is not left of `x` (0..w).
+function firstPixelFrom(part, x) {
+  let px = Math.min(part.w, Math.max(0, Math.ceil((x - part.box.x) * RES - 0.5)));
+  while (px > 0 && !(centerX(part, px - 1) < x)) px--;
+  while (px < part.w && centerX(part, px) < x) px++;
+  return px;
+}
+
+/** Calls `paint(i)` for each pixel whose center is within `half` of the line through `points`, one piece at a time,
+ *  testing only the rows the piece reaches and, in each row, the stretch of the piece that comes within `half` of it.
+ *  Pixels already painted by this shape (`done[i] === mark`) are skipped. */
+function strokePixels(part, points, half, paint, done, mark) {
+  const { w, h } = part, slack = 1 / RES;   // one pixel more each way, against rounding
+  const rowOf = (y) => (y - part.box.y) * RES - 0.5, colOf = (x) => (x - part.box.x) * RES - 0.5;
+  for (let a = 0; a + 1 < points.length; a++) {
+    const [ax, ay] = points[a], [bx, by] = points[a + 1], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+    const top = Math.max(0, Math.floor(rowOf(Math.min(ay, by) - half - slack)));
+    const bottom = Math.min(h - 1, Math.ceil(rowOf(Math.max(ay, by) + half + slack)));
+    for (let py = top; py <= bottom; py++) {
+      const y = centerY(part, py);
+      // The part of the piece within `half` of this row, as a range of x.
+      let t0 = 0, t1 = 1;
+      if (dy) {
+        const s0 = (y - half - slack - ay) / dy, s1 = (y + half + slack - ay) / dy;
+        t0 = Math.max(0, Math.min(s0, s1)); t1 = Math.min(1, Math.max(s0, s1));
+        if (t0 > t1) continue;
+      } else if (Math.abs(ay - y) > half + slack) continue;
+      const x0 = ax + t0 * dx, x1 = ax + t1 * dx;
+      const left = Math.max(0, Math.floor(colOf(Math.min(x0, x1) - half - slack)));
+      const right = Math.min(w - 1, Math.ceil(colOf(Math.max(x0, x1) + half + slack)));
+      for (let px = left; px <= right; px++) {
+        const i = py * w + px;
+        if (done[i] === mark) continue;
+        const x = centerX(part, px);
+        const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0;
+        if ((ax + t * dx - x) ** 2 + (ay + t * dy - y) ** 2 <= half * half) paint(i);
       }
     }
   }
-  recount(part);
 }
 
 export { GROW };
