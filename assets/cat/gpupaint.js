@@ -227,13 +227,18 @@ const cssColor = (c) => `rgb(${c.r},${c.g},${c.b})`;   // paint is solid
  *  the step (a·dx + b·dy, c·dy) (the lower-triangular factor of the map's metric, from the ball points half a unit
  *  away). Kept above 0.05 so a step past `reach` (where the map holds still) stays finite. */
 function headMetric(x, y) {
-  const P = headBallPoint, sub = (p, q) => [(p[0] - q[0]), (p[1] - q[1]), (p[2] - q[2])];
-  const ju = sub(P(x + 0.5, y), P(x - 0.5, y)), jv = sub(P(x, y + 0.5), P(x, y - 0.5));
+  // Steps of half a unit, shorter near the rim so they stay inside it (past it the map holds still).
+  const r = Math.hypot(x - 50, y - 50), h = Math.max(1e-3, Math.min(0.5, (RIM - r) / 2));
+  const P = headBallPoint, sub = (p, q) => [(p[0] - q[0]) / (2 * h), (p[1] - q[1]) / (2 * h), (p[2] - q[2]) / (2 * h)];
+  const ju = sub(P(x + h, y), P(x - h, y)), jv = sub(P(x, y + h), P(x, y - h));
   const g11 = ju[0] * ju[0] + ju[1] * ju[1] + ju[2] * ju[2], g12 = ju[0] * jv[0] + ju[1] * jv[1] + ju[2] * jv[2];
   const g22 = jv[0] * jv[0] + jv[1] * jv[1] + jv[2] * jv[2];
   const a = Math.max(0.05, Math.sqrt(g11)), b = g12 / a, c = Math.max(0.05, Math.sqrt(Math.max(0, g22 - b * b)));
   return [a, b, c];
 }
+/** The face map's rim in grid units (HEAD_BALL.reach from the middle): a point past it is taken on it. */
+const RIM = (50 * HEAD_BALL.reach) / HEAD_BALL.span;
+const onDisk = ([x, y]) => { const r = Math.hypot(x - 50, y - 50); return r <= RIM ? [x, y] : [50 + ((x - 50) * RIM) / r, 50 + ((y - 50) * RIM) / r]; };
 const toBall = (m, L) => [L[0] * m[0] + L[1] * m[1], L[2] * m[1]];   // a grid step → that step on the ball
 const toGrid = (t, L) => { const y = t[1] / L[2]; return [(t[0] - L[1] * y) / L[0], y]; };
 
@@ -244,6 +249,7 @@ const toGrid = (t, L) => { const y = t[1] / L[2]; return [(t[0] - L[1] * y) / L[
  *  follows the stretch. As LookPictures.lineTriangles in the app. `pxX`, `pxY`: picture pixels per grid unit. */
 function headLineTriangles(line, half, pxX, pxY, send) {
   if (!line.length || half <= 0) return;
+  line = line.map(onDisk);   // as the ball takes them: past the rim, on it
   let out = [];
   const BATCH = 6 * 65536;   // numbers: about 64K corners a batch
   const flush = () => { if (out.length >= BATCH) { send(out); out = []; } };
