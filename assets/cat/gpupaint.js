@@ -224,8 +224,8 @@ function hash(text) {
 const cssColor = (c) => `rgb(${c.r},${c.g},${c.b})`;   // paint is solid
 
 /** How the face map stretches near grid point (x, y): [a, b, c] with a grid step (dx, dy) as long on the head ball as
- *  the step (a·dx + b·dy, c·dy) (the lower-triangular factor of the map's metric, from the ball points half a unit
- *  away). Kept above 0.05 so a step past `reach` (where the map holds still) stays finite. */
+ *  the step (a·dx + b·dy, c·dy) (the lower-triangular factor of the map's metric, from ball points a short step away:
+ *  half a unit, or less near the rim so the steps stay inside it). a and c are kept above 0.05 just in case. */
 function headMetric(x, y) {
   // Steps of half a unit, shorter near the rim so they stay inside it (past it the map holds still).
   const r = Math.hypot(x - 50, y - 50), h = Math.max(1e-3, Math.min(0.5, (RIM - r) / 2));
