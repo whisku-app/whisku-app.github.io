@@ -236,6 +236,11 @@ function start() {
   }
   const sheetRings = ringLayer(sheet), mapRings = headMap ? ringLayer(headMap.canvas) : null;
   let sheetCursor = false, mapCursor = false;   // whether the system draws the brush (else its ring layer does)
+  // A finger shows no system pointer, nor does a pen on a phone or tablet (no hovering pointer there): then the ring
+  // layer draws the brush too. A pen on a computer moves the system pointer, which already is the ring.
+  const noHover = window.matchMedia("(hover: none)");
+  let systemPointer = true;
+  const notePointer = (e) => { systemPointer = e.pointerType === "mouse" || (e.pointerType === "pen" && !noHover.matches); };
   // A picture pointer `d` CSS pixels across, drawn at the screen's own detail; its hot spot (CSS pixels) is the middle.
   // Browsers refuse a picture pointer over 128 pixels (taken here as screen pixels, the stricter reading): a bigger brush
   // gets none (null), and its ring layer draws the brush instead.
@@ -283,7 +288,7 @@ function start() {
     };
     // The brush (when the system doesn't draw it), and where Mirror paints too.
     if (pointer) {
-      if (!sheetCursor) ring(pointer, false);
+      if (!sheetCursor || !systemPointer) ring(pointer, false);
       const m = state.mirror && mirrorPoint(pointer.x, pointer.y);
       if (m && Math.hypot(m.x - pointer.x, m.y - pointer.y) > r * 0.5) {
         g.setLineDash([1.5, 1.5]); g.lineWidth = 0.6; g.strokeStyle = "rgba(22,22,24,0.6)";
@@ -294,7 +299,7 @@ function start() {
     // The brush on the head map: the same spot on the sheet's head, dashed, when this turn shows it.
     const spot = headMap && headMap.pointer && view.headPoint(...HeadMap.grid(headMap.pointer));
     if (spot && view.inCat(spot.x, spot.y)) ring(spot, true);
-    if (headMap) headMap.drawRings(mapRings, state.size, state.mirror, !mapCursor);
+    if (headMap) headMap.drawRings(mapRings, state.size, state.mirror, !mapCursor || !systemPointer);
   }
 
   // The base cat under the paint, as the sheet shows it (head turned): its ears behind, its body (with the head), and
@@ -546,6 +551,7 @@ function start() {
   }
   // One finger (or pen, or mouse) paints at a time: others are ignored until it lifts.
   sheet.addEventListener("pointerdown", (e) => {
+    notePointer(e);
     if (stroke || (e.pointerType === "mouse" && e.button !== 0)) return;
     e.preventDefault();
     sheet.setPointerCapture(e.pointerId);
@@ -554,6 +560,7 @@ function start() {
     paintAt(stroke.last.x, stroke.last.y);
   });
   sheet.addEventListener("pointermove", (e) => {
+    notePointer(e);
     const pt = toSheet(e);
     pointer = pt;
     if (headMap) { const g = view.pickHead(pt.x, pt.y); headMap.spot = g ? HeadMap.point(g[0], g[1]) : null; }
@@ -603,6 +610,7 @@ function start() {
   if (headMap) {
     const map = headMap.canvas;
     map.addEventListener("pointerdown", (e) => {
+      notePointer(e);
       if (stroke || (e.pointerType === "mouse" && e.button !== 0)) return;
       e.preventDefault();
       map.setPointerCapture(e.pointerId);
@@ -613,6 +621,7 @@ function start() {
       paintMapAt(pt.x, pt.y);
     });
     map.addEventListener("pointermove", (e) => {
+      notePointer(e);
       const pt = headMap.toMap(e);
       headMap.pointer = pt;
       if (focus !== "head") { focus = "head"; drawSoon(); }
