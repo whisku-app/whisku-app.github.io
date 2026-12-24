@@ -185,24 +185,16 @@ export function pixelSize(part, r) {
  *  units: straight edges stay one edge; smooth curves are cut as the drawing cuts them. Head lines are cut at the map's
  *  edges. As LookPictures.pictureShapes. `skipWhole`: leave out everything up to the last whole-part fill (the caller
  *  draws that fill itself). */
-export function pictureShapes(part, shapes, skipWhole = false, pieces = null) {
+export function pictureShapes(part, shapes, skipWhole = false) {
   const info = PART_INFO[part], head = part === "head", bending = info.kind === "bending", s = restScale(part);
   const place = ([u, v]) => (head ? [u, v] : bending ? [u * s.w, v * s.h] : restPoint(part, [u, v]));
   let list = [];
-  shapes.forEach((shape, i) => {
+  shapes.forEach((shape) => {
     const isFill = !!shape.fill, c = isFill ? shape.fill : shape.stroke, color = cssColor(c), rgb = [c.r / 255, c.g / 255, c.b / 255];
     if (wholeFill(shape, part)) { list.push({ whole: true, color }); return; }
-    let rings;
-    const made = pieces?.[i];
-    if (shape.smooth && made && !made.whole) {
-      // The look's own pieces (lookpaint.js) hold smooth curves already cut the same way: on the belly, back and ears
-      // already in rest units.
-      rings = (info.kind === "surface" && !head) || info.kind === "ear" ? made.rings : made.rings.map((r) => r.map(place));
-    } else {
-      const ring = (pts, closed) => (shape.smooth ? flatten(pts, closed, true, true, info.rest, head) : pts).map(place);
-      rings = [ring(shape.points, isFill)];
-      if (isFill) for (const hole of shape.holes || []) rings.push(ring(hole, true));
-    }
+    const ring = (pts, closed) => (shape.smooth ? flatten(pts, closed, true, true, info.rest, head) : pts).map(place);
+    let rings = [ring(shape.points, isFill)];
+    if (isFill) for (const hole of shape.holes || []) rings.push(ring(hole, true));
     if (head && !isFill) rings = cutToMap(rings[0]).map((r) => r.points).filter((r) => r.length);
     list.push({ rings, isStroke: !isFill, width: isFill ? 0 : shape.width, color, rgb });
   });
@@ -448,7 +440,7 @@ function picture(look, part, skipWhole) {
   let pic = pictures.get(key);
   if (pic) pictures.delete(key);
   else {
-    const list = pictureShapes(part, shapes, skipWhole, look.pieces?.[part]);
+    const list = pictureShapes(part, shapes, skipWhole);
     if (!list.length) { own[name] = { key, pic: null, generation }; return null; }
     pic = makePicture(part, list);
     keptBytes += pic.bytes;

@@ -407,7 +407,7 @@ function drawSilhouette(ctx, seatX, seatY, hc, breath, p, coat) {
   ctx.fillStyle = css(pawColor(coat));
   ctx.beginPath(); ellipse(ctx, -35, 3, 17, 11); ctx.fill();
   if (rightPawTucked) { ctx.beginPath(); ellipse(ctx, 18, 3, 17, 11); ctx.fill(); }
-  if (LOOK && LOOK.pawPieces.length) {
+  if (LOOK && LOOK.hasPawPaint) {
     ctx.save();
     ctx.beginPath();
     for (const [i, paw] of TUCKED_PAWS.entries()) if (i === 0 || rightPawTucked) { ctx.moveTo(paw.x + paw.w, paw.y + paw.h / 2); ellipse(ctx, paw.x, paw.y, paw.w, paw.h); }
@@ -1030,7 +1030,7 @@ export function drawCat(ctx, p, coat, look = null) {
   try {
     // A look's paint with WebGL (gpupaint.js): first a pretend pass finds where each part's paint goes, then it's all
     // drawn at once, and the real pass lays each part on.
-    if (look && Object.keys(look.pieces).length && gpuReady()) { collectStart(); drawWholeCat(dryContext(ctx), p, look.coat, true); collectEnd(); }
+    if (look && Object.keys(look.shapes).length && gpuReady()) { collectStart(); drawWholeCat(dryContext(ctx), p, look.coat, true); collectEnd(); }
     drawWholeCat(ctx, p, look ? look.coat : coat);
   } finally { frameEnd(); LOOK = null; FACE_COAT = null; }
 }

@@ -24,6 +24,25 @@ export function builtinPaint(coat) {
 }
 const cssOf = (c) => `rgba(${c.r},${c.g},${c.b},${c.a / 255})`;
 
+/** A shape's rings as drawn, in grid units: smooth curves and, where the checker counts them so, straight edges cut
+ *  into points (flatten). */
+function shapeRings(shape, part) {
+  const info = PART_INFO[part], isFill = !!shape.fill, head = part === "head";
+  const split = shape.smooth || info.cutsEveryEdge || !isFill;   // as the checker counts drawn points
+  const rings = [flatten(shape.points, isFill, shape.smooth, split, info.rest, head)];
+  for (const hole of shape.holes || []) rings.push(flatten(hole, true, shape.smooth, split, info.rest, head));
+  return rings;
+}
+
+/** Whether belly rings (rest units) drawn `width` wide reach the tucked hind paws. Only touching doesn't count, as
+ *  with CGRect.intersects in the app. */
+function reachesPaws(rings, width) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const ring of rings) for (const [x, y] of ring) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  const h = width / 2;
+  return TUCKED_PAWS.some((p) => x1 + h > p.x && x0 - h < p.x + p.w && y1 + h > p.y && y0 - h < p.y + p.h);
+}
+
 export class LookPaint {
   constructor(look) {
     this.look = look;
@@ -37,42 +56,49 @@ export class LookPaint {
     for (const [key, c] of Object.entries(builtin?.colors || {})) this.colors[key] = toRGBA(c);
     for (const [key, hex] of Object.entries(BASE_COLORS[look.base] || {})) this.colors[key] = toRGBA(rgbaOf(hex));
     for (const [key, c] of Object.entries(look.colors || {})) this.colors[key] = toRGBA(c);
-    /** part → pieces: { rings, isStroke, width, color (css), path (belly, back, ears: Path2D in rest units) } */
-    this.pieces = {};
-    /** Legs and tail: true when some paint could fall outside the drawn part, so it has to be clipped. */
-    this.needsClip = {};
     const parts = {};
     for (const source of [builtin?.parts || {}, look.parts || {}]) {
-      for (const [part, shapes] of Object.entries(source)) parts[part] = [...(parts[part] || []), ...shapes];
+      for (const [part, shapes] of Object.entries(source)) if (shapes.length) parts[part] = [...(parts[part] || []), ...shapes];
     }
-    /** part → the shapes drawn, the base cat's pattern first (for pictures: gpupaint.js). */
+    /** part → the shapes drawn, the base cat's pattern first (for pictures: gpupaint.js). Only parts with paint. */
     this.shapes = parts;
+    // Worked out from the shapes, so nothing has to be cut into pieces to know them.
+    /** Legs and tail: true when some paint could fall outside the drawn part, so it has to be clipped. */
+    this.needsClip = {};
     for (const [part, shapes] of Object.entries(parts)) {
-      if (!shapes.length) continue;
-      const info = PART_INFO[part], bending = info.kind === "bending";
+      const bending = PART_INFO[part].kind === "bending";
+      // Paint that stays inside the grid stays inside the leg (u up to 70: past that, a short arm's round paw begins;
+      // the tail's round tip begins past about 90), so it needs no clip.
+      const uMax = part === "tail" ? 90 : 70;
+      this.needsClip[part] = shapes.some((shape) => !shape.fill || (bending && (wholeFill(shape, part)
+        || shapeRings(shape, part).some((r) => r.some(([u, v]) => u < 0 || u > uMax || v < 0 || v > 100)))));
+    }
+    /** Whether some belly paint reaches the tucked hind paws (sitting), which show the belly's paint. */
+    this.hasPawPaint = (parts.belly || []).some((shape) => reachesPaws(shapeRings(shape, "belly").map((r) => r.map((g) => restPoint("belly", g))), shape.fill ? 0 : shape.width));
+  }
+
+  /** part → pieces: { rings, isStroke, width, color (css), path (belly, back, ears: Path2D in rest units) }. For 2D
+   *  drawing only, so cut the first time it's needed (WebGL draws from pictures: gpupaint.js), as in the app. */
+  get pieces() { return (this.built ||= this.cutPieces()).pieces; }
+  /** The belly pieces that reach the tucked hind paws (sitting), which show the belly's paint. */
+  get pawPieces() { return (this.built ||= this.cutPieces()).paws; }
+
+  cutPieces() {
+    const byPart = {};
+    for (const [part, shapes] of Object.entries(this.shapes)) {
       const list = [];
-      let clip = false;
       for (const shape of shapes) {
         if (wholeFill(shape, part)) {
           // The whole part: drawn as one fill of the part's own outline (on the head, where head paint shows). Its 4
           // corners are all it keeps; the caller's clip (legs, tail) or the head's cover gives the outline.
           list.push({ rings: [shape.points], isStroke: false, width: 0, color: cssOf(shape.fill), rgba: toRGBA(shape.fill), path: null, whole: true });
-          if (bending) clip = true;
           continue;
         }
-        const isFill = !!shape.fill;
-        const split = shape.smooth || info.cutsEveryEdge || !isFill;   // as the checker counts drawn points
-        const head = part === "head";
-        let rings = [flatten(shape.points, isFill, shape.smooth, split, info.rest, head)];
-        for (const hole of shape.holes || []) rings.push(flatten(hole, true, shape.smooth, split, info.rest, head));
-        if (!isFill) clip = true;
+        const isFill = !!shape.fill, rings = shapeRings(shape, part);
         const piece = { rings, isStroke: !isFill, width: isFill ? 0 : shape.width, color: cssOf(isFill ? shape.fill : shape.stroke),
                         rgba: toRGBA(isFill ? shape.fill : shape.stroke), path: null };
-        if (bending) {
-          // Paint that stays inside the grid stays inside the leg (u up to 70: past that, a short arm's round paw
-          // begins; the tail's round tip begins past about 90), so it needs no clip.
-          const uMax = part === "tail" ? 90 : 70;
-          if (rings.some((r) => r.some(([u, v]) => u < 0 || u > uMax || v < 0 || v > 100))) clip = true;
+        if (PART_INFO[part].kind === "bending") {
+          // grid units, moved onto the bent limb when drawn
         } else if (part === "head" && isFill) {
           piece.ball = rings.map((r) => r.map(([u, v]) => headBallPoint(u, v)));
         } else if (part === "head") {   // a line stops at the map's edges (cut there, not moved onto them)
@@ -90,26 +116,18 @@ export class LookPaint {
         }
         list.push(piece);
       }
-      this.pieces[part] = list;
-      this.needsClip[part] = clip;
+      byPart[part] = list;
     }
-    /** The belly pieces that reach the tucked hind paws (sitting), which show the belly's paint. */
-    this.pawPieces = (this.pieces.belly || []).filter((piece) => {
-      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-      for (const ring of piece.rings) for (const [x, y] of ring) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
-      const h = piece.width / 2;
-      // Only touching doesn't count, as with CGRect.intersects in the app.
-      return TUCKED_PAWS.some((p) => x1 + h > p.x && x0 - h < p.x + p.w && y1 + h > p.y && y0 - h < p.y + p.h);
-    });
+    return { pieces: byPart, paws: (byPart.belly || []).filter((piece) => reachesPaws(piece.rings, piece.width)) };
   }
 
-  has(part) { return !!this.pieces[part]; }
+  has(part) { return !!this.shapes[part]; }
 
   /** Belly, back or an ear: the prepared paths under one transform (rest cat units → canvas). */
   drawRigid(ctx, part, m) {
-    const list = this.pieces[part];
-    if (!list) return;
+    if (!this.has(part)) return;
     if (gpu.gpuReady()) { gpu.drawRigid(ctx, this, part, m); return; }
+    const list = this.pieces[part];
     ctx.save();
     ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
     for (const piece of list) paintPath(ctx, piece, piece.path);
@@ -120,9 +138,9 @@ export class LookPaint {
    *  `weight(y)` (rest units), so its lines keep drawRigid's widths. Edges are cut where the weight changes along them,
    *  so a long edge bends with the move (see turnCut); the cut points and their weights are worked out once. */
   drawShifted(ctx, part, m, shift, weight) {
-    const list = this.pieces[part];
-    if (!list) return;
+    if (!this.has(part)) return;
     if (gpu.gpuReady()) { gpu.drawShifted(ctx, this, part, m, shift, weight); return; }
+    const list = this.pieces[part];
     this.turned ||= {};
     const cut = (this.turned[part] ||= turnCut(list, weight));
     ctx.save();
@@ -143,7 +161,7 @@ export class LookPaint {
 
   /** A leg or the tail: every point moved onto the bent shape. The caller clips when `needsClip` says so. */
   drawBending(ctx, part, grid, fillWhole) {
-    if (!this.pieces[part]) return;
+    if (!this.has(part)) return;
     if (gpu.gpuReady()) { gpu.drawBending(ctx, this, part, grid, fillWhole); return; }
     this.drawMapped(ctx, part, (u, v) => grid.map(u, v), fillWhole);
   }
@@ -169,14 +187,14 @@ export class LookPaint {
   /** The head paint on the head ball, turned as the head is this frame (yaw and pitch as for the eyes), tilted and
    *  moved to the head center. Paint turned behind the ball is cut off along its edge. */
   drawHead(ctx, center, yaw, pitch, tilt) {
-    const list = this.pieces.head;
-    if (!list) return;
+    if (!this.has("head")) return;
     if (gpu.gpuReady()) {
       const cover = new Path2D();
       LookPaint.addHeadCover(cover, center, yaw, pitch, tilt);
       ctx.save(); ctx.clip(cover); gpu.drawHead(ctx, this, center, yaw, pitch, tilt); ctx.restore();
       return;
     }
+    const list = this.pieces.head;
     // A whole-head fill: the head's paint is drawn as one group and cut once to where head paint shows, so no hairline
     // is left where the paint meets that edge.
     const whole = list.some((piece) => piece.whole), real = ctx;
@@ -249,7 +267,7 @@ export class LookPaint {
 
   /** The belly's paint on the tucked hind paws (the caller has moved to body-local space and clipped to the paws). */
   drawPawPaint(ctx) {
-    if (gpu.gpuReady()) { if (this.pawPieces.length) gpu.drawRigid(ctx, this, "belly", [1, 0, 0, 1, 0, 0]); return; }
+    if (gpu.gpuReady()) { if (this.hasPawPaint) gpu.drawRigid(ctx, this, "belly", [1, 0, 0, 1, 0, 0]); return; }
     for (const piece of this.pawPieces) paintPath(ctx, piece, piece.path);
   }
 }
