@@ -89,8 +89,12 @@ a:hover { text-decoration-thickness: 2px; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 800; font-size: 20px; letter-spacing: -0.01em; }
 .brand img { width: 34px; height: 34px; border-radius: 8px; }
 .nav { display: flex; align-items: center; gap: 22px; font-size: 15px; }
-.nav a { color: var(--muted); text-decoration: none; }
+.nav a { color: var(--muted); text-decoration: none; white-space: nowrap; }
 .nav a:hover { color: var(--ink); }
+.nav a[aria-current] { color: var(--ink); }
+/* GitHub, Donate and then Privacy are in the footer too, so they leave the top menu first. */
+@media (max-width: 1040px) { .nav .secondary { display: none; } }
+@media (max-width: 820px) { .nav .tertiary { display: none; } }
 @media (max-width: 720px) { .nav .optional { display: none; } }
 
 /* Language menu */
