@@ -23,6 +23,18 @@ const SEEN_MARGIN = 2.5;
 // The veil: half a gray-blue, so it shows on white fur and black fur alike (look.css .look-map-key matches it).
 const VEIL = [154, 166, 180, 128];
 
+// Whether a pixel of a 0/1 mask differs from one of the 8 around it (outside the mask counts as 0).
+function nextToEdge(mask, x, y, w, h) {
+  const v = mask[y * w + x];
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const nx = x + dx, ny = y + dy;
+      if ((nx < 0 || ny < 0 || nx >= w || ny >= h ? 0 : mask[ny * w + nx]) !== v) return true;
+    }
+  }
+  return false;
+}
+
 export class HeadMap {
   /** `rest`: the cat at rest (its head as the guides show it); `view`: the sheet's view, turned as the sheet is. */
   constructor(canvas, parts, view, rest) {
@@ -63,8 +75,10 @@ export class HeadMap {
   static point(u, v) { return { x: HEAD_MAP.x + (u / 100) * HEAD_MAP.w, y: HEAD_MAP.y + (v / 100) * HEAD_MAP.h }; }
 
   /** What a view shows at its turn: each map pixel's ball point turned, facing the viewer, on the cat (view.inCat,
-   *  written out here: this runs for every pixel). With `step` 2, every other pixel each way, standing for its block. */
-  seenAt(view, out, step = 1) {
+   *  written out here: this runs for every pixel). With `step` 2, every other pixel each way, standing for its block.
+   *  `exact`: a point next to the edge of the cat's pixels is tested against its outline itself. Near the ball's rim the
+   *  map is squeezed, so each pixel step of that edge would stretch into a long tooth on the map. */
+  seenAt(view, out, step = 1, exact = false) {
     const p = this.parts.head, pts = this.view.ballPoints(), B = HEAD_BALL, { r0, r1, r2 } = view.ball, hx = view.head.x, hy = view.head.y;
     const mask = view.mask, mw = view.maskCtx.canvas.width, mh = view.maskCtx.canvas.height, w = p.w, h = p.h;
     const s2 = B.side * B.side, u2 = B.up * B.up, d2 = B.down * B.down, e2 = B.deep * B.deep;
@@ -75,9 +89,11 @@ export class HeadMap {
         if (!p.inside[i]) continue;
         const bx = pts[3 * i], by = pts[3 * i + 1], bz = pts[3 * i + 2];
         if (r2[0] * bx / s2 + r2[1] * by / (by < 0 ? u2 : d2) + r2[2] * bz / e2 < 0) continue;
-        const mx = Math.floor((hx + r0[0] * bx + r0[1] * by + r0[2] * bz - BOUNDS.x) * RES);
-        const my = Math.floor((hy + r1[0] * bx + r1[1] * by + r1[2] * bz - BOUNDS.y) * RES);
-        if (mx < 0 || my < 0 || mx >= mw || my >= mh || mask[my * mw + mx] !== 1) continue;
+        const sx = (hx + r0[0] * bx + r0[1] * by + r0[2] * bz - BOUNDS.x) * RES, mx = Math.floor(sx);
+        const sy = (hy + r1[0] * bx + r1[1] * by + r1[2] * bz - BOUNDS.y) * RES, my = Math.floor(sy);
+        if (mx < 0 || my < 0 || mx >= mw || my >= mh) continue;
+        const onCat = exact && nextToEdge(mask, mx, my, mw, mh) ? view.maskCtx.isPointInPath(view.outline, sx, sy) : mask[my * mw + mx] === 1;
+        if (!onCat) continue;
         if (step === 1) { out[i] = 1; continue; }
         for (let y = py; y < Math.min(h, py + step); y++) for (let x = px; x < Math.min(w, px + step); x++) out[y * w + x] = 1;
       }
@@ -148,7 +164,7 @@ export class HeadMap {
 
   /** The veil and the blue line for the sheet's turn now (`quick`: at half the detail, while the ball is dragged). */
   updateTurn(quick = false) {
-    const p = this.parts.head, seen = this.seenAt(this.view, this.seen, quick ? 2 : 1), w = p.w, inside = p.inside, n = seen.length;
+    const p = this.parts.head, seen = this.seenAt(this.view, this.seen, quick ? 2 : 1, true), w = p.w, inside = p.inside, n = seen.length;
     const ctx = this.turnLayer.getContext("2d");
     if (!this.turnImg) this.turnImg = ctx.createImageData(p.w, p.h);
     const img = this.turnImg, d = img.data;
