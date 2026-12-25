@@ -16,10 +16,16 @@ const toRGBA = (c) => [c.r / 255, c.g / 255, c.b / 255, c.a / 255];
 
 // The built-in Shorthair and Orange & white are looks (lookfile.js builtinLook).
 const builtinPaints = {};
-/** The Shorthair's or the Orange & white's built-in look as a LookPaint (kept), or null for the other cats. */
+/** The Shorthair's or the Orange & white's built-in look as a LookPaint (kept), or null for the other cats. Drawn in
+ *  2D: their paint is fills only and looks the same as with WebGL2, which costs more CPU for them (the review agent,
+ *  the home page with the Shorthair: 3.2–4.2 s of CPU in 10 s with WebGL2, 2.7–3.0 s in 2D). */
 export function builtinPaint(coat) {
   if (!builtinLook(coat)) return null;
-  if (!builtinPaints[coat]) { const paint = new LookPaint(builtinLook(coat)); paint.baseCoat = coat; builtinPaints[coat] = paint; }
+  if (!builtinPaints[coat]) {
+    const paint = new LookPaint(builtinLook(coat));
+    paint.baseCoat = coat; paint.allowsGPU = false;
+    builtinPaints[coat] = paint;
+  }
   return builtinPaints[coat];
 }
 const cssOf = (c) => `rgba(${c.r},${c.g},${c.b},${c.a / 255})`;
@@ -56,6 +62,8 @@ export class LookPaint {
     for (const [key, c] of Object.entries(builtin?.colors || {})) this.colors[key] = toRGBA(c);
     for (const [key, hex] of Object.entries(BASE_COLORS[look.base] || {})) this.colors[key] = toRGBA(rgbaOf(hex));
     for (const [key, c] of Object.entries(look.colors || {})) this.colors[key] = toRGBA(c);
+    /** Whether WebGL2 may draw this look's paint (see builtinPaint). */
+    this.allowsGPU = true;
     const parts = {};
     for (const source of [builtin?.parts || {}, look.parts || {}]) {
       for (const [part, shapes] of Object.entries(source)) if (shapes.length) parts[part] = [...(parts[part] || []), ...shapes];
@@ -123,10 +131,13 @@ export class LookPaint {
 
   has(part) { return !!this.shapes[part]; }
 
+  /** Whether WebGL2 draws this look's paint now (gpupaint.js), else 2D. */
+  usesGPU() { return this.allowsGPU && gpu.gpuReady(); }
+
   /** Belly, back or an ear: the prepared paths under one transform (rest cat units → canvas). */
   drawRigid(ctx, part, m) {
     if (!this.has(part)) return;
-    if (gpu.gpuReady()) { gpu.drawRigid(ctx, this, part, m); return; }
+    if (this.usesGPU()) { gpu.drawRigid(ctx, this, part, m); return; }
     const list = this.pieces[part];
     ctx.save();
     ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
@@ -139,7 +150,7 @@ export class LookPaint {
    *  so a long edge bends with the move (see turnCut); the cut points and their weights are worked out once. */
   drawShifted(ctx, part, m, shift, weight) {
     if (!this.has(part)) return;
-    if (gpu.gpuReady()) { gpu.drawShifted(ctx, this, part, m, shift, weight); return; }
+    if (this.usesGPU()) { gpu.drawShifted(ctx, this, part, m, shift, weight); return; }
     const list = this.pieces[part];
     this.turned ||= {};
     const cut = (this.turned[part] ||= turnCut(list, weight));
@@ -162,7 +173,7 @@ export class LookPaint {
   /** A leg or the tail: every point moved onto the bent shape. The caller clips when `needsClip` says so. */
   drawBending(ctx, part, grid, fillWhole) {
     if (!this.has(part)) return;
-    if (gpu.gpuReady()) { gpu.drawBending(ctx, this, part, grid, fillWhole); return; }
+    if (this.usesGPU()) { gpu.drawBending(ctx, this, part, grid, fillWhole); return; }
     this.drawMapped(ctx, part, (u, v) => grid.map(u, v), fillWhole);
   }
 
@@ -188,7 +199,7 @@ export class LookPaint {
    *  moved to the head center. Paint turned behind the ball is cut off along its edge. */
   drawHead(ctx, center, yaw, pitch, tilt) {
     if (!this.has("head")) return;
-    if (gpu.gpuReady()) {
+    if (this.usesGPU()) {
       const cover = new Path2D();
       LookPaint.addHeadCover(cover, center, yaw, pitch, tilt);
       ctx.save(); ctx.clip(cover); gpu.drawHead(ctx, this, center, yaw, pitch, tilt); ctx.restore();
@@ -267,7 +278,7 @@ export class LookPaint {
 
   /** The belly's paint on the tucked hind paws (the caller has moved to body-local space and clipped to the paws). */
   drawPawPaint(ctx) {
-    if (gpu.gpuReady()) { if (this.hasPawPaint) gpu.drawRigid(ctx, this, "belly", [1, 0, 0, 1, 0, 0]); return; }
+    if (this.usesGPU()) { if (this.hasPawPaint) gpu.drawRigid(ctx, this, "belly", [1, 0, 0, 1, 0, 0]); return; }
     for (const piece of this.pawPieces) paintPath(ctx, piece, piece.path);
   }
 }

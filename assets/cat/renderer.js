@@ -7,7 +7,7 @@ import { KEYCAPS, screenQuadPoint, keyPoint, keycapLegend } from "./keymap.js";
 import { SEAT, MOUSE_BASE, YARN_R, YARN_Y, LEFT_PAW_REST, RIGHT_PAW_REST, smoothstep } from "./physics.js";
 import { FONT } from "./text.js";
 import { LimbGrid, LookPaint, restEar, transform, TUCKED_PAWS, builtinPaint } from "./lookpaint.js";
-import { gpuReady, collectStart, collectEnd, frameEnd, dryContext } from "./gpupaint.js";
+import { collectStart, collectEnd, frameEnd, dryContext } from "./gpupaint.js";
 
 const C = (r, g, b, a = 1) => `rgba(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)},${a})`;
 const hex = (h, a = 1) => C(((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255, a);
@@ -1030,7 +1030,7 @@ export function drawCat(ctx, p, coat, look = null) {
   try {
     // A look's paint with WebGL (gpupaint.js): first a pretend pass finds where each part's paint goes, then it's all
     // drawn at once, and the real pass lays each part on.
-    if (look && Object.keys(look.shapes).length && gpuReady()) { collectStart(); drawWholeCat(dryContext(ctx), p, look.coat, true); collectEnd(); }
+    if (look && Object.keys(look.shapes).length && look.usesGPU()) { collectStart(); drawWholeCat(dryContext(ctx), p, look.coat, true); collectEnd(); }
     drawWholeCat(ctx, p, look ? look.coat : coat);
   } finally { frameEnd(); LOOK = null; FACE_COAT = null; }
 }
