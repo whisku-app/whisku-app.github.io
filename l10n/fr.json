@@ -88,6 +88,7 @@
   "coats.orangeWhite.caption": "Roux et blanc",
   "coats.note": "Quatre pelages, trois couleurs de clavier, six couleurs des yeux et cinq tailles, en sept langues.",
   "coats.noteLive": " Cliquez sur un pelage pour le donner au chat en haut de la page.",
+  "coats.paint": "Ou peignez votre propre chat →",
   "native.size.title": "Moins de 2 Mo",
   "native.size.body": "Léger et natif, sans Electron : Swift sur Mac, C++ sur Windows.",
   "native.updates.title": "Se met à jour tout seul",

@@ -88,6 +88,7 @@
   "coats.orangeWhite.caption": "Orange &amp; white",
   "coats.note": "Four coats, three keyboard themes, six eye colors and five sizes, in seven languages.",
   "coats.noteLive": " Click a coat to put it on the cat at the top.",
+  "coats.paint": "Or paint your own cat →",
   "native.size.title": "Under 2 MB",
   "native.size.body": "Small and native, no Electron: Swift on Mac, C++ on Windows.",
   "native.updates.title": "Updates itself",

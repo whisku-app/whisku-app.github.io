@@ -88,6 +88,7 @@
   "coats.orangeWhite.caption": "Naranja y blanco",
   "coats.note": "Cuatro pelajes, tres estilos de teclado, seis colores de ojos y cinco tamaños, en siete idiomas.",
   "coats.noteLive": " Haz clic en un pelaje para ponérselo al gato de arriba.",
+  "coats.paint": "O pinta tu propio gato →",
   "native.size.title": "Menos de 2 MB",
   "native.size.body": "Pequeño y nativo, sin Electron: Swift en Mac y C++ en Windows.",
   "native.updates.title": "Se actualiza solo",
