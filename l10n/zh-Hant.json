@@ -88,6 +88,7 @@
   "coats.orangeWhite.caption": "橘白貓",
   "coats.note": "4 種毛色、3 種鍵盤配色、6 種瞳色、5 種大小，支援 7 種語言。",
   "coats.noteLive": "點一下毛色，就能幫上面的貓咪換上。",
+  "coats.paint": "或者，畫一隻你自己的貓 →",
   "native.size.title": "不到 2 MB",
   "native.size.body": "小巧又原生，沒有用 Electron：Mac 版以 Swift 撰寫，Windows 版以 C++ 撰寫。",
   "native.updates.title": "自動更新",

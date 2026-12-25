@@ -88,6 +88,7 @@
   "coats.orangeWhite.caption": "橘白猫",
   "coats.note": "4 款猫咪皮肤、3 种键盘配色、6 种瞳色、5 档大小，支持 7 种语言。",
   "coats.noteLive": "点一款皮肤，给上面的小猫换上。",
+  "coats.paint": "或者，画一只你自己的猫 →",
   "native.size.title": "不到 2 MB",
   "native.size.body": "小巧原生，不用 Electron：Mac 版用 Swift，Windows 版用 C++。",
   "native.updates.title": "自动更新",
