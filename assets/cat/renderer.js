@@ -837,26 +837,47 @@ function drawHindFoot(ctx, seatX, seatY, p, coat) {
 }
 
 // ---- Eyes and whiskers ----
+/** Closed eyes' color: the eye color, unless it would blend into the face around the eye (a color difference, CIE76 ΔE,
+ *  under 25: the Orange & white with soft amber or pale gold-green eyes). Then it's the eye color at 40% brightness,
+ *  or lightened on a dark face. Same as the apps. Colors are [r, g, b(, a)] 0–1. */
+function closedEyeColor(eye, around) {
+  const lab = ([r, g, b]) => {
+    const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    const R = lin(r), G = lin(g), B = lin(b);
+    const x = (0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047, y = 0.2126 * R + 0.7152 * G + 0.0722 * B;
+    const z = (0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883;
+    const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))];
+  };
+  const p = lab(eye), q = lab(around);
+  if (Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) >= 25) return eye;
+  const a = eye[3] ?? 1;
+  if (q[0] > 50) return [eye[0] * 0.4, eye[1] * 0.4, eye[2] * 0.4, a];   // a light face (L* over 50): darker lines
+  return [eye[0] + (1 - eye[0]) * 0.6, eye[1] + (1 - eye[1]) * 0.6, eye[2] + (1 - eye[2]) * 0.6, a];   // a dark face: lighter
+}
+const mixRGB = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, (a[3] ?? 1) + ((b[3] ?? 1) - (a[3] ?? 1)) * t];
+
 function drawEye(ctx, isLeft, yawRad, pitchRad, p, eye, coat) {
   const sign = isLeft ? -1 : 1, eyeColor = lookColor("eyes") || eye.primary;
+  // Closed eyes are lines in the eye color (the user, 12-20), dark where that color would blend into the face (12-25).
+  const closedColor = LOOK ? closedEyeColor(eyeColor, LOOK.aroundEye(isLeft)) : eyeColor;
   const pr = projectHead3D(sign * 17.2, -2, 27.5, yawRad, pitchRad);
   const fX = clamp(Math.cos(yawRad + sign * 0.34) / Math.cos(0.34), 0.64, 1.06);
   const fY = clamp(Math.cos(pitchRad * 0.85), 0.78, 1.03);
   ctx.save();
   ctx.translate(pr.x, pr.y); ctx.scale(fX, fY);
   if (p.coverLevel > 0.55) {   // closed while the paws cover them (a password field)
-    const line = eyeColor;   // closed eyes are lines in the eye color, on every cat (the user, 12-20)
-    ctx.strokeStyle = css(line); ctx.lineWidth = 2.6; ctx.lineCap = "round";
+    ctx.strokeStyle = css(closedColor); ctx.lineWidth = 2.6; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(-10.5, 0.5); ctx.quadraticCurveTo(0, 3, 10.5, 0.5); ctx.stroke();
     ctx.restore(); return;
   }
   if (p.isHappyClosedEyes) {
-    ctx.strokeStyle = css(eyeColor); ctx.lineWidth = 2.6; ctx.lineCap = "round";
+    ctx.strokeStyle = css(closedColor); ctx.lineWidth = 2.6; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(-11.5, 1); ctx.quadraticCurveTo(sign * 1.5, 3.4, 11.5, 1); ctx.stroke();
     ctx.restore(); return;
   }
   if (p.isBlissfulSquint) {
-    ctx.fillStyle = css(eyeColor);
+    ctx.fillStyle = css(closedColor);
     ctx.beginPath(); ctx.moveTo(-11.5, -0.5); ctx.quadraticCurveTo(0, 0.6, 11.5, -0.5); ctx.quadraticCurveTo(0, 4.8, -11.5, -0.5); ctx.closePath(); ctx.fill();
     ctx.restore(); return;
   }
@@ -874,7 +895,10 @@ function drawEye(ctx, isLeft, yawRad, pitchRad, p, eye, coat) {
   } else if (closure > 0) {
     ctx.beginPath(); ctx.rect(-rx - 2, -ry + 2 * ry * closure, 2 * rx + 4, 2 * ry * (1 - closure)); ctx.clip();
   }
-  ctx.fillStyle = css(eyeColor); ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
+  // As the lid closes (asleep) the sliver left turns to the closed eyes' color.
+  const shutT = clamp((closure - 0.75) / 0.2, 0, 1), shut = shutT * shutT * (3 - 2 * shutT);
+  const iris = (c) => (shut > 0 ? mixRGB(c, closedColor, shut) : c);
+  ctx.fillStyle = css(iris(eyeColor)); ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
   const g = p.eyeGaze.point;
   const px = g.x * (4.2 - hunt * 1.2), py = g.y * (3.6 - hunt * 1.0), ps = p.pupilScale.value;
   const nW = 5 * ps, nH = 13.5 * Math.min(1.12, ps), hd = 18.8;
@@ -882,7 +906,7 @@ function drawEye(ctx, isLeft, yawRad, pitchRad, p, eye, coat) {
   if (eye === EYES.referenceHazel && !lookColor("eyes")) {
     for (let i = 0; i <= 24; i++) {
       const t = i / 24, mix = t * t * (3 - 2 * t), rim = (1 - t) * 2.2;
-      ctx.fillStyle = C((218 - 77 * mix) / 255, (178 - 33 * mix) / 255, (87 + 41 * mix) / 255);
+      ctx.fillStyle = css(iris([(218 - 77 * mix) / 255, (178 - 33 * mix) / 255, (87 + 41 * mix) / 255, 1]));
       ctx.beginPath(); ellipse(ctx, px - pw / 2 - rim, py - ph / 2 - rim, pw + rim * 2, ph + rim * 2); ctx.fill();
     }
   }
