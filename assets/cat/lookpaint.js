@@ -131,7 +131,7 @@ export class LookPaint {
 
   has(part) { return !!this.shapes[part]; }
 
-  /** The color drawn around an eye at rest, [r, g, b] 0–1 (the head paint there, over the face's own color), for closed
+  /** The color drawn around an eye at rest, [r, g, b] 0–1 (the head paint there, else the face's own color), for closed
    *  eyes that would blend into it (renderer.js closedEyeColor). Worked out once, the first time it's asked for. */
   aroundEye(isLeft) {
     this.aroundEyes ||= [colorAtEye(this, true), colorAtEye(this, false)];
@@ -337,14 +337,15 @@ function scratch(ctx) {
   return s;
 }
 
-/** The color at an eye's middle (renderer.js drawEye's), [r, g, b] 0–1: the head shapes drawn there in order (a
- *  see-through one mixed over what's under it), over the face's own color (the Siamese's dark mask, else the fur).
+/** The color at an eye's middle (renderer.js drawEye's), [r, g, b] 0–1: the last head shape drawn over it (paint is
+ *  solid), else the face's own color (the Siamese's mask as drawn at the eye, a gradient there, else the fur).
  *  Same as the apps (LookPaint.swift aroundEye, LookPaint.hpp colorAtEye). */
 function colorAtEye(paint, isLeft) {
   const [gx, gy] = headGridPoint([(isLeft ? -1 : 1) * 17.2, -2, 27.5]);
   const fur = paint.colors.fur;
-  let c = paint.coat === "siamese" ? [0.175, 0.128, 0.105] : fur ? fur.slice(0, 3) : [0.085, 0.085, 0.095];   // renderer.js S_POINT, CAT_BLACK
-  const unit = PART_INFO.head.rest[0] / 100;   // grid units to cat units
+  let c = paint.coat === "siamese" ? [0x42 / 255, 0x33 / 255, 0x2b / 255]   // the mask measured at the eye
+    : fur ? fur.slice(0, 3) : [0.085, 0.085, 0.095];                        // renderer.js CAT_BLACK
+  const unit = PART_INFO.head.rest.u / 100;   // grid units to cat units
   for (const shape of paint.shapes.head || []) {
     const rings = shapeRings(shape, "head");
     let covers = false;
@@ -358,10 +359,7 @@ function colorAtEye(paint, isLeft) {
         covers = Math.hypot(ax + t * dx - gx, ay + t * dy - gy) <= reach;
       }
     }
-    if (covers) {
-      const p = shape.fill || shape.stroke, k = p.a / 255;
-      c = [p.r / 255 * k + c[0] * (1 - k), p.g / 255 * k + c[1] * (1 - k), p.b / 255 * k + c[2] * (1 - k)];
-    }
+    if (covers) { const p = shape.fill || shape.stroke; c = [p.r / 255, p.g / 255, p.b / 255]; }
   }
   return c;
 }
