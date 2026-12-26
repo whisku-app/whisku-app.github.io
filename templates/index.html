@@ -28,11 +28,12 @@
       <a class="brand" href="[[prefix]]"><img src="/favicon.png" alt="" width="34" height="34">Whisku</a>
       <nav class="nav" aria-label="{{nav.label}}">
         <a class="optional" href="#features">{{nav.features}}</a>
+        <a class="optional" href="[[prefix]]look/">{{nav.look}}</a>
         <a class="optional" href="#install">{{nav.install}}</a>
-        <a class="optional" href="#privacy">{{nav.privacy}}</a>
+        <a class="optional tertiary" href="#privacy">{{nav.privacy}}</a>
         <a class="optional" href="#faq">{{nav.faq}}</a>
-        <a class="optional" href="[[readme]]">GitHub</a>
-        <a class="optional" href="[[prefix]]donate/">{{nav.donate}}</a>
+        <a class="optional secondary" href="[[readme]]">GitHub</a>
+        <a class="optional secondary" href="[[prefix]]donate/">{{nav.donate}}</a>
 [[lang_menu]]
       </nav>
     </div>
@@ -166,6 +167,19 @@
         </div>
         <p class="coats-note">{{coats.note}}<span data-live-only hidden>{{coats.noteLive}}</span></p>
         <p class="coats-paint"><a href="[[prefix]]look/">{{coats.paint}}</a></p>
+      </div>
+    </section>
+
+    <section id="cats">
+      <div class="wrap">
+        <div class="real-cats">
+          <div class="real-cats-text">
+            <h2>{{cats.title}}</h2>
+            <p>{{cats.body}}</p>
+          </div>
+          <figure><img src="/media/cat-huahua.webp" width="720" height="720" alt="{{cats.huahua.alt}}" loading="lazy"><figcaption>{{cats.huahua}}</figcaption></figure>
+          <figure><img src="/media/cat-tenmillion.webp" width="720" height="720" alt="{{cats.tenMillion.alt}}" loading="lazy"><figcaption>{{cats.tenMillion}}</figcaption></figure>
+        </div>
       </div>
     </section>
 
