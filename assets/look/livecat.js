@@ -5,6 +5,10 @@
 import { CatPhysics } from "../cat/physics.js";
 import { drawCat, hitTest } from "../cat/renderer.js";
 
+/** The preview cat's clock, in seconds. It starts far from 0: the Asleep pose sets the last key 200 s back, and the cat
+ *  doesn't doze until some input time is past 0 (the page's own clock starts at 0 when it opens). */
+const clock = () => performance.now() / 1000 + 100000;
+
 const CROP = { x: 20, y: 40, w: 320, h: 276 };
 const TYPING_KEYS = ["a", "s", "d", "f", "j", "k", "l", "e", "r", "u", "i", "o", "space", "n", "m", "h", "g", "t"];
 
@@ -21,7 +25,7 @@ export class LiveCat {
     this.nextKey = 0; this.lastKey = -100; this.releaseAt = new Map();
     this.pointer = null;
     this.running = false;
-    this.last = performance.now() / 1000;
+    this.last = clock();
     window.addEventListener("pointermove", (e) => { this.pointer = { x: e.clientX, y: e.clientY }; }, { passive: true });
     new ResizeObserver(() => this.resize()).observe(canvas);
     new IntersectionObserver((entries) => { this.visible = entries[0].isIntersecting; this.kick(); }).observe(canvas);
@@ -47,7 +51,7 @@ export class LiveCat {
   }
 
   setPose(pose) {
-    const t = performance.now() / 1000, cat = this.cat;
+    const t = clock(), cat = this.cat;
     for (const k of this.keys) cat.keyUp?.(k);
     this.keys.clear(); this.order = []; this.releaseAt.clear();
     cat.passwordFocused = false; cat.wantsAttention = false; cat.grumpyUntil = 0; cat.tailTouchStart = 0;
@@ -61,13 +65,13 @@ export class LiveCat {
   kick() {
     const should = this.visible !== false && !document.hidden;
     // Stopping cancels the frame already asked for, so coming back starts one loop, not a second one beside it.
-    if (should && !this.running) { this.running = true; this.last = performance.now() / 1000; this.raf = requestAnimationFrame(() => this.frame()); }
+    if (should && !this.running) { this.running = true; this.last = clock(); this.raf = requestAnimationFrame(() => this.frame()); }
     else if (!should && this.running) { this.running = false; cancelAnimationFrame(this.raf); this.raf = 0; }
   }
 
   frame() {
     if (!this.running) return;
-    const t = performance.now() / 1000;
+    const t = clock();
     this.step(t, Math.min(0.1, t - this.last));
     this.last = t;
     this.draw();
