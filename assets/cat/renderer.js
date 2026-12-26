@@ -897,7 +897,7 @@ function drawEye(ctx, isLeft, yawRad, pitchRad, p, eye, coat) {
   }
   // As the lid closes (asleep) the sliver left turns to the closed eyes' color.
   const shutT = clamp((closure - 0.75) / 0.2, 0, 1), shut = shutT * shutT * (3 - 2 * shutT);
-  const iris = (c) => (shut > 0 ? mixRGB(c, closedColor, shut) : c);
+  const iris = (c) => (shut > 0 && closedColor !== eyeColor ? mixRGB(c, closedColor, shut) : c);   // else every color stays
   ctx.fillStyle = css(iris(eyeColor)); ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
   const g = p.eyeGaze.point;
   const px = g.x * (4.2 - hunt * 1.2), py = g.y * (3.6 - hunt * 1.0), ps = p.pupilScale.value;
