@@ -788,8 +788,9 @@ function start() {
       if (!(p && p.r === c.r && p.g === c.g && p.b === c.b && p.a === c.a)) own[key] = c;
     }
     load({ name: state.name, base: r.value, colors: {}, parts: {} });   // the pattern, if any, goes on as paint
-    // The colors the pattern doesn't set (nose, mouth, eyes, outline) stay as they were.
-    for (const [key, c] of Object.entries(own)) if (!(key in state.colors)) state.colors[key] = c;
+    // Colors set by hand stay where the pattern sets none (eyes, the line round the cat), and a hand-picked nose or
+    // mouth wins over the pattern's own.
+    for (const [key, c] of Object.entries(own)) if (!(key in state.colors) || key === "nose" || key === "mouth") state.colors[key] = c;
     live.coat = COATS[state.base]; showColors(); changed({ base: true });
   }));
   // The poses: buttons, and on a phone the same in a menu (made from the buttons, so their texts are written once).
